@@ -344,9 +344,10 @@ export class World {
     if (this.tapRing.visible) { this.tapRing.material.opacity -= dt * 1.6; this.tapRing.scale.addScalar(dt); if (this.tapRing.material.opacity <= 0) this.tapRing.visible = false; }
     // Camera follows the hero, shifted so panels never cover them.
     const hp = hero?.g.position, crs = this.course;
-    const f = this.building ? [PLOT.x + 2.5, 1.5, PLOT.z + 2.5] : this.look ?? (this.title && !crs ? [15, 3, 11] : hp ? (crs ? [hp.x, hp.y * .9 + (crs.floorY = (crs.floorY ?? hp.y) + (hp.y - (crs.floorY ?? hp.y)) * .1) * .1 + 1.5, hp.z - 3] : [hp.x, .8 + hp.y * .6, hp.z]) : [18, 1, 15]);
+    const desk = crs && this.desk, near = 1 - Math.exp(-dt * 5); if (desk) this.turnBack = 1.5; else this.turnBack = Math.max(0, (this.turnBack || 0) - dt); if (this.turnBack) this.yaw += ((desk ? desk.yaw : .08) - this.yaw) * near; this.dist = (this.dist ?? 11.5) + ((desk ? desk.d : 11.5) - (this.dist ?? 11.5)) * near;
+    const f = desk ? desk.at : this.building ? [PLOT.x + 2.5, 1.5, PLOT.z + 2.5] : this.look ?? (this.title && !crs ? [15, 3, 11] : hp ? (crs ? [hp.x, hp.y * .9 + (crs.floorY = (crs.floorY ?? hp.y) + (hp.y - (crs.floorY ?? hp.y)) * .1) * .1 + 1.5, hp.z - 3] : [hp.x, .8 + hp.y * .6, hp.z]) : [18, 1, 15]);
     const goal = new THREE.Vector3(...f); if (this.cut || goal.distanceTo(this.focus) > 60) { this.focus.copy(goal); this.cut = false; } else this.focus.lerp(goal, crs ? 1 - Math.exp(-dt * 7) : ease * .7);
-    const d = (this.building ? 14 : this.title && !crs ? 25 : crs ? 11.5 : 17) * (this.cam.aspect < 1 ? 1.2 : 1), a = crs ? crs.pitch : .785, up = crs ? Math.sin(a) : .72, out = crs ? Math.cos(a) : .72, fov = crs ? 54 : 38;
+    const d = (this.building ? 14 : this.title && !crs ? 25 : crs ? this.dist : 17) * (this.cam.aspect < 1 ? 1.2 : 1), a = crs ? crs.pitch : .785, up = crs ? Math.sin(a) : .72, out = crs ? Math.cos(a) : .72, fov = crs ? 54 : 38;
     if (this.cam.fov !== fov) { this.cam.fov = fov; this.cam.far = crs ? 340 : 120; }
     this.cam.position.set(this.focus.x + Math.sin(this.yaw) * d * out, this.focus.y + d * up, this.focus.z + Math.cos(this.yaw) * d * out);
     // Rise above the trees to look at the beacon on its mountain.

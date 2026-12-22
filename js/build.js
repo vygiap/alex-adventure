@@ -1,0 +1,87 @@
+// Building on the trail. The player works out how many blocks a broken bridge or a cliff needs, then builds it by hand.
+import { el, open, close, play, speak, storyText, world } from './ui.js';
+import { note, state } from './save.js';
+import { PALETTE } from './world.js';
+import { learned, hooks } from './puzzles.js';
+
+const pick = a => a[Math.floor(Math.random() * a.length)], int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const levelNow = hard => Math.min(4, (state.learn.levels.maths || 1) + (hard ? 1 : 0));
+
+// Plans for each kind of building. `need` is the answer, and `why` shows how to work it out.
+// A gap is never shorter than 5 blocks, so it can't be jumped.
+export const PLANS = {
+  bridge(level) {
+    const [w, len] = [[int(3, 4), int(5, 6)], [int(4, 5), int(5, 7)], [int(4, 6), int(6, 7)], [6, int(6, 8)]][level - 1];
+    return { kind: 'bridge', w, len, left: [], need: w * len, goal: 'Build a bridge', title: 'Build a bridge', text: `The gap is ${len} blocks long and ${w} blocks wide.`, ask: 'How many blocks fill the gap?', why: `${len} × ${w} = ${w * len}`, clue: `Count in ${w}s along the bridge.` };
+  },
+  // Part of this bridge is still there.
+  repair(level) {
+    const w = [3, 4, 4, 6][level - 1], len = int(5, level > 2 ? 7 : 6), all = w * len, spots = Array.from({ length: all }, (_, i) => i);
+    if (level < 3) { const n = level < 2 ? int(4, 6) : int(6, 9); return { kind: 'repair', w, len, left: shuffle(spots).slice(0, n), need: all - n, goal: 'Fix the broken bridge', title: 'Fix the broken bridge', text: `The bridge is ${len} blocks long and ${w} blocks wide. ${n} blocks are still there.`, ask: 'How many blocks are missing?', why: `${len} × ${w} = ${all}, then ${all} − ${n} = ${all - n}`, clue: `Count the whole bridge in ${w}s. Then take away the ${n} that are there.` }; }
+    // Whole lanes are missing, so the fraction can be seen.
+    const [n, d] = pick(level < 4 ? [[1, 4], [3, 4], [1, 2]] : [[2, 3], [5, 6], [1, 3]]), gone = w / d * n;
+    return { kind: 'repair', w, len, left: spots.filter(i => i % w >= gone), need: all / d * n, goal: 'Fix the broken bridge', title: 'Fix the broken bridge', text: `The whole bridge needs ${all} blocks. ${n}/${d} of them fell into the water.`, ask: 'How many blocks are missing?', why: `${all} ÷ ${d} = ${all / d}${n > 1 ? `, then ${all / d} × ${n} = ${all / d * n}` : ''}`, clue: `Share ${all} into ${d} equal parts. ${n === 1 ? 'One part is' : `${n} parts are`} missing.` };
+  },
+  steps(level) {
+    const high = [3, 4, 4, 5][level - 1], w = level < 3 ? 1 : 2, l = Array.from({ length: high }, (_, i) => i + 1), one = l.reduce((a, b) => a + b), list = l.slice(0, -1).join(', ') + ' and ' + high;
+    return { kind: 'steps', w, high, left: [], need: one * w, goal: 'Build steps up the cliff', title: 'Build steps up the cliff', text: `The steps are ${list} blocks high.${w > 1 ? ' Each step is 2 blocks wide.' : ''}`, ask: 'How many blocks do you need?', why: l.join(' + ') + ` = ${one}${w > 1 ? `, then ${one} × 2 = ${one * w}` : ''}`, clue: 'Add the numbers on the steps.' + (w > 1 ? ' Then double it.' : '') };
+  }
+};
+export const plan = (kind, hard) => PLANS[kind](levelNow(hard));
+
+export let site = null; // The building work on screen. The play test reads this.
+let colour = 0;
+
+// A panel at the side, so the building stays in view.
+function panel(...kids) {
+  const p = open(...kids); p.classList.add('make');
+  requestAnimationFrame(() => { if (p.hidden || !p.classList.contains('make')) return; const r = p.getBoundingClientRect(); world.inset = innerWidth > innerHeight ? [r.width, 0] : [0, r.height]; }); return p;
+}
+const top = (title, say) => el('div', { className: 'top' }, el('b', { textContent: title }), el('button', { textContent: 'Read to me', onclick: () => speak(say.replace(/(\d)\/(\d)/g, (_, a, b) => `${a} out of every ${b}`)) }));
+
+// Ask for a number. There are no answers to pick from.
+function count(title, text, ask, tip) {
+  return new Promise(done => {
+    let n = ''; const out = el('output', { textContent: '?' }), take = el('button', { className: 'main', textContent: 'Take blocks', disabled: true, onclick: () => finish() });
+    const show = () => { out.textContent = n || '?'; take.disabled = !+n; take.textContent = +n ? `Take ${+n} block${+n === 1 ? '' : 's'}` : 'Take blocks'; };
+    const press = k => { play('tap'); n = k === '⌫' ? n.slice(0, -1) : (n + k).replace(/^0+/, '').slice(0, 2); show(); };
+    const keys = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter' && +n) { e.preventDefault(); finish(); } };
+    const finish = () => { removeEventListener('keydown', keys); done(+n); }; addEventListener('keydown', keys);
+    const pad = el('div', { className: 'keys' }, ...['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0'].map(k => { const b = el('button', { textContent: k, onclick: () => press(k) }); if (k === '⌫') b.setAttribute('aria-label', 'Rub out'); return b; }));
+    panel(top(title, `${text} ${ask}`), tip ? el('p', { className: 'tip', textContent: tip }) : null, text ? storyText({ text: [text] }) : null, el('p', { className: 'ask', textContent: ask }), el('div', { className: 'sum' }, out, take), pad);
+  });
+}
+
+// Put the blocks in place: tap a space, or slide a finger over many. Ends when the blocks run out or nothing is empty.
+function place(s, bag) {
+  return new Promise(done => {
+    const view = world.canvas, left = el('b'), help = el('button', { textContent: 'Moss, help me!', onclick: () => { stop(); let i = 0; help.disabled = true; timer = setInterval(() => { const q = s.empty()[0]; if (q && bag) put(q); else end(); if (++i > 99) end(); }, 45); } });
+    const colours = el('div', { className: 'colours' }), paint = () => colours.replaceChildren(...PALETTE.map(([name, c], i) => { const b = el('button', { className: i === colour ? 'on' : '', onclick: () => { colour = i; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
+    let timer, at = null, over = false;
+    const show = () => left.textContent = `${bag} block${bag === 1 ? '' : 's'} to place`;
+    const put = q => { s.put(q, PALETTE[colour]); bag--; play('place'); show(); };
+    const end = () => { if (over) return; over = true; stop(); for (const [t, f] of on) view.removeEventListener(t, f); setTimeout(() => done(bag), 450); };
+    const stop = () => { clearInterval(timer); timer = null; at = null; };
+    const step = () => { if (!at || over) return; const q = bag && s.find(...at); if (q) put(q); if (!bag || !s.empty().length) end(); };
+    const on = [['pointerdown', e => { if (help.disabled) return; at = [e.clientX, e.clientY]; step(); clearInterval(timer); if (!over) timer = setInterval(step, 80); }], ['pointermove', e => { if (at) { at = [e.clientX, e.clientY]; step(); } }], ['pointerup', () => { if (!help.disabled) stop(); }], ['pointercancel', () => { if (!help.disabled) stop(); }]];
+    for (const [t, f] of on) view.addEventListener(t, f);
+    paint(); show(); panel(el('div', { className: 'top' }, left), el('p', { className: 'ask', textContent: s.plan.kind === 'steps' ? 'Tap the steps to stack your blocks.' : 'Slide your finger over the gap to build.' }), colours, el('div', { className: 'row' }, help));
+  });
+}
+
+// The whole job. Returns how many blocks went in, and whether the first count was exactly right.
+export async function construct(s) {
+  const q = s.plan; let first = true, exact = false, misses = 0, text = q.text, ask = q.ask, tip = ''; site = s; world.desk = s.desk;
+  while (s.empty().length) {
+    const need = s.empty().length, n = await count(q.title, text, ask, tip), ok = n === need; play(ok ? 'good' : 'no');
+    if (first) { first = false; exact = ok; note('build', ok ? 'done' : 'wrong'); learned({ topic: 'build', once: true, ask: q.ask }, ok, 0); s.praise = hooks.answered(ok); } else if (!ok) note('build', 'wrong');
+    if (!ok) { misses++; s.hint(); }
+    const how = need < q.need ? ' Count the empty spaces.' : misses > 1 ? ` ${q.why}.` : '';
+    // Too many blocks are too heavy to carry. Too few leave a hole that can be seen.
+    if (n > need) { tip = `${n} is too many.${how || ' ' + q.clue}`; continue; }
+    await place(s, n); const gaps = s.empty().length;
+    if (gaps) { text = ''; ask = 'How many more blocks?'; tip = misses > 1 ? `${n} was not enough. ${gaps} spaces are empty.` : `${n} was not enough. Look at the empty spaces.`; }
+  }
+  site = null; world.desk = null; close(); return { used: q.need, exact };
+}

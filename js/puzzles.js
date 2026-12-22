@@ -51,10 +51,10 @@ function next(topic, hard, skip) {
   const old = !skip.size && learn().again[0]; if (old) return { ...old, back: true };
   for (let i = 0; ; i++) { const q = create(topic, levelOf(topic, hard)); if (!skip.has(name(q)) || i > 20) return q; }
 }
-function learned(q, ok, go) {
+export function learned(q, ok, go) {
   if (!q.topic) return; const l = learn(), t = track(q.topic), at = l.again.findIndex(o => name(o) === name(q));
   if (ok && go === 0 && at >= 0) l.again.splice(at, 1);
-  if (!ok && at < 0) { const { back, ...keep } = q; l.again.push(keep); if (l.again.length > 8) l.again.shift(); }
+  if (!ok && at < 0 && !q.once) { const { back, ...keep } = q; l.again.push(keep); if (l.again.length > 8) l.again.shift(); }
   if (go === 0 || !ok) { const s = l.streaks[t] || 0, n = ok ? Math.max(0, s) + 1 : Math.min(0, s) - 1; l.streaks[t] = n; if (Math.abs(n) === 2) { l.levels[t] = Math.max(1, Math.min(LEVELS[t], (l.levels[t] || 1) + Math.sign(n))); l.streaks[t] = 0; } }
   save();
 }
