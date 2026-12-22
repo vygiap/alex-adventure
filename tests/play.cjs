@@ -99,7 +99,7 @@ let page;
   // Every building plan needs the blocks that are missing from it, and can't be jumped over or answered with three digits.
   const bad = await p.evaluate(() => { for (const k in game.plans) for (let l = 1; l <= 4; l++) for (let i = 0; i < 300; i++) { const q = game.plans[k](l), all = k === 'steps' ? q.high * (q.high + 1) / 2 * q.w : k === 'wall' ? q.w * q.high : q.w * q.len; if (q.need !== all - q.left.length || q.need < 1 || q.need > 99 || q.w > (k === 'wall' ? 7 : 6) || q.len < 5 || !q.why.endsWith(`= ${q.need}`)) return `${k} ${l}: ${JSON.stringify(q)}`; } }); assert(!bad, 'plan ' + bad);
   if (plan === 'd') {
-    await p.evaluate(() => localStorage.setItem('ember-trail-1', JSON.stringify({ v: 3, hero: { name: 'Ziggy' }, done: true, blocks: 50, seen: ['moved'], gear: ['torch', 'rope'], best: { stream: 3, giants: 3, falls: 3, tunnels: 3, trees: 3, cliff: 3, ravine: 3 } })));
+    await p.evaluate(() => localStorage.setItem('ember-trail-1', JSON.stringify({ v: 3, hero: { name: 'Ziggy' }, done: true, blocks: 50, read: ['beacon', 'hut', 'chest', 'ember', 'back'], seen: ['moved', 'dark', 'build', 'hut', 'chest'], gear: ['torch', 'rope'], best: { stream: 3, giants: 3, falls: 3, tunnels: 3, trees: 3, cliff: 3, ravine: 3 } })));
     await boot(); await click('Keep playing'); const kinds = new Set();
     for (let i = 0; i < 7; i++) {
       const day = new Date(Date.UTC(2027, 0, 1 + week * 7 + i)).toISOString().slice(0, 10); await p.evaluate(d => { window.falls = []; game.day(d); }, day); await p.waitForFunction(d => game.trail?.day === d && !game.fading, day);
@@ -117,7 +117,7 @@ let page;
   }
   // Chapter 2, on the normal trail and then the hard one.
   if (plan === 'e' || plan === 'f') {
-    await p.evaluate(() => localStorage.setItem('ember-trail-1', JSON.stringify({ v: 3, hero: { name: 'Ziggy' }, done: true, blocks: 50, seen: ['moved'], gear: ['torch', 'rope'] }))); await boot(); await click('Keep playing');
+    await p.evaluate(() => localStorage.setItem('ember-trail-1', JSON.stringify({ v: 3, hero: { name: 'Ziggy' }, done: true, blocks: 50, read: ['beacon', 'hut', 'chest', 'ember', 'back'], seen: ['moved', 'dark', 'build', 'hut', 'chest'], gear: ['torch', 'rope'] }))); await boot(); await click('Keep playing');
     await p.click('#bmap'); await shot('map'); await click('Go to the caves'); await p.waitForFunction(() => game.trail?.caves && !game.fading);
     for (const hard of [false, true]) {
       if (hard) { await p.evaluate(() => { window.falls = []; game.caves(true); }); await p.waitForFunction(() => game.trail?.hard && !game.fading); }
