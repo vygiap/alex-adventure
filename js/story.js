@@ -8,6 +8,7 @@ export const TALK = {
     ['Moss', 'Cows and chickens are friendly. But if you see a red mark over an animal, don\'t touch it!']],
   dark: [['Moss', 'Oh no! The beacon went dark. The embers are gone!'], ['Moss', 'Did you hear that? Three whistles. Somebody is lost out there.']],
   torch: [['Moss', 'Look, a head torch! Now we can see in the dark. Three doors ahead hide three keys. Let\'s find them.']],
+  build: [['Moss', 'The bridge is gone! Let\'s use your blocks to build a new one.'], ['Moss', 'Work out how many blocks we need. If you get it exactly right, I will give them all back!']],
   rope: [['Moss', 'I can see the campfire! But look behind you. The moths want the ember. RUN!']]
 };
 
@@ -93,6 +94,7 @@ export const WORDS = {
 
 export const SKILLS = {
   stones: ['Maths', 'Times tables on the stepping stones'],
+  build: ['Maths', 'Working out how many blocks to build with'],
   table: ['Maths', 'Times tables'],
   word: ['Maths', 'Word problems'],
   fraction: ['Maths', 'Fractions that are equal, and tenths'],

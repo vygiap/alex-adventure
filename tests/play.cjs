@@ -53,11 +53,24 @@ let page;
   const click = t => p.locator('button:visible', { hasText: t }).first().click();
   const more = async (label, n) => { for (let i = 0; i < n; i++) await p.click(`[aria-label="${label}"]`); };
   const text = () => p.evaluate(() => document.querySelector('#panel').hidden ? '' : document.querySelector('#panel').innerText);
-  const wrongs = new Set(), asked = new Set();
+  const wrongs = new Set(), asked = new Set(), built = [];
   // Answer whatever is on the panel, making one mistake at each kind of puzzle first.
   const answer = async () => {
     const t = await text();
     if (t.includes('Out of lives')) throw new Error('the robot ran out of lives: ' + await p.evaluate(() => JSON.stringify(window.falls)));
+    // Building: count too many, then too few, then build by hand. Later sites are counted exactly.
+    if (await p.evaluate(() => document.querySelector('#panel').classList.contains('make'))) {
+      const take = async n => { for (const c of String(n)) await p.locator('.keys button', { hasText: c }).click(); await p.locator('.sum .main').click(); }, empty = () => p.evaluate(() => game.site.empty().length), help = async () => { await p.locator('#panel button', { hasText: 'Moss' }).click(); };
+      const need = await empty(), had = await p.evaluate(() => game.state.blocks), kind = await p.evaluate(() => game.site.plan.kind); assert(need === await p.evaluate(() => game.site.plan.need), 'the plan matches the empty spaces'); assert((await p.evaluate(() => -game.player.z)) < await p.evaluate(() => game.site.slots[0].f), 'waits at the edge');
+      await p.evaluate(() => { for (let i = 0; i < 60; i++) game.tick(1 / 30); }); await shot(`build-${kind}`);
+      if (!built.length) {
+        await take(need + 1); await p.locator('.tip').waitFor(); assert(await empty() === need, 'too many is refused'); await take(need - 2); await p.locator('.colours').waitFor(); await p.evaluate(() => { for (let i = 0; i < 60; i++) game.tick(1 / 30); game.render(); });
+        const at = await p.evaluate(() => game.site.empty().slice(0, 3).map(o => { const v = o.m.position.clone().project(game.world.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; })); await p.mouse.move(...at[0]); await p.mouse.down(); await p.mouse.move(...at[1], { steps: 3 }); await p.mouse.move(...at[2], { steps: 3 }); assert(await empty() === need - 3, 'a finger places blocks'); await p.mouse.move(...(portrait ? [400, 1100] : [1000, 700])); await p.mouse.up(); await p.mouse.move(...at[2]); await p.waitForTimeout(200); assert(await empty() === need - 3, 'letting go over the panel stops building');
+        await help(); await p.locator('.tip').waitFor(); assert(await empty() === 2, 'runs out two short'); await shot(`build-${kind}-short`); await take(2);
+      } else await take(need);
+      await p.locator('.colours').waitFor(); await help(); await p.waitForFunction(() => !game.busy); const now = await p.evaluate(() => game.state.blocks);
+      assert(built.length ? now > had : now === Math.max(0, had - need), `blocks after building: had ${had}, used ${need}, now ${now}`); built.push(kind); await shot(`built-${kind}`); return;
+    }
     if (await p.evaluate(() => document.querySelector('#panel').classList.contains('quiz'))) {
       await p.evaluate(() => { if (game.quiz.back) window.sawBack = true; });
       const right = await p.evaluate(() => game.quiz.right), kind = t.split('\n')[0], b = p.locator('.answers button'), n = await b.evaluateAll((l, r) => l.findIndex(x => x.textContent === r), right); assert(n >= 0, 'right answer is on a button: ' + t);
@@ -76,6 +89,8 @@ let page;
   await boot();
   // Every kind of question, at every level, has three different answers.
   const odd = await p.evaluate(() => { for (const [t, n] of Object.entries({ table: 4, word: 4, fraction: 4, read: 3 })) for (let l = 1; l <= n; l++) for (let i = 0; i < 400; i++) { const q = game.create(t, l); if (new Set(q.options.map(String)).size !== 3 || !q.ask || !q.why) return `${t} ${l}: ${JSON.stringify(q)}`; } }); assert(!odd, 'question ' + odd);
+  // Every building plan needs the blocks that are missing from it, and can't be jumped over or answered with three digits.
+  const bad = await p.evaluate(() => { for (const k in game.plans) for (let l = 1; l <= 4; l++) for (let i = 0; i < 300; i++) { const q = game.plans[k](l), all = k === 'steps' ? q.high * (q.high + 1) / 2 * q.w : q.w * q.len; if (q.need !== all - q.left.length || q.need < 1 || q.need > 99 || q.w > 6 || q.len < 5 || !q.why.endsWith(`= ${q.need}`)) return `${k} ${l}: ${JSON.stringify(q)}`; } }); assert(!bad, 'plan ' + bad);
   await shot('000-title'); await click('Make your scout'); await p.fill('#heroname', 'Ziggy'); await click('Ready'); await p.waitForFunction(() => game.trail && !game.fading);
   await walk(20); // The first talk, then the real stick, keyboard and falling in.
   const z0 = await p.evaluate(() => game.player.z), h = portrait ? 1180 : 820; await p.mouse.move(130, h - 130); await p.mouse.down(); await p.mouse.move(130, h - 180); await p.evaluate(() => { for (let i = 0; i < 12; i++) game.tick(1 / 60); }); await p.mouse.up(); assert(await p.evaluate(z => game.player.z < z - .3, z0), 'stick runs forward');
@@ -94,11 +109,13 @@ let page;
   if (plan === 'a') { await walk(94); while (await text()) await answer(); const r = await p.evaluate(() => { const C = game.trail, q = game.player, w = C.list.find(w => w.row && w.lane === 'stream'), bad = w.row.cells.find(c => c.n % w.table), n = C.splashes; game.controls.reset(); q.put(w.wx - w.row.cells.find(c => c.n % w.table === 0).x + bad.x, .3, -w.f); for (let i = 0; i < 260; i++) game.tick(1 / 60); delete C.bot; return { more: C.splashes - n, back: w.row.cells.every(c => !c.gone), one: w.row.cells.filter(c => c.n % w.table === 0).length }; }); assert(r.more === 1 && r.back && r.one === 1, 'wrong stone ' + JSON.stringify(r)); await p.evaluate(() => { game.state.run.lives = 3; }); }
   await walk(200); const at = await p.evaluate(() => game.state.run.id); await boot(); await click('Keep playing'); await p.waitForFunction(() => game.trail && !game.fading); assert(await p.evaluate(() => game.state.run.id) === at, 'comes back to the same place');
   await walk(); await shot('900-camp');
-  const s = await p.evaluate(() => ({ best: game.state.best, log: game.state.log, gear: game.state.gear, blocks: game.state.blocks, learn: game.state.learn, back: window.sawBack })); console.log(plan, JSON.stringify(s), 'animals', await p.evaluate(() => game.state.met.length)); assert(await p.evaluate(() => game.state.met.length) > 3, 'animals'); for (const r of ROUTES) assert(s.best[r] >= 1, 'finished ' + r); assert(s.gear.length === 2, 'gear'); assert(s.log.table && (s.log.word || s.log.fraction) && s.log.infer && s.log.recall && s.back, 'questions asked'); 
+  const s = await p.evaluate(() => ({ best: game.state.best, log: game.state.log, gear: game.state.gear, blocks: game.state.blocks, learn: game.state.learn, back: window.sawBack })); console.log(plan, JSON.stringify(s), 'animals', await p.evaluate(() => game.state.met.length)); assert(await p.evaluate(() => game.state.met.length) > 3, 'animals'); for (const r of ROUTES) assert(s.best[r] >= 1, 'finished ' + r); assert(s.gear.length === 2, 'gear'); assert(['bridge', 'repair', 'steps'].every(k => built.includes(k)) && s.log.build.wrong && s.log.build.right, 'built ' + built); assert(s.log.table && (s.log.word || s.log.fraction) && s.log.infer && s.log.recall && s.back, 'questions asked'); 
   await p.click('#bmap'); await shot('901-map');
   // The hard trail, from the first fork.
   await click('Trail: normal'); await p.locator('.route button').first().click(); await p.waitForFunction(() => game.trail?.hard && !game.fading);
   { const r = await p.evaluate(() => { const C = game.trail, a = C.animals.find(a => a.wild && a.lane === null && a.f > C.now.f), q = game.player, n = game.state.run.lives; document.querySelector('#panel').hidden = true; for (let i = 0; i < 100; i++) { if (game.state.run.lives < n) break; if (!C.wet) q.put(a.g.position.x, a.y + .2, a.g.position.z); game.tick(1 / 60); } for (let i = 0; i < 80; i++) game.tick(1 / 60); return { kind: a.kind, lost: n - game.state.run.lives, back: Math.abs(-q.z - C.now.f) < 2 }; }); assert(r.lost === 1 && r.back, 'wild animal ' + JSON.stringify(r)); }
+  // A fall in the chase costs one life, not two.
+  if (plan === 'c') { const lost = await p.evaluate(() => { const C = game.trail, q = game.player, at = C.at, n = game.state.run.lives; C.start(q, C.cps.findIndex(c => c.chase)); const c = C.now; for (let i = 0; i < 10; i++) game.tick(1 / 60); q.put(c.wx, -3, -(c.f + 30)); for (let i = 0; i < 90; i++) game.tick(1 / 60); const lost = n - game.state.run.lives; game.state.run.lives = 3; C.start(q, at); delete C.bot; return lost; }); assert(lost === 1, 'a fall in the chase cost ' + lost); }
   // Standing still in the chase lets the moths catch up, and costs one life.
   if (plan === 'c') { const r = await p.evaluate(() => { const C = game.trail, i = C.cps.findIndex(c => c.chase), at = C.at, lives = game.state.run.lives; game.controls.reset(); C.start(game.player, i); let t = 0; for (; t < 6 && game.state.run.lives === lives; t += 1 / 60) game.tick(1 / 60); for (let k = 0; k < 60; k++) game.tick(1 / 60); const lost = lives - game.state.run.lives; game.state.run.lives = 3; C.start(game.player, at); delete C.bot; return { t, lost }; }); assert(r.lost === 1 && r.t > 1, 'chase ' + JSON.stringify(r)); }
   await walk();

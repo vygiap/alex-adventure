@@ -78,7 +78,7 @@ export let world; export const useWorld = w => { world = w; };
 export function open(...kids) {
   const p = $('panel'); hideWord(); p.replaceChildren(...kids.filter(k => k != null)); p.hidden = false; p.scrollTop = 0;
   // A thumb still tapping Jump must not press the panel's buttons by mistake.
-  p.inert = true; clearTimeout(p.wake); p.wake = setTimeout(() => p.inert = false, 450); $('toast').hidden = true; p.classList.remove('talk', 'quiz'); document.body.classList.add('reading'); music.fade(.55);
+  p.inert = true; clearTimeout(p.wake); p.wake = setTimeout(() => p.inert = false, 450); $('toast').hidden = true; p.classList.remove('talk', 'quiz', 'make'); document.body.classList.add('reading'); music.fade(.55);
   // Slide the 3D view out from behind the panel.
   requestAnimationFrame(() => { if (p.classList.contains('talk') || p.classList.contains('quiz') || p.hidden) return; const r = p.getBoundingClientRect(); world.inset = innerWidth > innerHeight ? [r.width, 0] : [0, r.height]; });
   return p;

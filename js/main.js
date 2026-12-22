@@ -5,6 +5,7 @@ import { Trail } from './trail.js';
 import { PAGES, TALK, SKILLS, FORKS, ANIMALS, ASK } from './story.js';
 import { $, el, open, close, page, talk, sign, play, toast, storyText, hideWord, useWorld, hush, music, wakeSound, setMusic } from './ui.js';
 import * as P from './puzzles.js';
+import * as B from './build.js';
 import * as S from './save.js';
 
 S.load();
@@ -54,6 +55,7 @@ const bestKey = (id, hard) => id + (hard ? '-hard' : ''), story = () => !st().do
 const EVENTS = {
   start: async () => { await talk(TALK.start.slice(0, 1)); world.vista = true; await talk(TALK.start.slice(1)); world.vista = false; },
   dark: async () => { music.play('night'); play('dark'); world.vista = true; world.setNight(1); await wait(2600); trail.fire.visible = false; await wait(1300); play('whistle'); await wait(900); world.vista = false; await talk(TALK.dark); if (!st().read.includes('beacon')) st().read.push('beacon'); },
+  build: async () => talk(TALK.build),
   hut: async () => { await page('hut', PAGES, 'Look for clues'); await P.quiz('Hut clues', ASK.hut, { end: 'Good work!' }); gear('torch'); await talk(TALK.torch); },
   chest: async () => { await page('chest', PAGES, 'Open the chest!'); trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; world.burst(player.x + 1, player.y + 1, player.z - 2, 0xff9a2c, 24); await page('ember', PAGES, 'Take the ember'); await P.quiz('The note', ASK.ember, { end: 'Keep going!' }); gear('rope'); await talk(TALK.rope); }
 };
@@ -66,11 +68,11 @@ async function walk(id, hard = false, run = null) {
   await fade(() => {
     leave(); trail = new Trail(world, hard); world.course = trail; world.mossTo = null; world.yaw = .08; world.cut = true; document.body.classList.add('wild');
     const i = trail.index(id); trail.start(player, i); trail.fire.visible = !st().seen.includes('dark') || st().done; world.setNight(nightAt(trail.cps[i]), true);
-    trail.onReach = reached; trail.onSpark = hud; trail.onSplash = splashed; trail.onAnimal = greet; trail.onGate = gate; if (st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive;
+    trail.onReach = reached; trail.onSpark = hud; trail.onSplash = splashed; trail.onAnimal = greet; trail.onGate = gate; trail.onSite = make; if (st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive;
   });
   hello.clear(); $('toast').hidden = true; reached(trail.now, false, null);
 }
-function leave() { if (!trail) return; trail.remove(); trail = null; world.course = null; world.mothAt = null; document.body.classList.remove('wild'); $('helpme').hidden = true; }
+function leave() { world.desk = null; if (!trail) return; trail.remove(); trail = null; world.course = null; world.mothAt = null; document.body.classList.remove('wild'); $('helpme').hidden = true; }
 async function reached(c, quiet, was) {
   $('helpme').hidden = true; if (quiet) return; bigText = '';
   st().run.id = c.id; S.save(); world.setNight(nightAt(c));
@@ -84,6 +86,12 @@ async function gate(g) {
   if (busy) return; busy = true; controls.reset(); const key = g.key && !st().seen.includes('chest');
   await P.quiz(key || !g.key ? g.title : 'Stone door', key || !g.key ? g.topics : [['table', 'word', 'fraction'][g.key - 1]], { hard: trail.hard, end: key ? 'Take the key!' : 'Open the gate!' });
   g.lift(); busy = false; if (key) { play('badge'); toast(`You found key ${g.key} of 3!`, 3000, 'good'); } S.save(); hud();
+}
+// Building uses the player's own blocks. An exact count gets them all back, and Moss lends any that are missing.
+async function make(s) {
+  if (busy) return; busy = true; controls.reset(); s.start(); const { used, exact } = await B.construct(s); s.finish(); const lent = Math.max(0, used - st().blocks);
+  if (!exact) st().blocks = Math.max(0, st().blocks - used); play('badge'); S.save(); busy = false; hud();
+  toast(exact ? `Exactly ${used}! You get all your blocks back. ${s.praise}` : `Built! You used ${used - lent} of your blocks.${lent ? ` Moss gave you ${lent}.` : ''}`, 4500, exact ? 'good' : '');
 }
 // Three right answers in a row, each on the first try, win a life back.
 P.hooks.answered = ok => {
@@ -163,7 +171,7 @@ function grownups() {
     rows.length ? el('table', {}, el('thead', {}, el('tr', {}, ...['Area', 'Skill', 'Right', 'Wrong tries'].map(t => el('th', { textContent: t })))), el('tbody', {}, ...rows)) : null,
     rows.length ? el('h3', { textContent: 'Level of the questions' }) : null, rows.length ? el('p', { textContent: Object.entries({ maths: 'Maths', read: 'Reading' }).map(([k, n]) => `${n}: ${st().learn.levels[k] || 1} of ${P.LEVELS[k]}`).join('. ') + '.' }) : null,
     st().learn.again.length ? el('h3', { textContent: 'Missed, and coming back soon' }) : null, ...st().learn.again.map(q => el('p', { textContent: `${q.clue ? q.clue + ' ' : ''}${q.ask} (${q.options[0]})` })),
-    el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. Each play has three lives, and a splash or a wild animal costs one. Gates only open when the questions are answered. A missed question comes back later, and the questions get harder or easier to suit your child. Three right in a row wins a life back. After two accidents in one place, Moss offers to carry them past it.' }),
+    el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. Each play has three lives, and a splash or a wild animal costs one. Gates only open when the questions are answered. A missed question comes back later, and the questions get harder or easier to suit your child. Three right in a row wins a life back. On the trail they also build bridges and steps, and must work out how many blocks to take. After two accidents in one place, Moss offers to carry them past it.' }),
     el('p', { textContent: 'Progress is saved only in this browser on this device. Nothing is sent anywhere.' }));
 }
 
@@ -219,7 +227,7 @@ function start() {
 
 // --- buttons and touch ------------------------------------------------------------------
 addEventListener('pointerdown', wakeSound, true); addEventListener('pointerup', wakeSound, true); addEventListener('keydown', wakeSound, true);
-const controls = new Controls({ zone: $('zone'), base: $('base'), knob: $('knob'), jump: $('jump'), view: $('view'), onLook: d => { world.yaw -= d * .006; if (trail) world.yaw = Math.max(-.9, Math.min(.9, world.yaw)); }, onTap: (x, y) => { hideWord(); if (mode === 'build') buildTap(x, y); } });
+const controls = new Controls({ zone: $('zone'), base: $('base'), knob: $('knob'), jump: $('jump'), view: $('view'), onLook: d => { if (world.desk) return; world.yaw -= d * .006; if (trail) world.yaw = Math.max(-.9, Math.min(.9, world.yaw)); }, onTap: (x, y) => { hideWord(); if (mode === 'build') buildTap(x, y); } });
 const frozen = () => fading || !$('panel').hidden || !$('notes').hidden || busy || !(mode === 'trail' || mode === 'camp');
 controls.playing = () => !frozen();
 controls.onJump = () => { if (!frozen()) player.jump(); };
@@ -239,7 +247,10 @@ function move(dt) {
   if (world.time - lastChat > 8) for (const id of Object.keys(CHAT)) if (world.people[id] && Math.hypot(player.x - world.where(id)[0], player.z - world.where(id)[1]) < 1.5) { lastChat = world.time; world.face(id, [player.x, player.z]); toast(CHAT[id]); }
 }
 let last = performance.now();
+let held = false;
 function tick(dt) {
+  // A short safe time after every panel, in case an animal wandered over while it was open.
+  if (frozen()) held = true; else if (held) { held = false; if (trail) trail.calm = Math.max(trail.calm || 0, 1); }
   if (!frozen()) move(dt); else if (!trail) world.mossTo = null;
   trail?.live(dt, player);
   const h = world.people.hero; if (h) { h.g.position.x = player.x; h.g.position.z = player.z; h.base = player.y; h.turn = player.turn; h.move = !frozen() && player.moving; h.jumping = !player.ground && !frozen() && !trail?.wet; h.ride = player.riding && !!trail; h.g.scale.y += ((player.crouch && trail ? .62 : 1) - h.g.scale.y) * .3; h.g.visible = !(trail?.wet);
@@ -247,7 +258,7 @@ function tick(dt) {
     world.blob.visible = top > player.y - 4 && h.g.visible; world.blob.position.set(player.x, top + .04, player.z); }
   world.step(dt);
 }
-const game = window.game = { world, player, controls, talkers: CHAT, paused: false, get state() { return st(); }, get busy() { return busy; }, get trail() { return trail; }, get frozen() { return frozen(); }, get fading() { return fading; }, tick, get quiz() { return P.current; }, create: P.create, render: () => world.render() };
+const game = window.game = { world, player, controls, talkers: CHAT, paused: false, get state() { return st(); }, get busy() { return busy; }, get trail() { return trail; }, get frozen() { return frozen(); }, get fading() { return fading; }, tick, get quiz() { return P.current; }, get site() { return B.site; }, plans: B.PLANS, create: P.create, render: () => world.render() };
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!game.paused) { for (let left = dt; left > 0; left -= 1 / 60) tick(Math.min(left, 1 / 60)); game.render(); } }
 dress(); camp(); title(); requestAnimationFrame(loop);
 
