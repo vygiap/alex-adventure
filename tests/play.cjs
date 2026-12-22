@@ -1,9 +1,9 @@
-// Plays the whole chapter in a browser at iPad size: node tests/play.cjs [a|b|c] [portrait] [shots folder/]
-// A small robot runs and jumps with the same controls a player has. Between them, a, b and c walk all seven routes.
+// Plays the whole chapter in a browser at iPad size: node tests/play.cjs [a|b|c|d] [portrait] [shots folder/]
+// A small robot runs and jumps with the same controls a player has. Between them, a, b and c walk all seven routes. d plays a week of Daily Trails. A number picks which week.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const args = process.argv.slice(2), portrait = args.includes('portrait'), shots = args.find(a => a.includes('/')), plan = args.find(a => /^[abc]$/.test(a)) || 'a';
-const ROUTES = { a: ['stream', 'falls', 'cliff'], b: ['giants', 'tunnels', 'ravine'], c: ['giants', 'trees', 'cliff'] }[plan];
+const args = process.argv.slice(2), portrait = args.includes('portrait'), shots = args.find(a => a.includes('/')), plan = args.find(a => /^[abcd]$/.test(a)) || 'a';
+const ROUTES = { a: ['stream', 'falls', 'cliff'], b: ['giants', 'tunnels', 'ravine'], c: ['giants', 'trees', 'cliff'], d: [] }[plan], week = +args.find(a => /^\d+$/.test(a)) || 0;
 const root = path.join(__dirname, '..'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': types[path.extname(f)] || 'text/plain' }); r.end(d); }); });
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
@@ -48,7 +48,7 @@ let page;
   page = p; const errors = []; p.on('pageerror', e => errors.push(e.stack)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); p.setDefaultTimeout(8000);
   const url = `http://localhost:${server.address().port}/`;
   // Drawing is paused so the test runs fast without a graphics card; time is stepped by hand.
-  const boot = async () => { await p.goto(url); await p.waitForFunction(() => window.game); await p.evaluate(() => { game.paused = true; }); await p.evaluate(robot, ROUTES); };
+  const boot = async () => { await p.goto(url); await p.waitForFunction(() => window.game, null, { timeout: 30000 }); await p.evaluate(() => { game.paused = true; }); await p.evaluate(robot, ROUTES); };
   const shot = async name => { if (!shots) return; await p.evaluate(() => { for (let i = 0; i < 30; i++) game.world.step(.03); game.render(); }); await p.screenshot({ path: `${shots}${plan}-${name}.png` }); };
   const click = t => p.locator('button:visible', { hasText: t }).first().click();
   const more = async (label, n) => { for (let i = 0; i < n; i++) await p.click(`[aria-label="${label}"]`); };
@@ -91,6 +91,22 @@ let page;
   const odd = await p.evaluate(() => { for (const [t, n] of Object.entries({ table: 4, word: 4, fraction: 4, read: 3 })) for (let l = 1; l <= n; l++) for (let i = 0; i < 400; i++) { const q = game.create(t, l); if (new Set(q.options.map(String)).size !== 3 || !q.ask || !q.why) return `${t} ${l}: ${JSON.stringify(q)}`; } }); assert(!odd, 'question ' + odd);
   // Every building plan needs the blocks that are missing from it, and can't be jumped over or answered with three digits.
   const bad = await p.evaluate(() => { for (const k in game.plans) for (let l = 1; l <= 4; l++) for (let i = 0; i < 300; i++) { const q = game.plans[k](l), all = k === 'steps' ? q.high * (q.high + 1) / 2 * q.w : q.w * q.len; if (q.need !== all - q.left.length || q.need < 1 || q.need > 99 || q.w > 6 || q.len < 5 || !q.why.endsWith(`= ${q.need}`)) return `${k} ${l}: ${JSON.stringify(q)}`; } }); assert(!bad, 'plan ' + bad);
+  if (plan === 'd') {
+    await p.evaluate(() => localStorage.setItem('ember-trail-1', JSON.stringify({ v: 3, hero: { name: 'Ziggy' }, done: true, blocks: 50, seen: ['moved'], gear: ['torch', 'rope'], best: { stream: 3, giants: 3, falls: 3, tunnels: 3, trees: 3, cliff: 3, ravine: 3 } })));
+    await boot(); await click('Keep playing'); const kinds = new Set();
+    for (let i = 0; i < 7; i++) {
+      const day = new Date(Date.UTC(2027, 0, 1 + week * 7 + i)).toISOString().slice(0, 10); await p.evaluate(d => { window.falls = []; game.day(d); }, day); await p.waitForFunction(d => game.trail?.day === d && !game.fading, day);
+      const mix = await p.evaluate(() => game.trail.cps.map(c => c.goal)); mix.forEach(g => kinds.add(g.replace(/\d.*/, ''))); if (!i) { const again = await p.evaluate(d => { game.day(d); return new Promise(r => setTimeout(() => r(game.trail.cps.map(c => c.f + c.goal).join()), 900)); }, day); assert(again === await p.evaluate(() => game.trail.cps.map(c => c.f + c.goal).join()) && again.includes(mix[2]), 'the same day gives the same trail'); await p.evaluate(d => { game.state.daily.days = {}; game.day(d); }, day); await p.waitForTimeout(900); }
+      // A reload carries on from the same place, with the same score and sparks.
+      if (i === 1) { await walk(180); while (await text()) await answer(); const now = () => p.evaluate(() => JSON.stringify([game.trail.day, game.state.run.id, game.state.run.got, game.trail.sparks.filter(s => s.got).length, game.state.daily.days[game.trail.day].score])), was = await now(); await boot(); await click('Keep playing'); await p.waitForFunction(() => game.trail && !game.fading); assert(await now() === was, `reload ${was} ${await now()}`); await p.evaluate(() => { window.falls = []; }); }
+      const len = await p.evaluate(() => game.trail.end); await walk().catch(e => { throw new Error(`${day}: ${e.message}`); }); const s = await p.evaluate(d => ({ ...game.state.daily.days[d], best: game.state.daily.best }), day); assert(s.home && s.score > 100 && s.best >= s.score, `${day} score ${JSON.stringify(s)}`); console.log(day, len + ' m', 'score', s.score, 'falls', await p.evaluate(() => window.falls.join())); 
+      if (i === 2) assert(await p.evaluate(() => game.state.badges.includes('daily') && game.state.badges.includes('path') && game.state.badges.includes('star')), 'badges');
+    }
+    // A second try on the same day is only practice.
+    const was = await p.evaluate(() => JSON.stringify(game.state.daily)); await p.evaluate(() => game.day(Object.keys(game.state.daily.days).pop())); await p.waitForFunction(() => game.trail && !game.fading); await p.evaluate(() => { for (let n = 0; n < 3; n++) { game.player.put(game.player.x, -9, game.player.z); for (let i = 0; i < 90 && !game.frozen; i++) game.tick(1 / 60); } }); await p.locator('#panel', { hasText: 'practice' }).waitFor(); assert(await p.evaluate(() => JSON.stringify(game.state.daily)) === was, 'practice does not change the score'); await click('Back to camp');
+    await p.click('#bdaily'); await shot('daily'); await p.locator('#notes button', { hasText: 'Close' }).click(); await p.click('#bbadges'); assert(await p.locator('.badges .on').count() >= 3, 'badge page'); await p.locator('#notes button', { hasText: 'Star cape' }).click(); assert(await p.evaluate(() => game.state.hero.cape === 'daily'), 'wears the cape'); await shot('badges');
+    assert(!errors.length, errors.join('\n')); console.log('Passed d week', week, portrait ? '(portrait)' : '(landscape)', [...kinds].length, 'kinds'); await b.close(); server.close(); return;
+  }
   await shot('000-title'); await click('Make your scout'); await p.fill('#heroname', 'Ziggy'); await click('Ready'); await p.waitForFunction(() => game.trail && !game.fading);
   await walk(20); // The first talk, then the real stick, keyboard and falling in.
   const z0 = await p.evaluate(() => game.player.z), h = portrait ? 1180 : 820; await p.mouse.move(130, h - 130); await p.mouse.down(); await p.mouse.move(130, h - 180); await p.evaluate(() => { for (let i = 0; i < 12; i++) game.tick(1 / 60); }); await p.mouse.up(); assert(await p.evaluate(z => game.player.z < z - .3, z0), 'stick runs forward');

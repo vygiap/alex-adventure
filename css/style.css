@@ -139,3 +139,9 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 @media(orientation:portrait){#panel.make{width:auto;max-height:50%}.make .keys{grid-template-columns:repeat(6,1fr)}.make .colours{grid-template-columns:repeat(8,1fr)}}
 /* Messages move down while the stars are showing */
 #prize:not([hidden])~#toast{top:calc(322px + var(--safe-t))}
+
+/* Badges and the Daily Trail */
+.patch svg{width:84px;display:block;margin:0 auto}.badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:16px}.badges>div{display:flex;gap:14px;align-items:center;background:var(--mist);border-radius:18px;padding:12px 16px}.badges>.on{background:#fff3d6}.badges .patch{flex:none}.badges p{margin:2px 0;line-height:1.35}.badges b{font-size:20px;color:var(--forest)}.badges small{font-size:16px;font-weight:700;color:var(--ember)}
+.points td{font-size:20px}.points td:last-child{text-align:right;font-weight:800}.total{font-size:34px;font-weight:800;color:var(--ember);margin:10px 0 4px}
+.week{display:flex;gap:12px;align-items:flex-end;margin:12px 0}.week div{display:grid;justify-items:center;gap:4px;width:56px}.week i{width:38px;min-height:4px;background:var(--gold);border-radius:8px 8px 0 0}
+.wear .main{margin-left:0}.wear b{width:52px}

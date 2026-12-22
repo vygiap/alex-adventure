@@ -1,0 +1,32 @@
+// Scout badges: what each one asks for, how close the player is, and what it unlocks.
+import { state } from './save.js';
+import { ANIMALS, FORKS } from './story.js';
+import { PALETTE } from './world.js';
+
+const routes = FORKS.flatMap(f => f[1].map(r => r[0])), facts = Object.values(ANIMALS).flatMap(a => a.facts).length;
+const count = f => routes.filter(f).length, best = (id, hard) => state.best[id + (hard ? '-hard' : '')] || 0, stat = k => state.stats[k] || 0;
+export const FAST = 240; // Seconds of running for a whole walk.
+// look: the colour of the badge. have() is compared with of.
+export const BADGES = [
+  { id: 'path', name: 'Pathfinder', goal: 'Finish all 7 routes.', of: 7, have: () => count(r => best(r) || best(r, true)), look: 0x3f8a5a, prize: 'Red cape' },
+  { id: 'star', name: 'Star Scout', goal: 'Win 3 stars on all 7 routes.', of: 21, have: () => routes.reduce((n, r) => n + Math.max(best(r), best(r, true)), 0), look: 0xe0a21c, prize: 'Gold cape' },
+  { id: 'hard', name: 'Night Hawk', goal: 'Finish all 7 routes on the hard trail.', of: 7, have: () => count(r => best(r, true)), look: 0x27406b, prize: 'Crown' },
+  { id: 'clean', name: 'Not a Scratch', goal: 'Walk from the start to camp and never lose a life.', of: 1, have: () => stat('clean'), look: 0x3f7fc4, prize: 'Blue cape' },
+  { id: 'spark', name: 'Spark Collector', goal: 'Find every spark on your way in one whole walk.', of: 1, have: () => stat('sparks'), look: 0xd9480f, prize: 'Crystal block' },
+  { id: 'quick', name: 'Quick Thinker', goal: 'Get 10 questions right in a row, first time.', of: 10, have: () => stat('row'), look: 0x7a68b8, prize: 'Wizard hat' },
+  { id: 'build', name: 'Master Builder', goal: 'Count the blocks exactly right 3 times in one walk.', of: 3, have: () => stat('exact'), look: 0x9a6538, prize: 'Purple block' },
+  { id: 'stone', name: 'Stone Hopper', goal: 'Cross number stones 5 times with no wrong jumps.', of: 5, have: () => stat('stones'), look: 0x5f7a86, prize: 'Night block' },
+  { id: 'animal', name: 'Animal Friend', goal: `Find all ${facts} animal facts.`, of: facts, have: () => state.met.length, look: 0xb9805a, prize: 'Wombat ears' },
+  { id: 'moth', name: 'Moth Dodger', goal: 'Escape the moths on the hard trail. Don\'t get caught!', of: 1, have: () => stat('dodge'), look: 0x5a6f9a, prize: 'Moth wings' },
+  { id: 'fast', name: 'Lightning Legs', goal: `Run a whole walk in under ${FAST / 60} minutes. The clock stops while you read.`, of: 1, have: () => stat('fast'), look: 0xc9527a, prize: 'Gold block' },
+  { id: 'daily', name: 'Daily Hero', goal: 'Finish 3 Daily Trails on 3 different days.', of: 3, have: () => Object.values(state.daily.days).filter(d => d.home).length, look: 0x1c5a4e, prize: 'Star cape' }
+];
+export const won = id => state.badges.includes(id);
+// Badges that were just earned.
+export function earned() { const l = BADGES.filter(b => !won(b.id) && b.have() >= b.of); state.badges.push(...l.map(b => b.id)); return l; }
+
+// --- things to wear and build with ------------------------------------------------------
+export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'] };
+export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears' };
+const BLOCKS = { gold: 'fast', purple: 'build', night: 'stone', crystal: 'spark' };
+export const blocks = () => PALETTE.map((b, i) => [i, ...b]).filter(([, name]) => !BLOCKS[name] || won(BLOCKS[name]));

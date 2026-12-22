@@ -15,7 +15,9 @@ export const SPOTS = {
 };
 export const PALETTE = [
   ['wood', 0xa8713f], ['stone', 0x9aa5a3], ['leaf', 0x4f9a4c], ['red', 0xd64933], ['blue', 0x3f7fc4],
-  ['sand', 0xf0d28c], ['white', 0xf6f3ea], ['lamp', 0xffc247]
+  ['sand', 0xf0d28c], ['white', 0xf6f3ea], ['lamp', 0xffc247, true],
+  // These come with badges.
+  ['gold', 0xe0a21c], ['purple', 0x7a4fc0], ['night', 0x232a3d], ['crystal', 0x7fe3ff, true]
 ];
 
 export class World {
@@ -209,7 +211,7 @@ export class World {
   }
 
   // People and Moss are small groups of boxes with swinging legs.
-  person(id, [x, z], { skin = 0xe0ac7e, hair = 0x3a2a20, shirt = 0x3f7fc4, scarf = 0xffc247, hat = null, legs = 0x37474f, size = 1, dust = false, torch = false, rope = false }) {
+  person(id, [x, z], { skin = 0xe0ac7e, hair = 0x3a2a20, shirt = 0x3f7fc4, scarf = 0xffc247, hat = null, legs = 0x37474f, size = 1, dust = false, torch = false, rope = false, cape = null, top = null }) {
     this.removePerson(id);
     const g = new THREE.Group(), box = (w, h, d, c, px, py, pz, par = g) => {
       const m = new THREE.Mesh(this.cube, new THREE.MeshLambertMaterial({ color: c })); m.scale.set(w, h, d); m.position.set(px, py, pz); m.castShadow = true; par.add(m); return m;
@@ -224,6 +226,10 @@ export class World {
     if (id === 'hazel') box(.95, .06, .95, 0x7a5230, 0, 1.64, 0), box(.5, .26, .5, 0x7a5230, 0, 1.78, 0);
     if (torch) { box(.62, .07, .58, 0x1d2529, 0, 1.58, 0); box(.2, .18, .12, 0xfff1a8, 0, 1.6, .32).material.emissive.set(0xffd76a); }
     if (rope) for (let i = -2; i < 3; i++) box(.14, .14, .46, 0xf0d28c, i * .12, .78 + i * .1, 0);
+    if (cape) { const [c, kind] = cape; if (kind === 'wings') for (const s of [-1, 1]) { box(.5, .62, .05, c, s * .38, .98, -.26).rotation.z = s * -.35; box(.34, .36, .05, 0xbfd3ee, s * .32, .58, -.26).rotation.z = s * .3; box(.12, .12, .06, 0x5a6f9a, s * .42, 1.02, -.29); } else { box(.62, .82, .07, c, 0, .68, -.27).rotation.x = .12; box(.66, .1, .2, c, 0, 1.08, -.18); if (kind) for (const [a, b] of [[-.18, .9], [.14, .8], [-.06, .62], [.2, .5], [-.2, .42]]) box(.07, .07, .03, 0xffe27a, a, b, -.29 - (.9 - b) * .12).material.emissive.set(0xffc247); } }
+    if (top === 'crown') { box(.6, .12, .56, 0xffc247, 0, 1.84, 0); for (const [a, b] of [[-.24, .22], [0, .22], [.24, .22], [-.24, -.22], [0, -.22], [.24, -.22]]) box(.11, .18, .11, 0xffc247, a, 1.96, b); box(.1, .1, .04, 0xd64933, 0, 1.84, .29); }
+    if (top === 'wizard') { box(.92, .07, .92, 0x5a3fa8, 0, 1.8, 0); [.56, .42, .28, .14].forEach((w, i) => box(w, .2, w, 0x6a4cc0, 0, 1.92 + i * .19, -i * .03)); box(.58, .08, .58, 0xffc247, 0, 1.88, 0); }
+    if (top === 'ears') for (const s of [-1, 1]) { box(.2, .22, .12, 0x6d5140, s * .22, 1.86, 0); box(.1, .12, .04, 0xc99a86, s * .22, 1.86, .06); }
     g.scale.setScalar(size); g.position.set(x, 0, z); this.scene.add(g);
     return this.people[id] = { g, L, A, torch, bob: rnd(x, z) * 6 };
   }
@@ -298,7 +304,7 @@ export class World {
   drawPlot(placed) {
     this.placed = placed;
     this.plotGroup.clear();
-    const norm = placed.filter(b => b[3] !== 7), lamp = placed.filter(b => b[3] === 7), f = l => l.map(([x, y, z, c]) => [PLOT.x + x, y + .5, PLOT.z + z, PALETTE[c][1]]);
+    const norm = placed.filter(b => !PALETTE[b[3]][2]), lamp = placed.filter(b => PALETTE[b[3]][2]), f = l => l.map(([x, y, z, c]) => [PLOT.x + x, y + .5, PLOT.z + z, PALETTE[c][1]]);
     if (norm.length) this.blocks(f(norm), { parent: this.plotGroup }).userData.list = norm;
     if (lamp.length) this.blocks(f(lamp), { parent: this.plotGroup, glow: true }).userData.list = lamp;
   }
