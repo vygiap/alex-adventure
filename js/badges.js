@@ -19,14 +19,17 @@ export const BADGES = [
   { id: 'animal', name: 'Animal Friend', goal: `Find all ${facts} animal facts.`, of: facts, have: () => state.met.length, look: 0xb9805a, prize: 'Wombat ears' },
   { id: 'moth', name: 'Moth Dodger', goal: 'Escape the moths on the hard trail. Don\'t get caught!', of: 1, have: () => stat('dodge'), look: 0x5a6f9a, prize: 'Moth wings' },
   { id: 'fast', name: 'Lightning Legs', goal: `Run a whole walk in under ${FAST / 60} minutes. The clock stops while you read.`, of: 1, have: () => stat('fast'), look: 0xc9527a, prize: 'Gold block' },
-  { id: 'daily', name: 'Daily Hero', goal: 'Finish 3 Daily Trails on 3 different days.', of: 3, have: () => Object.values(state.daily.days).filter(d => d.home).length, look: 0x1c5a4e, prize: 'Star cape' }
+  { id: 'daily', name: 'Daily Hero', goal: 'Finish 3 Daily Trails on 3 different days.', of: 3, have: () => Object.values(state.daily.days).filter(d => d.home).length, look: 0x1c5a4e, prize: 'Star cape' },
+  { id: 'cave', name: 'Cave Explorer', goal: 'Finish Chapter 2: The Crystal Caves.', of: 1, have: () => +!!state.caves, look: 0x5a4a8a, prize: 'Miner\'s helmet' },
+  { id: 'friend', name: 'Moth Friend', goal: 'Calm the giant moth without getting hit.', of: 1, have: () => stat('friend'), look: 0x8f7fd0, prize: 'Crystal cape' },
+  { id: 'cart', name: 'Cart Champion', goal: 'Finish 5 cart rides without a bump.', of: 5, have: () => stat('cart'), look: 0x7a5230, prize: 'Mushroom hat' }
 ];
 export const won = id => state.badges.includes(id);
 // Badges that were just earned.
 export function earned() { const l = BADGES.filter(b => !won(b.id) && b.have() >= b.of); state.badges.push(...l.map(b => b.id)); return l; }
 
 // --- things to wear and build with ------------------------------------------------------
-export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'] };
-export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears' };
+export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'] };
+export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom' };
 const BLOCKS = { gold: 'fast', purple: 'build', night: 'stone', crystal: 'spark' };
 export const blocks = () => PALETTE.map((b, i) => [i, ...b]).filter(([, name]) => !BLOCKS[name] || won(BLOCKS[name]));

@@ -20,6 +20,8 @@ export const PALETTE = [
   ['gold', 0xe0a21c], ['purple', 0x7a4fc0], ['night', 0x232a3d], ['crystal', 0x7fe3ff, true]
 ];
 
+const crsDark = w => w.course ? w.darkTo || 0 : 0;
+
 export class World {
   constructor(canvas) {
     this.canvas = canvas;
@@ -193,6 +195,7 @@ export class World {
       for (let a = -1; a < 2; a++) for (let b = 0; b < 2; b++) l.push([x + a * .4, .2, z + b * .4 - .2, 0x8a5a33], name === 'chest' ? [x + a * .4, .6, z + b * .4 - .2, 0xa8713f] : [x + a * .4, .6 + b * -.0, z - .6, 0xa8713f]);
       l.push([x, .45, z + .35, 0xffc247]); part(l, { size: 0.4 }); this.block(x, z);
     }
+    if (name === 'ember2') part([[16.3, 9.4, 4, 0xffa52e], [17.7, 9.4, 4, 0xffc247], [17, 9.8, 5.1, 0x5a4a8a], [17, 9, 5.1, 0x5a4a8a]], { size: 0.7, glow: true });
     if (name === 'ember1') part([[17, 9.4, 4, 0xff8d24]], { size: 0.85, glow: true });
   }
 
@@ -229,6 +232,8 @@ export class World {
     if (cape) { const [c, kind] = cape; if (kind === 'wings') for (const s of [-1, 1]) { box(.5, .62, .05, c, s * .38, .98, -.26).rotation.z = s * -.35; box(.34, .36, .05, 0xbfd3ee, s * .32, .58, -.26).rotation.z = s * .3; box(.12, .12, .06, 0x5a6f9a, s * .42, 1.02, -.29); } else { box(.62, .82, .07, c, 0, .68, -.27).rotation.x = .12; box(.66, .1, .2, c, 0, 1.08, -.18); if (kind) for (const [a, b] of [[-.18, .9], [.14, .8], [-.06, .62], [.2, .5], [-.2, .42]]) box(.07, .07, .03, 0xffe27a, a, b, -.29 - (.9 - b) * .12).material.emissive.set(0xffc247); } }
     if (top === 'crown') { box(.6, .12, .56, 0xffc247, 0, 1.84, 0); for (const [a, b] of [[-.24, .22], [0, .22], [.24, .22], [-.24, -.22], [0, -.22], [.24, -.22]]) box(.11, .18, .11, 0xffc247, a, 1.96, b); box(.1, .1, .04, 0xd64933, 0, 1.84, .29); }
     if (top === 'wizard') { box(.92, .07, .92, 0x5a3fa8, 0, 1.8, 0); [.56, .42, .28, .14].forEach((w, i) => box(w, .2, w, 0x6a4cc0, 0, 1.92 + i * .19, -i * .03)); box(.58, .08, .58, 0xffc247, 0, 1.88, 0); }
+    if (top === 'helmet') { box(.68, .22, .66, 0xffc247, 0, 1.76, 0); box(.5, .12, .48, 0xffc247, 0, 1.92, 0); box(.24, .2, .12, 0xfff6c8, 0, 1.8, .36).material.emissive.set(0xffe27a); }
+    if (top === 'mushroom') { box(1, .3, 1, 0xd64933, 0, 1.86, 0); box(.64, .18, .64, 0xd64933, 0, 2.08, 0); for (const [a, b] of [[-.3, .3], [.34, .1], [0, -.36], [.1, .42]]) box(.2, .04, .2, 0xfff4dc, a, 2.02, b); box(.2, .14, .04, 0xfff4dc, -.2, 1.86, .51); }
     if (top === 'ears') for (const s of [-1, 1]) { box(.2, .22, .12, 0x6d5140, s * .22, 1.86, 0); box(.1, .12, .04, 0xc99a86, s * .22, 1.86, .06); }
     g.scale.setScalar(size); g.position.set(x, 0, z); this.scene.add(g);
     return this.people[id] = { g, L, A, torch, bob: rnd(x, z) * 6 };
@@ -337,8 +342,8 @@ export class World {
     }
     // Day fades to night.
     this.night += (this.nightTo - this.night) * (1 - Math.exp(-dt * 1.2)); const n = this.night;
-    this.hemi.intensity = 1.7 - n * .75; this.hemi.color.setRGB(1 - n * .45, .95 - n * .3, .86 + n * .14);
-    this.sun.intensity = 2.4 - n * 1.6; this.sun.color.setRGB(1 - n * .4, .84 - n * .1, .66 + n * .34);
+    this.dark = (this.dark || 0) + ((crsDark(this) - (this.dark || 0)) * (1 - Math.exp(-dt * 2.5))); const lit = 1 - this.dark * .9; this.hemi.intensity = (1.7 - n * .75) * lit; this.hemi.color.setRGB(1 - n * .45, .95 - n * .3, .86 + n * .14);
+    this.sun.intensity = (2.4 - n * 1.6) * lit; this.sun.color.setRGB(1 - n * .4, .84 - n * .1, .66 + n * .34);
     this.fireLight.intensity = (10 + n * 45) * (.9 + Math.sin(t * 11) * .06 + Math.sin(t * 17) * .05); this.lampLight.intensity = n * (hero?.torch ? 26 : 13);
     this.flames.scale.set(1, 1 + Math.sin(t * 12) * .14, 1); this.water.position.y = Math.sin(t * 1.3) * .04;
     this.embers.visible = !this.beaconOff; this.beaconLight.intensity = this.beaconOff ? (this.groups.ember1 ? 14 : 0) : 40;
@@ -357,7 +362,7 @@ export class World {
     if (this.cam.fov !== fov) { this.cam.fov = fov; this.cam.far = crs ? 340 : 120; }
     this.cam.position.set(this.focus.x + Math.sin(this.yaw) * d * out, this.focus.y + d * up, this.focus.z + Math.cos(this.yaw) * d * out);
     // Rise above the trees to look at the beacon on its mountain.
-    this.rise = crs ? (this.rise || 0) + ((this.vista ? 1 : 0) - (this.rise || 0)) * (1 - Math.exp(-dt * 1.8)) : 0; const peak = crs?.mark.position, high = this.rise;
+    this.rise = crs ? (this.rise || 0) + ((this.vista && crs.mark ? 1 : 0) - (this.rise || 0)) * (1 - Math.exp(-dt * 1.8)) : 0; const peak = crs?.mark?.position, high = this.rise;
     if (high > .002) { this.cam.position.lerp(new THREE.Vector3(peak.x - 14, peak.y + 30, this.focus.z - 4), high); this.cam.lookAt(this.focus.clone().lerp(new THREE.Vector3(peak.x, peak.y + 20, peak.z), high)); } else this.cam.lookAt(this.focus);
     this.insetNow = this.insetNow.map((v, i) => v + (this.inset[i] - v) * ease);
     this.cam.setViewOffset(innerWidth, innerHeight, this.insetNow[0] / 2, this.insetNow[1] / 2, innerWidth, innerHeight);
@@ -365,7 +370,7 @@ export class World {
     this.lampLight.position.set((hp?.x ?? 0) + .3, (hp?.y ?? 0) + 2.1, (hp?.z ?? 0) - (crs ? .8 : -.5));
     this.cam.updateMatrixWorld();
     // Fog closes in as night falls, and the trees in front of the player fade.
-    if (crs && hp) { this.fog ??= new THREE.Fog(0, 1, 2); this.scene.fog = this.fog; this.fog.color.setRGB(.52 - n * .44, .50 - n * .33, .50 - n * .2); this.fog.near = 34 - n * 12; this.fog.far = 92 - n * 14;
+    if (crs && hp) { this.fog ??= new THREE.Fog(0, 1, 2); this.scene.fog = this.fog; this.fog.color.setRGB(.52 - n * .44, .50 - n * .33, .50 - n * .2); if (crs.caves) this.fog.color.setRGB(.075 - this.dark * .05, .065 - this.dark * .045, .15 - this.dark * .1); this.fog.near = 34 - n * 12; this.fog.far = 92 - n * 14;
       const v = new THREE.Vector3(hp.x, hp.y + .9, hp.z), depth = -v.clone().applyMatrix4(this.cam.matrixWorldInverse.copy(this.cam.matrixWorld).invert()).z; v.project(this.cam); const b = this.renderer.getDrawingBufferSize(new THREE.Vector2()); crs.hole.value.set((v.x + 1) / 2 * b.x, (v.y + 1) / 2 * b.y, depth, b.y * .2); } else this.scene.fog = null;
   }
   render() { this.renderer.render(this.scene, this.cam); }

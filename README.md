@@ -1,6 +1,6 @@
 # The Ember Trail
 
-A reading and maths adventure for iPad, set in a mysterious forest made of blocks. Six embers vanish from the mountain beacon, and a young scout and a wombat called Moss must find their own way to camp. Chapter 1, The Dark Beacon, is playable from start to finish. The trail forks three times, so there are seven routes to try, and it gets harder on the way: the edge of the forest, the deep forest, the mountain and the summit.
+A reading and maths adventure for iPad, set in a mysterious forest made of blocks. Six embers vanish from the mountain beacon, and a young scout and a wombat called Moss must find their own way to camp. Chapter 1, The Dark Beacon, is playable from start to finish. The trail forks three times, so there are seven routes to try, and it gets harder on the way: the edge of the forest, the deep forest, the mountain and the summit. Chapter 2, The Crystal Caves, opens after that: fading crystals, bouncing mushrooms, mine carts, dark rooms, a giant moth and a mystery solved by reading Wren's notes.
 
 ## Play it
 
@@ -21,6 +21,8 @@ Progress is saved only in the browser on that device. There are no accounts, ads
 | `js/puzzles.js` | The quick questions, and how they adapt to the player |
 | `js/build.js` | The bridges and steps the player builds on the trail |
 | `js/daily.js` | The Daily Trail: how each day is mixed and scored |
+| `js/caves.js` | Chapter 2, the Crystal Caves, and its obstacles |
+| `js/moth.js` | The giant moth at the end of chapter 2 |
 | `js/badges.js` | The scout badges and what they unlock |
 | `js/chance.js` | Random choices that can be repeated |
 | `js/music.js` | Original music, played by the code |
@@ -31,6 +33,6 @@ Progress is saved only in the browser on that device. There are no accounts, ads
 
 ## Test it
 
-`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
+`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Plans `e` and `f` go through the Crystal Caves, on the normal and the hard trail. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
 
 The 3D library is [three.js](https://threejs.org) 0.170.0 (MIT licence, in `vendor/`). All the art and music is original and made by the code.
