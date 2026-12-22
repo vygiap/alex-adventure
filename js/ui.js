@@ -1,6 +1,7 @@
 // Panels, story pages, word help, speech and sounds.
 import { state } from './save.js';
 import { WORDS } from './story.js';
+import { Music } from './music.js';
 
 export const $ = id => document.getElementById(id);
 export function el(tag, props = {}, ...kids) {
@@ -11,30 +12,28 @@ export function el(tag, props = {}, ...kids) {
 const fill = t => t.replaceAll('{hero}', state.hero?.name || 'Scout');
 
 // --- sound ---------------------------------------------------------------
-let ac;
-const tone = (f, at, len, type = 'triangle', vol = .12) => {
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
-  g.gain.setValueAtTime(vol, ac.currentTime + at); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + at + len);
-  o.connect(g).connect(ac.destination); o.start(ac.currentTime + at); o.stop(ac.currentTime + at + len);
+export const music = new Music();
+let ac, sfx;
+// iPads only allow sound after a touch, so this runs on the first one.
+export function wakeSound() { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); sfx = ac.createDynamicsCompressor(); sfx.connect(ac.destination); music.on = state.music; music.start(ac, sfx); } if (ac.state !== 'running') ac.resume(); } catch {} }
+export function setMusic(on) { state.music = music.on = on; music.fade(); }
+document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume(); });
+const tone = (f, at, len, type = 'triangle', vol = .12, to = f) => {
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(sfx); o.start(t); o.stop(t + len);
 };
-export function play(name) {
-  if (!state.sound) return;
-  try {
-    ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
-    if (name === 'tap') tone(420, 0, .07);
-    if (name === 'place') tone(190, 0, .1, 'square', .05);
-    if (name === 'good') [523, 659, 784].forEach((f, i) => tone(f, i * .1, .28));
-    if (name === 'no') { tone(220, 0, .18, 'sine', .14); tone(175, .12, .24, 'sine', .14); }
-    if (name === 'dark') [392, 330, 262, 196].forEach((f, i) => tone(f, i * .3, .6, 'sine', .14));
-    if (name === 'whistle') [0, .5, 1].forEach(t => tone(1500, t, .32, 'sine', .07));
-    if (name === 'badge') [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .5));
-  } catch {}
-}
+const FX = {
+  tap: () => tone(420, 0, .07), jump: () => tone(300, 0, .16, 'triangle', .13, 620), place: () => tone(190, 0, .1, 'square', .05), spark: () => { tone(988, 0, .09, 'square', .05); tone(1319, .08, .2, 'square', .05); },
+  good: () => [523, 659, 784].forEach((f, i) => tone(f, i * .1, .28)), check: () => [659, 880].forEach((f, i) => tone(f, i * .09, .22)), no: () => { tone(220, 0, .18, 'sine', .16); tone(175, .12, .24, 'sine', .16); },
+  bump: () => tone(160, 0, .22, 'square', .1, 60), splash: () => { tone(700, 0, .3, 'sine', .16, 120); tone(420, .08, .3, 'sine', .12, 90); }, zip: () => tone(300, 0, 1.6, 'sawtooth', .035, 1100),
+  dark: () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * .3, .6, 'sine', .16)), whistle: () => [0, .5, 1].forEach(t => tone(1500, t, .32, 'sine', .08)), badge: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .5))
+};
+export function play(name) { if (!state.sound || !ac) return; try { FX[name](); } catch {} }
 export function speak(text) {
   try {
-    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-AU'; u.rate = .88;
+    speechSynthesis.cancel(); music.fade(.2); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-AU'; u.rate = .88;
     const v = speechSynthesis.getVoices(); u.voice = v.find(x => x.lang === 'en-AU') || v.find(x => x.lang.startsWith('en')) || null;
-    speechSynthesis.speak(u);
+    u.onend = u.onerror = () => music.fade($('panel').hidden ? 1 : .55); speechSynthesis.speak(u);
   } catch {}
 }
 export const hush = () => { try { speechSynthesis.cancel(); } catch {} };
@@ -74,12 +73,14 @@ export function storyText(page, onSentence) {
 // --- the panel ----------------------------------------------------------------
 let world; export const useWorld = w => { world = w; };
 export function open(...kids) {
-  const p = $('panel'); hideWord(); p.replaceChildren(...kids); p.hidden = false; p.scrollTop = 0; $('toast').hidden = true;
+  const p = $('panel'); hideWord(); p.replaceChildren(...kids); p.hidden = false; p.scrollTop = 0;
+  // A thumb still tapping Jump must not press the panel's buttons by mistake.
+  p.inert = true; clearTimeout(p.wake); p.wake = setTimeout(() => p.inert = false, 450); $('toast').hidden = true; p.classList.remove('talk'); document.body.classList.add('reading'); music.fade(.55);
   // Slide the 3D view out from behind the panel.
-  requestAnimationFrame(() => { const r = p.getBoundingClientRect(); world.inset = innerWidth > innerHeight ? [r.width, 0] : [0, r.height]; });
+  requestAnimationFrame(() => { if (p.classList.contains('talk') || p.hidden) return; const r = p.getBoundingClientRect(); world.inset = innerWidth > innerHeight ? [r.width, 0] : [0, r.height]; });
   return p;
 }
-export function close() { $('panel').hidden = true; world.inset = [0, 0]; hideWord(); hush(); }
+export function close() { $('panel').hidden = true; document.body.classList.remove('reading'); music.fade(1); world.inset = [0, 0]; hideWord(); hush(); }
 
 export function page(id, PAGES, last = 'Next') {
   return new Promise(done => {
@@ -88,6 +89,23 @@ export function page(id, PAGES, last = 'Next') {
       el('button', { textContent: 'Read to me', onclick: () => speak(fill(pg.text.join(' '))) }),
       el('button', { className: 'main', textContent: last, onclick: () => { play('tap'); hush(); hideWord(); done(); } })));
   });
+}
+
+// A course sign: short, and it can be read again at any time.
+export function sign(s) {
+  return new Promise(done => { open(el('h2', { textContent: s.title }), storyText(s), el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(fill(s.text.join(' '))) }),
+    el('button', { className: 'main', textContent: 'Got it', onclick: () => { play('tap'); close(); done(); } }))); });
+}
+// Speech bubbles, one short thought at a time.
+const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8' };
+export async function talk(lines) {
+  for (const [who, text] of lines) await new Promise(done => {
+    const face = el('i', { className: 'face' }); face.style.background = FACE[who];
+    const p = open(el('div', { className: 'who' }, face, el('b', { textContent: who })), storyText({ text: [text] }), el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(fill(text)) }),
+      el('button', { className: 'main', textContent: 'Next', onclick: () => { play('tap'); hush(); done(); } })));
+    p.classList.add('talk'); world.inset = [0, 0];
+  });
+  close();
 }
 
 // A line of feedback that sits inside a puzzle.

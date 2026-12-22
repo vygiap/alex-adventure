@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Ember Trail</title>
-<meta name="claude:search" content="A children's reading and maths adventure game set in a 3D world made of blocks. The player makes a scout, walks around a camp with a wombat, reads story pages for clues, solves times-table building puzzles and builds freely with earned blocks. Cosy dusk and night colours. Also: educational game, block-building game, mystery story.">
+<meta name="claude:search" content="A children's reading and maths adventure game set in a 3D world made of blocks. The player makes a scout, runs and jumps through scout obstacle courses with a thumb stick, lands on times-table stepping stones, reads signs to choose the safe way, follows a mystery and builds with earned blocks. Cosy dusk and night colours. Has background music. Also: educational platformer, obby, block-building game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -21,14 +21,22 @@
 
 <div id="hud" hidden>
   <button id="goal"><small>Your goal</small><span id="goaltext"></span></button>
+  <div id="tally" hidden><span id="sparks"></span><span id="clock" hidden></span></div>
   <nav>
+    <button id="bmap">Map</button>
     <button id="bnotes">Notebook</button>
     <button id="bbuild" hidden>Build <b id="blockcount">0</b></button>
-    <button id="bsound">Sound on</button>
-    <button id="bhome">Home</button>
+    <button id="bmenu">Menu</button>
   </nav>
   <div id="arrow" hidden><i></i></div>
 </div>
+<div id="pad" hidden>
+  <b id="sticktip" hidden>Slide here to run</b><div id="zone"><div id="base"><div id="knob"></div></div></div>
+  <button id="jump">Jump</button>
+  <button id="helpme" hidden>Moss, help me!</button>
+</div>
+<div id="big" hidden></div>
+<div id="fade"></div>
 
 <div id="buildbar" hidden>
   <div id="palette"></div>

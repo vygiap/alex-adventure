@@ -11,7 +11,7 @@ export const FIRE = [19, 17];
 export const PLOT = { x: 22, z: 6, n: 6, top: 7 };
 export const SPOTS = {
   hazel: [8, 11], wren: [10, 11], tilly: [20, 19], sam: [12, 15], hut: [7, 10], creek: [27, 15], chest: [35, 13], fire: [18, 18],
-  red: [7, 21], blue: [25, 25], yellow: [15, 24]
+  gate: [25, 19], crate: [11, 21], practice: [19, 20]
 };
 export const PALETTE = [
   ['wood', 0xa8713f], ['stone', 0x9aa5a3], ['leaf', 0x4f9a4c], ['red', 0xd64933], ['blue', 0x3f7fc4],
@@ -27,7 +27,7 @@ export class World {
     this.scene = new THREE.Scene();
     this.cam = new THREE.PerspectiveCamera(38, 1, 0.5, 120);
     this.yaw = 0.62; this.focus = new THREE.Vector3(18, 0, 18); this.inset = [0, 0]; this.insetNow = [0, 0];
-    this.time = 0; this.night = 0; this.nightTo = 0; this.people = {}; this.groups = {}; this.path = []; this.targetId = null;
+    this.time = 0; this.night = 0; this.nightTo = 0; this.people = {}; this.groups = {}; this.targetId = null;
     this.blocked = new Set(); this.height = {};
     this.cube = new THREE.BoxGeometry(1, 1, 1);
     this.mat = new THREE.MeshLambertMaterial({ map: this.blockTexture() });
@@ -72,7 +72,8 @@ export class World {
     return m;
   }
 
-  block(x, z) { this.blocked.add(x + ',' + z); }
+  // h is how tall the thing is, so low things can be jumped on.
+  block(x, z, h = 5) { const k = x + ',' + z; this.blocked.add(k); this.height[k] = h; }
   free(x, z) { return x >= 0 && z >= 0 && x < W && z < H && !this.blocked.has(x + ',' + z); }
 
   ground() {
@@ -82,11 +83,11 @@ export class World {
       Math.hypot(x - FIRE[0], z - FIRE[1]) < 2.3 || (z >= 13 && z <= 15 && x > 29 && x < 35 && Math.abs(z - (15 - (x - 30) * 0.4)) < 1);
     for (let x = 0; x < W; x++) for (let z = 0; z < H; z++) {
       const cx = creekX(z), water = x === cx || x === cx + 1, d = Math.hypot(x - 17, z - 4), h = Math.max(0, 5 - Math.floor(d));
-      if (water) { list.push([x, -1.5, z, 0xcdb27c]); this.block(x, z); }
+      if (water) { list.push([x, -1.5, z, 0xcdb27c]); this.block(x, z, -1.2); }
       else {
         list.push([x, h - 0.5, z, onPath(x, z) ? pick(path, rnd(x, z)) : h > 2 ? pick([0xa3aba4, 0x95a099], rnd(x, z)) : pick(grass, rnd(x, z))]);
         for (let y = h - 1; y > 0; y--) list.push([x, y - 0.5, z, 0x8f9a92]);
-        if (h > 0) this.block(x, z);
+        if (h > 0) this.block(x, z, h);
         if ([cx - 1, cx + 2].includes(x)) list.push([x, -1.5, z, 0x9b6b43]);
       }
       if (x === 0 || z === 0 || x === W - 1 || z === H - 1) {
@@ -120,7 +121,7 @@ export class World {
     for (let y = 0; y < 6; y++) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { L.push([4 + a, y + 0.5, 18 + b, rnd(a, b, y) > 0.5 ? 0xe9e0d0 : 0xd3c6b2]); this.block(4 + a, 18 + b); }
     for (let a = -3; a < 5; a++) for (let b = -3; b < 5; b++) for (let y = 0; y < 2; y++)
       if (Math.hypot(a - .5, b - .5) < 4.2 - y && rnd(a, b, y + 3) > 0.28) L.push([4 + a, 6.5 + y, 18 + b, pick([0x7da06a, 0x8aab72, 0x6f9460], rnd(a, b))]);
-    L.push([6, 0.5, 23, 0xd3c6b2], [7, 0.5, 23, 0xd3c6b2]); this.block(6, 23); this.block(7, 23);
+    L.push([6, 0.5, 23, 0xd3c6b2], [7, 0.5, 23, 0xd3c6b2]); this.block(6, 23, 1); this.block(7, 23, 1);
     // The ranger's hut.
     for (let x = 5; x < 10; x++) for (let z = 5; z < 10; z++) {
       this.block(x, z);
@@ -132,7 +133,7 @@ export class World {
     for (let y = 0; y < 4; y++) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (Math.abs(a) + Math.abs(b) < 2 || y === 0 || y === 3) L.push([17 + a, 5.5 + y, 4 + b, pick([0xc9cfc8, 0xb7bfb9], rnd(a, b, y))]);
     this.embers = this.blocks([[16.5, 9.4, 4, 0xff7a1f], [17.5, 9.4, 4, 0xffa52e], [17, 9.4, 4.6, 0xff8d24], [17, 9.4, 3.4, 0xff7a1f], [16.8, 10.2, 4.1, 0xffc247], [17.3, 10.2, 3.9, 0xffb03a]], { size: 0.85, glow: true });
     // Campfire.
-    this.block(...FIRE);
+    this.block(...FIRE, 0.7);
     this.blocks([[-.6, 0], [.6, 0], [0, .6], [0, -.6], [.45, .45], [-.45, -.45], [.45, -.45], [-.45, .45]].map(([a, b]) => [FIRE[0] + a, 0.15, FIRE[1] + b, 0x8f9793]), { size: 0.36 });
     this.flames = this.blocks([[-.15, .3, .1, 0xff7a1f], [.18, .32, -.08, 0xff9a2c], [0, .65, 0, 0xffc247]].map(([a, y, b, c]) => [a, y, b, c]), { size: 0.38, glow: true });
     this.flames.position.set(FIRE[0], 0, FIRE[1]);
@@ -157,10 +158,6 @@ export class World {
     if (!on) { this.scene.remove(this.groups[name]); delete this.groups[name]; return; }
     const g = this.groups[name] = new THREE.Group(); this.scene.add(g);
     const part = (list, o = {}) => this.blocks(list, { ...o, parent: g });
-    if (name === 'flags') for (const [id, c] of [['red', 0xd64933], ['blue', 0x3f7fc4], ['yellow', 0xffc247]]) {
-      const [x, z] = SPOTS[id];
-      part([0, 1, 2, 3, 4, 5].map(i => [x, .15 + i * .3, z, 0x7a5230]).concat([[.3, 1.65], [.6, 1.65], [.3, 1.35], [.6, 1.35], [.9, 1.5]].map(([a, y]) => [x + a, y, z, c])), { size: 0.3 });
-    }
     if (name === 'tents') {
       const cols = [0xe8663c, 0x3f8fc4, 0xf0b83a, 0x4fa06a, 0xc9527a, 0x7a68b8, 0x42a8a0];
       [[9, 25], [13, 25], [17, 25], [21, 25], [11, 29], [15, 29], [19, 29]].forEach(([x, z], i) => {
@@ -168,14 +165,16 @@ export class World {
         for (let y = 0; y < 3; y++) for (let a = -(2 - y); a <= 2 - y; a++) for (let b = -2; b <= 2; b++)
           if (!(b === 2 && a === 0 && y < 2)) t.push([x + a * .5, .25 + y * .5, z + b * .5, (b + 2) % 2 && y < 2 ? 0xfff4dc : cols[i]]);
         part(t, { size: 0.5 });
-        for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) this.block(x + a, z + b);
+        for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) this.block(x + a, z + b, 1.5);
       });
     }
     if (name === 'benches') [[23, 17], [22, 20], [19, 21], [16, 20], [15, 17], [16, 14], [19, 13], [22, 14]].forEach(([x, z]) => {
       const a = Math.atan2(z - FIRE[1], x - FIRE[0]) + Math.PI / 2, l = [];
       for (let i = -2; i < 3; i++) l.push([x + Math.cos(a) * i * .42, .3, z + Math.sin(a) * i * .42, i % 2 ? 0x9a6538 : 0x8a5a33]);
-      part(l, { size: 0.46 }); this.block(x, z);
+      part(l, { size: 0.46 }); this.block(x, z, .53);
     });
+    if (name === 'crates') { for (const [x, z, h] of [[12, 21, 1], [11, 21, 2]]) { part(Array.from({ length: h }, (_, y) => [x, y + .5, z, y % 2 ? 0x9a6538 : 0xb77b45])); this.block(x, z, h); } }
+    if (name === 'gate') { const [x, z] = [25, 19]; for (const b of [-1.6, 1.6]) for (let y = 0; y < 3; y++) part([[x, y + .5, z + b, y % 2 ? 0xfff4dc : 0xd9480f]], { size: .8 }); part([-2, -1, 0, 1, 2].map(i => [x, 3.1, z + i * .78, i % 2 ? 0xfff4dc : 0xd9480f]), { size: .8 }); }
     if (name === 'mess') part(Array.from({ length: 24 }, (_, i) => [10.2 + rnd(i, 1) * 2.4, .16 + rnd(i, 2) * .4, 11.6 + rnd(i, 3) * 2, i % 2 ? 0x9a6538 : 0xb77b45]), { size: 0.34 });
     if (name === 'logs') part(Array.from({ length: 24 }, (_, i) => [[i % 6, Math.floor(i / 6)]].flatMap(([a, y]) => [0, 1, 2].map(d => [10 + a * .42, .2 + y * .42, 12 + d * .42, d === 2 ? 0xf0cf9a : 0x9a6538]))).flat(), { size: 0.4 });
     if (name === 'dust') {
@@ -185,7 +184,7 @@ export class World {
     }
     if (name === 'stones') {
       part([0, 1].map(i => [28 + i, -.32, 15, 0xc3cbc6]), { size: 0.8 });
-      this.blocked.delete('28,15'); this.blocked.delete('29,15');
+
     }
     if (name === 'chest' || name === 'chestopen') {
       const [x, z] = SPOTS.chest, l = [];
@@ -200,6 +199,8 @@ export class World {
     this.mark.visible = false; this.scene.add(this.mark);
     this.tapRing = new THREE.Mesh(new THREE.RingGeometry(.3, .42, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }));
     this.tapRing.visible = false; this.scene.add(this.tapRing);
+    // A round shadow straight below the player, to judge jumps by.
+    this.blob = new THREE.Mesh(new THREE.CircleGeometry(.34, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x10202a, transparent: true, opacity: .42, depthWrite: false })); this.scene.add(this.blob);
   }
 
   moths() {
@@ -208,7 +209,7 @@ export class World {
   }
 
   // People and Moss are small groups of boxes with swinging legs.
-  person(id, [x, z], { skin = 0xe0ac7e, hair = 0x3a2a20, shirt = 0x3f7fc4, scarf = 0xffc247, hat = null, legs = 0x37474f, size = 1, dust = false }) {
+  person(id, [x, z], { skin = 0xe0ac7e, hair = 0x3a2a20, shirt = 0x3f7fc4, scarf = 0xffc247, hat = null, legs = 0x37474f, size = 1, dust = false, torch = false, rope = false }) {
     this.removePerson(id);
     const g = new THREE.Group(), box = (w, h, d, c, px, py, pz, par = g) => {
       const m = new THREE.Mesh(this.cube, new THREE.MeshLambertMaterial({ color: c })); m.scale.set(w, h, d); m.position.set(px, py, pz); m.castShadow = true; par.add(m); return m;
@@ -221,12 +222,14 @@ export class World {
     box(.08, .1, .02, 0x1d2529, -.13, 1.38, .26); box(.08, .1, .02, 0x1d2529, .13, 1.38, .26); box(.16, .04, .02, 0xa8503c, 0, 1.23, .26);
     if (hat !== null) { box(.64, .16, .6, hat, 0, 1.7, 0); box(.5, .06, .18, hat, 0, 1.66, .34); }
     if (id === 'hazel') box(.95, .06, .95, 0x7a5230, 0, 1.64, 0), box(.5, .26, .5, 0x7a5230, 0, 1.78, 0);
+    if (torch) { box(.62, .07, .58, 0x1d2529, 0, 1.58, 0); box(.2, .18, .12, 0xfff1a8, 0, 1.6, .32).material.emissive.set(0xffd76a); }
+    if (rope) for (let i = -2; i < 3; i++) box(.14, .14, .46, 0xf0d28c, i * .12, .78 + i * .1, 0);
     g.scale.setScalar(size); g.position.set(x, 0, z); this.scene.add(g);
-    return this.people[id] = { g, L, A, bob: rnd(x, z) * 6 };
+    return this.people[id] = { g, L, A, torch, bob: rnd(x, z) * 6 };
   }
   removePerson(id) { if (this.people[id]) { this.scene.remove(this.people[id].g); delete this.people[id]; } }
 
-  hero(look) { const old = this.people.hero?.g.position; this.person('hero', old ? [old.x, old.z] : [15, 19], look); if (!this.people.moss) this.wombat(); }
+  hero(look) { const old = this.people.hero?.g.position; this.person('hero', old ? [old.x, old.z] : [15, 19], look); if (old) this.people.hero.g.position.y = old.y; if (!this.people.moss) this.wombat(); }
   wombat() {
     const g = new THREE.Group(), box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(this.cube, new THREE.MeshLambertMaterial({ color: c })); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
     box(.62, .5, .9, 0x8a6a52, 0, .42, -.05); box(.52, .44, .4, 0x97765c, 0, .5, .5); box(.2, .14, .08, 0x3a2a26, 0, .5, .72);
@@ -256,10 +259,25 @@ export class World {
     const path = []; for (let c = best; c && key(c) !== key(from); c = prev.get(key(c))) path.unshift(c);
     return { path, dist: bd };
   }
-  walk(to, { near = 0, then } = {}) {
-    const r = this.route(to, near); this.path = r.path; this.then = () => then?.(r.dist);
-    if (!r.path.length) { const t = this.then; this.then = null; t(); }
+  // Everything solid near a spot in camp: ground, buildings and the player's own blocks.
+  boxes(x, z) {
+    const out = [], cx = Math.round(x), cz = Math.round(z);
+    for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) {
+      if (a < 0 || b < 0 || a >= W || b >= H) continue;
+      out.push({ x0: a - .5, x1: a + .5, z0: b - .5, z1: b + .5, y0: -3, y1: this.blocked.has(a + ',' + b) ? this.height[a + ',' + b] : 0 });
+      for (const [px, py, pz] of this.placed || []) if (px + PLOT.x === a && pz + PLOT.z === b) out.push({ x0: a - .5, x1: a + .5, z0: b - .5, z1: b + .5, y0: py, y1: py + 1 });
+    }
+    return out;
   }
+  // A line of glowing dots from the player to the next goal.
+  trail(path) {
+    if (!this.dots) { this.dots = new THREE.InstancedMesh(this.cube, new THREE.MeshBasicMaterial({ color: 0xffd34d }), 40); this.dots.frustumCulled = false; this.scene.add(this.dots); }
+    this.dots.visible = !!path; if (!path) return; const m = new THREE.Matrix4();
+    for (let i = 0; i < 40; i++) { const c = path[i + 1], s = c && i < path.length - 2 ? .16 + .12 * Math.max(0, Math.sin(this.time * 6 - i * .8)) : 0; m.makeScale(s, .06, s).setPosition(c?.[0] ?? 0, .05, c?.[1] ?? 0); this.dots.setMatrixAt(i, m); }
+    this.dots.instanceMatrix.needsUpdate = true;
+  }
+  // Little cubes that fly out for splashes, sparks and prizes.
+  burst(x, y, z, col, n = 14) { for (let i = 0; i < n; i++) { const m = new THREE.Mesh(this.cube, new THREE.MeshBasicMaterial({ color: Array.isArray(col) ? col[i % col.length] : col })); m.scale.setScalar(.1 + Math.random() * .13); m.position.set(x, y, z); this.scene.add(m); (this.bits ??= []).push({ m, v: [(Math.random() - .5) * 6, 4 + Math.random() * 4, (Math.random() - .5) * 6], t: 0 }); } }
   face(id, [x, z]) { const p = this.people[id]; if (p) p.turn = Math.atan2(x - p.g.position.x, z - p.g.position.z); }
   put(id, [x, z]) { this.people[id].g.position.set(x, 0, z); }
 
@@ -268,12 +286,6 @@ export class World {
   tapCell(px, py) {
     this.aim(px, py); const v = new THREE.Vector3();
     return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v) ? [Math.round(v.x), Math.round(v.z)] : null;
-  }
-  // Which person or place was tapped, judged by distance on screen so small fingers can miss a little.
-  tapSpot(px, py, ids) {
-    let best = null, bd = 70;
-    for (const id of ids) { const p = this.screen(id); if (!p.in) continue; const d = Math.hypot(p.x - px, (p.y - py) * .8); if (d < bd) { bd = d; best = id; } }
-    return best;
   }
   where(id) { const p = this.people[id]?.g.position; return p ? [p.x, p.z] : SPOTS[id]; }
   screen(id, y = 1) {
@@ -284,6 +296,7 @@ export class World {
 
   // --- free building -------------------------------------------------------
   drawPlot(placed) {
+    this.placed = placed;
     this.plotGroup.clear();
     const norm = placed.filter(b => b[3] !== 7), lamp = placed.filter(b => b[3] === 7), f = l => l.map(([x, y, z, c]) => [PLOT.x + x, y + .5, PLOT.z + z, PALETTE[c][1]]);
     if (norm.length) this.blocks(f(norm), { parent: this.plotGroup }).userData.list = norm;
@@ -303,50 +316,43 @@ export class World {
   }
   step(dt) {
     this.time += dt; const t = this.time, hero = this.people.hero, ease = 1 - Math.exp(-dt * 5);
-    if (hero) {
-      const g = hero.g; let move = this.path.length > 0, left = dt * 5.2;
-      while (this.path.length && left > 0) {
-        const [x, z] = this.path[0], dx = x - g.position.x, dz = z - g.position.z, d = Math.hypot(dx, dz);
-        if (d > .01) hero.turn = Math.atan2(dx, dz);
-        if (d <= left) { g.position.x = x; g.position.z = z; left -= d; this.path.shift(); } else { g.position.x += dx / d * left; g.position.z += dz / d * left; left = 0; }
-      }
-      hero.move = move;
-      if (move && !this.path.length) { const f = this.then; this.then = null; f?.(); }
-      const m = this.people.moss, md = m.g.position.distanceTo(g.position);
-      if (md > 14) m.g.position.copy(g.position);
-      m.move = md > 1.7;
-      if (m.move) { m.turn = Math.atan2(g.position.x - m.g.position.x, g.position.z - m.g.position.z); const s = Math.min(md - 1.6, dt * (md > 4 ? 8 : 5)); m.g.position.x += Math.sin(m.turn) * s; m.g.position.z += Math.cos(m.turn) * s; }
-    }
+    // Moss trots to wherever the game sends him.
+    const m = this.people.moss, to = this.mossTo;
+    if (m && to) { const g = m.g.position, dx = to[0] - g.x, dz = to[1] - g.z, d = Math.hypot(dx, dz); m.move = d > .25; m.base = 0; if (m.move) { m.turn = Math.atan2(dx, dz); const s = Math.min(d, dt * 6.4); g.x += dx / d * s; g.z += dz / d * s; } } else if (m) m.move = false;
+    this.bits = (this.bits || []).filter(b => { b.t += dt; b.v[1] -= dt * 16; b.m.position.x += b.v[0] * dt; b.m.position.y += b.v[1] * dt; b.m.position.z += b.v[2] * dt; if (b.t > 1.1) { this.scene.remove(b.m); b.m.material.dispose(); return false; } return true; });
     for (const p of Object.values(this.people)) {
       const sw = p.move ? Math.sin(t * 13) * .7 : 0;
       if (p.L) { p.L[0].rotation.x = sw; p.L[1].rotation.x = -sw; p.A[0].rotation.x = -sw; p.A[1].rotation.x = sw; }
       if (p.legs) p.legs.forEach((l, i) => l.position.y = .11 + (p.move ? Math.max(0, Math.sin(t * 16 + i * 1.6)) * .1 : 0));
-      p.g.position.y = p.move ? Math.abs(Math.sin(t * 13)) * .06 : Math.sin(t * 2 + p.bob) * .012 + .012;
+      if (p.ride) { p.A[0].rotation.x = p.A[1].rotation.x = Math.PI; p.L[0].rotation.x = p.L[1].rotation.x = -.5; }
+      else if (p.jumping) { p.A[0].rotation.x = p.A[1].rotation.x = 2.6; p.L[0].rotation.x = .6; p.L[1].rotation.x = -.6; }
+      p.g.position.y = (p.base || 0) + (p.move ? Math.abs(Math.sin(t * 13)) * .06 : Math.sin(t * 2 + p.bob) * .012 + .012);
       if (p.turn !== undefined) { let d = p.turn - p.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); p.g.rotation.y += d * (1 - Math.exp(-dt * 12)); }
     }
     // Day fades to night.
     this.night += (this.nightTo - this.night) * (1 - Math.exp(-dt * 1.2)); const n = this.night;
     this.hemi.intensity = 1.7 - n * .75; this.hemi.color.setRGB(1 - n * .45, .95 - n * .3, .86 + n * .14);
     this.sun.intensity = 2.4 - n * 1.6; this.sun.color.setRGB(1 - n * .4, .84 - n * .1, .66 + n * .34);
-    this.fireLight.intensity = (10 + n * 45) * (.9 + Math.sin(t * 11) * .06 + Math.sin(t * 17) * .05); this.lampLight.intensity = n * 14;
+    this.fireLight.intensity = (10 + n * 45) * (.9 + Math.sin(t * 11) * .06 + Math.sin(t * 17) * .05); this.lampLight.intensity = n * (hero?.torch ? 26 : 13);
     this.flames.scale.set(1, 1 + Math.sin(t * 12) * .14, 1); this.water.position.y = Math.sin(t * 1.3) * .04;
     this.embers.visible = !this.beaconOff; this.beaconLight.intensity = this.beaconOff ? (this.groups.ember1 ? 14 : 0) : 40;
     this.mothMesh.visible = n > .5;
-    if (n > .5) { const m = new THREE.Matrix4(); for (let i = 0; i < 26; i++) { const a = t * (.4 + rnd(i, 1) * .5) + i, r = 1 + rnd(i, 2) * 3.4, s = .1 + Math.abs(Math.sin(t * 9 + i)) * .1; m.makeScale(s, .05, .11).setPosition(35 + Math.cos(a) * r, 1.2 + rnd(i, 3) * 2.4 + Math.sin(t + i) * .3, 13 + Math.sin(a) * r); this.mothMesh.setMatrixAt(i, m); } this.mothMesh.instanceMatrix.needsUpdate = true; }
+    if (n > .5) { const m = new THREE.Matrix4(); for (let i = 0; i < 26; i++) { const a = t * (.4 + rnd(i, 1) * .5) + i, r = 1 + rnd(i, 2) * 3.4, s = .1 + Math.abs(Math.sin(t * 9 + i)) * .1; m.makeScale(s, .05, .11).setPosition((this.mothAt?.[0] ?? 35) + Math.cos(a) * r, 1.2 + rnd(i, 3) * 2.4 + Math.sin(t + i) * .3, (this.mothAt?.[1] ?? 13) + Math.sin(a) * r); this.mothMesh.setMatrixAt(i, m); } this.mothMesh.instanceMatrix.needsUpdate = true; }
     // Marker over the current goal.
     this.mark.visible = !!this.targetId && !this.building;
-    if (this.targetId) { const [x, z] = this.where(this.targetId); this.mark.position.set(x, 2.7 + Math.sin(t * 3) * .15, z); this.mark.rotation.y = t * 2; }
+    if (this.targetId) { const [x, z] = this.where(this.targetId); this.mark.position.set(x, (this.targetY ?? 2.7) + Math.sin(t * 3) * .15, z); this.mark.rotation.y = t * 2; }
     if (this.tapRing.visible) { this.tapRing.material.opacity -= dt * 1.6; this.tapRing.scale.addScalar(dt); if (this.tapRing.material.opacity <= 0) this.tapRing.visible = false; }
     // Camera follows the hero, shifted so panels never cover them.
-    const f = this.building ? [PLOT.x + 2.5, 1.5, PLOT.z + 2.5] : this.look ?? (this.title ? [15, 3, 11] : hero ? [hero.g.position.x, .8, hero.g.position.z] : [18, 1, 15]);
-    this.focus.lerp(new THREE.Vector3(...f), ease * .7);
-    const d = (this.building ? 14 : this.title ? 25 : 17) * (this.cam.aspect < 1 ? 1.25 : 1);
-    this.cam.position.set(this.focus.x + Math.sin(this.yaw) * d * .72, this.focus.y + d * .72, this.focus.z + Math.cos(this.yaw) * d * .72);
+    const hp = hero?.g.position, crs = this.course;
+    const f = this.building ? [PLOT.x + 2.5, 1.5, PLOT.z + 2.5] : this.look ?? (this.title ? [15, 3, 11] : hp ? (crs ? [hp.x * .6 + crs.X * .4, Math.max(0, hp.y) + .8, hp.z - 2.6] : [hp.x, .8 + hp.y * .6, hp.z]) : [18, 1, 15]);
+    const goal = new THREE.Vector3(...f); if (this.cut || goal.distanceTo(this.focus) > 60) { this.focus.copy(goal); this.cut = false; } else this.focus.lerp(goal, crs ? 1 - Math.exp(-dt * 7) : ease * .7);
+    const d = (this.building ? 14 : this.title ? 25 : crs ? 14.5 : 17) * (this.cam.aspect < 1 ? 1.25 : 1), up = crs ? .6 : .72, out = crs ? .8 : .72;
+    this.cam.position.set(this.focus.x + Math.sin(this.yaw) * d * out, this.focus.y + d * up, this.focus.z + Math.cos(this.yaw) * d * out);
     this.cam.lookAt(this.focus);
     this.insetNow = this.insetNow.map((v, i) => v + (this.inset[i] - v) * ease);
     this.cam.setViewOffset(innerWidth, innerHeight, this.insetNow[0] / 2, this.insetNow[1] / 2, innerWidth, innerHeight);
     this.sun.position.set(this.focus.x - 14, 26, this.focus.z + 10); this.sun.target.position.copy(this.focus);
-    this.lampLight.position.set((hero?.g.position.x ?? 0) + .5, 1.6, (hero?.g.position.z ?? 0) + .5);
+    this.lampLight.position.set((hp?.x ?? 0) + .3, (hp?.y ?? 0) + 2.1, (hp?.z ?? 0) - (crs ? .8 : -.5));
     this.cam.updateMatrixWorld();
   }
   render() { this.renderer.render(this.scene, this.cam); }

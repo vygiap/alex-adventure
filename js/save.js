@@ -1,16 +1,19 @@
 // Progress lives only in this browser. If storage is blocked, the game still runs.
 const KEY = 'ember-trail-1';
-export const fresh = () => ({ hero: null, step: 0, blocks: 0, placed: [], read: [], log: {}, guess: null, sound: true });
+export const fresh = () => ({ v: 2, hero: null, step: 0, blocks: 0, placed: [], read: [], log: {}, guess: null, sound: true, music: true, best: {}, gear: [] });
 export let state = fresh();
 export function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.hero) state = { ...fresh(), ...s }; } catch {}
+  try { const s = JSON.parse(localStorage.getItem(KEY));
+    if (s?.v === 2) state = { ...fresh(), ...s };
+    // The first version had a different story, so keep only the scout and the buildings.
+    else if (s?.hero) state = { ...fresh(), hero: s.hero, blocks: s.blocks || 0, placed: s.placed || [], sound: s.sound !== false };
+  } catch {}
   return state;
 }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
-export function restart() { state = fresh(); save(); return state; }
-// For the grown-ups page: mistakes and hints for each skill.
+export function restart() { state = { ...fresh(), sound: state.sound, music: state.music }; save(); return state; }
+// For the grown-ups page: right answers, mistakes and hints for each skill.
 export function note(skill, what) {
-  const r = state.log[skill] ??= { wrong: 0, hints: 0, done: false };
-  if (what === 'done') r.done = true; else r[what]++;
-  save();
+  const r = state.log[skill] ??= { right: 0, wrong: 0, hints: 0 };
+  r[what === 'done' ? 'right' : what]++; save();
 }
