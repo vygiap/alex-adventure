@@ -35,7 +35,7 @@ const FX = {
 export function play(name) { if (!state.sound || !ac) return; try { FX[name](); } catch {} }
 export function speak(text) {
   try {
-    speechSynthesis.cancel(); music.fade(.2); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-AU'; u.rate = .88;
+    speechSynthesis.cancel(); music.fade(.2); const u = new SpeechSynthesisUtterance(text.replace(/(\d+)\/(\d+)/g, '$1 over $2')); u.lang = 'en-AU'; u.rate = .88;
     const v = speechSynthesis.getVoices(); u.voice = v.find(x => x.lang === 'en-AU') || v.find(x => x.lang.startsWith('en')) || null;
     u.onend = u.onerror = () => music.fade($('panel').hidden ? 1 : .55); speechSynthesis.speak(u);
   } catch {}

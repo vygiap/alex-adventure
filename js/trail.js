@@ -336,7 +336,7 @@ export class Trail {
     this.onReach?.(c, quiet, was);
   }
   // A knock that costs a life but doesn't send the player back. There is a short safe time after it.
-  crash(p, say) { if (this.safe > 0) return false; this.safe = 1.6; this.splashes++; this.tries++; play('bump'); this.world.burst(p.x, p.y + .8, p.z, [0xff5a5f, 0xffc247]); this.onSplash?.({ say }); return true; }
+  crash(p, say) { if (this.safe > 0 || this.wet) return false; this.safe = 1.6; this.calm = Math.max(this.calm || 0, 1.6); this.splashes++; this.tries++; play('bump'); this.world.burst(p.x, p.y + .8, p.z, [0xff5a5f, 0xffc247]); this.onSplash?.({ say }); return true; }
   stars(lane) { const s = this.sparks.filter(s => s.lane === lane); return [true, this.splashes <= 1, s.every(q => q.got)]; }
   // Lose a life, by falling in or by touching a wild animal.
   splash(p, animal) { this.wet = .75; this.splashes++; this.tries++; const hot = this.caves === 'fire'; play(animal ? 'bump' : hot ? 'sizzle' : 'splash'); this.world.burst(p.x, p.y + (animal ? .8 : 0), p.z, animal || hot ? [0xff5a5f, 0xffc247] : 0xbfe6f5); this.onSplash?.(animal); }
@@ -344,7 +344,7 @@ export class Trail {
     const f = -p.z; for (const m of [...this.moving]) m.move(dt, p);
     p.crouch = this.zones.some(([a, b, l]) => f > a && f < b && l === this.on);
     for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 1 && Math.hypot(p.x - s.x, p.z - s.z) < .95 && Math.abs(p.y + .8 - s.y) < 1.2) { s.got = true; s.m.visible = false; s.m.userData.off = true; play('spark'); this.world.burst(s.x, s.y, s.z, 0xffc247, 7); this.onSpark?.(); }
-    if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); this.calm = 1.5; this.moths = null; } return; }
+    if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); this.calm = this.safe = 1.5; this.moths = null; } return; }
     // A touch from a wild animal costs a life. There is a short safe time after coming back.
     this.safe -= dt; for (const c of this.carts) if ((c.ride || ride)(this, c, dt, p)) return;
     this.calm = Math.max(0, (this.calm || 0) - dt); if (!this.calm && !p.riding) { const a = this.animals.find(a => a.wild && a.hits(p)); if (a) return this.splash(p, a); }
