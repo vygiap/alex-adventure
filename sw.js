@@ -1,0 +1,10 @@
+// Lets the game open without internet after the first visit. Uses the newest files whenever it is online.
+const CACHE = 'ember-trail';
+const FILES = ['./', 'css/style.css', 'js/main.js', 'js/world.js', 'js/ui.js', 'js/puzzles.js', 'js/player.js', 'js/trail.js', 'js/animals.js', 'js/music.js', 'js/save.js', 'js/story.js', 'vendor/three.module.min.js', 'manifest.webmanifest', 'icons/icon-180.png'];
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); } return r; })
+    .catch(() => caches.match(e.request, { ignoreSearch: true })));
+});

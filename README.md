@@ -1,2 +1,32 @@
-# alex-adventure
-Adventure game for Alex (playing in iPad A16)
+# The Ember Trail
+
+A reading and maths adventure for iPad, set in a mysterious forest made of blocks. Six embers vanish from the mountain beacon, and a young scout and a wombat called Moss must find their own way to camp. Chapter 1, The Dark Beacon, is playable from start to finish. The trail forks three times, so there are seven routes to try, and it gets harder on the way: the edge of the forest, the deep forest, the mountain and the summit.
+
+## Play it
+
+It is a plain website with no build step. From this folder, run `python3 -m http.server` and open the address it prints. On iPad, open the game in Safari and choose Share, then Add to Home Screen. Installed from an `https` address, it also works offline.
+
+Slide the left thumb to run, tap Jump, and drag elsewhere to look around. On a computer, use the arrow keys and the space bar.
+
+Progress is saved only in the browser on that device. There are no accounts, ads or tracking.
+
+## Where things are
+
+| File | What it holds |
+|---|---|
+| `js/story.js` | All story text, word meanings, clues and questions |
+| `js/trail.js` | The forest trail: its forks, routes, obstacles and scenery |
+| `js/animals.js` | The animals beside the trail |
+| `js/player.js` | Running, jumping, touch controls and keyboard |
+| `js/puzzles.js` | The hut clues, the chest lock and the campfire questions |
+| `js/music.js` | Original music, played by the code |
+| `js/main.js` | The order of the chapter, menus and free building |
+| `js/world.js` | The camp, people, light and camera |
+| `js/ui.js` | Panels, tap-a-word help, speech and sounds |
+| `js/save.js` | Saving, and the results shown under "For grown-ups" |
+
+## Test it
+
+`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
+
+The 3D library is [three.js](https://threejs.org) 0.170.0 (MIT licence, in `vendor/`). All the art and music is original and made by the code.
