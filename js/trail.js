@@ -7,6 +7,7 @@ import { play, toast } from './ui.js';
 import { plan } from './build.js';
 import { lay } from './daily.js';
 import { dig, ride } from './caves.js';
+import { burn, volcanoes } from './fire.js';
 import { pick, shuffle, seeded } from './chance.js';
 
 const rnd = (x, z, k = 0) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -15,15 +16,16 @@ const LAND = {
   edge: { path: [0xc9a674, 0xbf9a68], side: [0x6fa556, 0x659b50, 0x7bb05f], leaf: [0x3f8a4a, 0x4b9950, 0x347a48], trunk: [0x7a5230, 0x6d4828], trees: .3 },
   deep: { path: [0xa98a62, 0x9d7e58], side: [0x3f7a52, 0x386f4b, 0x47855a], leaf: [0x1f5e4a, 0x276b50, 0x1a5145], trunk: [0x5a4030, 0x4d3628], trees: .4 },
   mount: { path: [0xb5b0a2, 0xa8a396], side: [0x7f8f86, 0x8a9a90, 0x74857c], leaf: [0x2b6b5c, 0x347865, 0x225a4e], trunk: [0x5a4030, 0x4d3628], trees: .16 },
-  cave: { path: [0x8a86a8, 0x7f7b9e], side: [0x4a4a6c, 0x424263, 0x525276], leaf: [0x5fe0ff, 0xc58bff, 0x7af0c0], trunk: [0x5a5a7c, 0x4d4d70], trees: .3 }
+  cave: { path: [0x8a86a8, 0x7f7b9e], side: [0x4a4a6c, 0x424263, 0x525276], leaf: [0x5fe0ff, 0xc58bff, 0x7af0c0], trunk: [0x5a5a7c, 0x4d4d70], trees: .3 },
+  fire: { path: [0x6e5c5c, 0x645253], side: [0x3f2f34, 0x382a2f, 0x483639], leaf: [0xff7a1c, 0xffb03a, 0xff5a1c], trunk: [0x3a2c30, 0x443438], trees: .3 }
 };
 
 export class Trail {
-  // day: the date of a Daily Trail, or nothing for the story trail.
+  // day: the date of a Daily Trail, or nothing for the story trail. caves: true for chapter 2, 'fire' for chapter 3.
   constructor(world, hard, day, caves) {
     Object.assign(this, { world, hard, day, caves, carts: [], notes: [], safe: 0, stick: () => ({ x: 0, y: 0 }), rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
-    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); this.forest(); if (!caves) this.mountains(); else this.fire = {}; this.cull(0);
+    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); this.forest(); if (caves === 'fire') volcanoes(this); else if (!caves) this.mountains(); else this.fire = {}; this.cull(0);
   }
   remove() { this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
 
@@ -248,7 +250,7 @@ export class Trail {
     // The moths chase the ember down to the zip line.
     this.cp('Run! The moths want the ember!', { chase: true }); this.path(7, { quiet: true, to: 3 }); this.hurdles(3); this.hops([[1], [-.8, .2], [.8, .4], [0, .2]]); this.path(6, { quiet: true, to: 0 }); this.hurdles(1); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
   }
-  buildCaves() { dig(this); this.props(); }
+  buildCaves() { this.caves === 'fire' ? burn(this) : dig(this); this.props(); }
   buildDay() { lay(this); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props(); }
   props() {
     const at = (x, f) => { this.cx = x - X0; return f; };
@@ -267,6 +269,7 @@ export class Trail {
 
   // Animals live on the open parts of the path. Each one has its own fact to find.
   herd() {
+    if (this.caves === 'fire') return; // The flyers live here instead.
     const who = { edge: ['cow', 'chicken', 'kangaroo'], deep: ['wombat', 'chicken', 'bat', 'cow', 'kangaroo'], mount: ['kangaroo', 'bat', 'wombat', 'cow'], cave: ['bat', 'wombat'] }, rate = { edge: 1.1, deep: 1.35, mount: 1.6, cave: 1.5 }, n = {}, turn = {}, last = {};
     for (const s of this.spots.filter(s => s.f < this.end && (!s.lane || s.f > this.cps.find(c => c.route === s.lane).f) && !this.cps.some(c => c.lane === s.lane && Math.abs(c.f - s.f) < 2.5))) {
       if (s.f - (last[s.lane] ?? -99) < 9) continue; last[s.lane] = s.f; const r = this.rows.get(s.f).find(r => r.lane === s.lane), list = who[s.land]; turn[s.land] = (turn[s.land] ?? -1) + 1; const kind = list[turn[s.land] % list.length], i = n[kind] = (n[kind] ?? -1) + 1;
@@ -279,25 +282,28 @@ export class Trail {
     for (let c = 0; c <= max; c += 20) {
       const ground = [], trees = [], water = [], glow = [];
       for (let f = c; f < Math.min(c + 20, max + 1); f++) for (const r of this.rows.get(f) || []) {
-        const L = LAND[r.land]; if (r.gap) { water.push([X0 + r.cx, r.top - (r.deep ? 6 : 1.35) + rnd(f, 9) * .05, f + .5, 13, .5, 1.02, pick([0x3f9fc2, 0x49a8ca, 0x3a97ba])]); ground.push([X0 + r.cx, r.top - (r.deep ? 7 : 2.4), f + .5, 13, 1, 1, 0x4a5a50]); continue; }
-        for (let i = 0; i < r.hw * 2; i++) { const x = r.cx - r.hw + .5 + i, edge = Math.abs(x - r.cx) > Math.min(r.hw, 3) - 1.2 + rnd(x, f) * .9; ground.push([X0 + x, r.top, f + .5, 1, 9, 1, (edge ? L.side : L.path)[Math.floor(rnd(x, f, 4) * (edge ? 3 : 2))]]); if (edge && r.hw > 1 && rnd(x, f, 7) > .8) trees.push([X0 + x, r.top + .3, f + .5, .3, .3, .3, pick([L.leaf[1], 0xffe08a, 0xf08a7a])]); }
+        const L = LAND[r.land]; if (r.magma) { glow.push([X0 + r.cx, r.top - 1.35 + rnd(f, 9) * .08, f + .5, 13, .5, 1.02, pick([0xff7a1c, 0xff8d24, 0xf56a14, 0xffa52e])]); continue; } if (r.gap) { water.push([X0 + r.cx, r.top - (r.deep ? 6 : 1.35) + rnd(f, 9) * .05, f + .5, 13, .5, 1.02, pick([0x3f9fc2, 0x49a8ca, 0x3a97ba])]); ground.push([X0 + r.cx, r.top - (r.deep ? 7 : 2.4), f + .5, 13, 1, 1, 0x4a5a50]); continue; }
+        for (let i = 0; i < r.hw * 2; i++) { const x = r.cx - r.hw + .5 + i, edge = Math.abs(x - r.cx) > Math.min(r.hw, 3) - 1.2 + rnd(x, f) * .9; ground.push([X0 + x, r.top, f + .5, 1, 9, 1, (edge ? L.side : L.path)[Math.floor(rnd(x, f, 4) * (edge ? 3 : 2))]]); if (edge && r.hw > 1 && rnd(x, f, 7) > .8) trees.push([X0 + x, r.top + .3, f + .5, .3, .3, .3, pick(r.land === 'fire' ? L.trunk : [L.leaf[1], 0xffe08a, 0xf08a7a])]); }
       }
       for (let f = c; f < Math.min(c + 20, max + 1); f += 2) {
         const near = this.rows.get(f) || [], nx = this.rows.get(f + 1) || near, lo = Math.floor(Math.min(...near.map(r => r.cx)) / 2) * 2 - 24, hi = Math.max(...near.map(r => r.cx)) + 24;
         for (let x = lo; x < hi; x += 2) {
           const d2 = this.away(near, x + 1), dn = this.away(nx, x + 1);
+          if (d2.r.wide && d2.d < 15 && d2.d > 0) { glow.push([X0 + x + 1, d2.r.top - 1.4, f + 1, 2, .5, 2, pick([0xff7a1c, 0xff8d24, 0xf56a14])]); if (rnd(x, f, 16) > .86) trees.push([X0 + x + 1, d2.r.top - .9, f + 1, 1.5, .6, 1.4, 0x483639]); continue; }
           if (Math.min(d2.d, dn.d) > 3) { const top = this.side(d2, x + 1, f + 1), L = LAND[d2.r.land]; ground.push([X0 + x + 1, top, f + 1, 2, 11, 2, d2.r.land === 'mount' && d2.d > 6 ? pick([0x9aa5a0, 0x8a958f]) : L.side[Math.floor(rnd(x, f) * 3)]]); this.tree(trees, glow, x + 1, f + 1, top, d2, L); }
-          else for (const ff of [f, f + 1]) for (const xx of [x + .5, x + 1.5]) { const q = this.away(ff === f ? near : nx, xx); if (q.d <= 0) continue; const top = this.side(q, xx, ff), L = LAND[q.r.land]; ground.push([X0 + xx, top, ff + .5, 1, 11, 1, q.r.cliff ? pick([0x7f8a86, 0x95a099, 0x6f7a76]) : L.side[Math.floor(rnd(xx, ff) * 3)]]); if (!q.r.cliff && q.d < 2 && rnd(xx, ff, 5) > .72) trees.push([X0 + xx, top + .7, ff + .5, .9, .7, .9, pick(L.leaf)]); }
+          else for (const ff of [f, f + 1]) for (const xx of [x + .5, x + 1.5]) { const q = this.away(ff === f ? near : nx, xx); if (q.d <= 0) continue; const top = this.side(q, xx, ff), L = LAND[q.r.land]; ground.push([X0 + xx, top, ff + .5, 1, 11, 1, q.r.cliff ? pick([0x7f8a86, 0x95a099, 0x6f7a76]) : L.side[Math.floor(rnd(xx, ff) * 3)]]); if (!q.r.cliff && q.d < 2 && rnd(xx, ff, 5) > .72) trees.push([X0 + xx, top + .7, ff + .5, .9, .7, .9, pick(q.r.land === 'fire' ? L.trunk : L.leaf)]); }
         }
       }
       this.boxes3(ground, c + 10, this.see); this.boxes3(trees, c + 10, this.see); this.boxes3(glow, c + 10, this.dustMat, false); this.boxes3(water, c + 10, this.waterMat ??= new THREE.MeshLambertMaterial({ transparent: true, opacity: .86 }), false);
     }
   }
   away(rows, x) { let d = 1e9, r = rows[0]; for (const q of rows) { const e = Math.abs(x - q.cx) - q.hw; if (e < d) { d = e; r = q; } } return { d, r, right: x > r.cx }; }
-  side({ d, r, right }, x, f) { const base = r.top; if ((this.clear || []).some(([a, b, q]) => Math.hypot(a - X0 - x, b - f) < q - 1)) return base; const bump = Math.floor(rnd(Math.floor(x / 3), Math.floor(f / 3)) * 3) * .5; if (r.fly) return base - .5 + bump; if (r.land === 'cave' && !r.falls) return base + .5 + Math.min(7, Math.max(0, d - 1) * .8) + bump * 1.5; if (r.cliff) return base + (r.falls && !right ? .5 : r.cliff) + bump * .5; return base + .5 + Math.min(r.land === 'mount' ? 7 : 3.5, Math.max(0, d - 1) * (r.land === 'mount' ? .55 : .28)) + bump * (d > 2 ? 1 : 0); }
+  side({ d, r, right }, x, f) { const base = r.top; if ((this.clear || []).some(([a, b, q]) => Math.hypot(a - X0 - x, b - f) < q - 1)) return base; const bump = Math.floor(rnd(Math.floor(x / 3), Math.floor(f / 3)) * 3) * .5; if (r.fly) return base - .5 + bump; if (r.land === 'fire' && !r.cliff) return base + .3 + Math.min(4, Math.max(0, d - 1) * .3) + bump * .8; if (r.land === 'cave' && !r.falls) return base + .5 + Math.min(7, Math.max(0, d - 1) * .8) + bump * 1.5; if (r.cliff) return base + (r.falls && !right ? .5 : r.cliff) + bump * .5; return base + .5 + Math.min(r.land === 'mount' ? 7 : 3.5, Math.max(0, d - 1) * (r.land === 'mount' ? .55 : .28)) + bump * (d > 2 ? 1 : 0); }
   tree(list, glow, x, f, top, { d, r }, L) {
     if ((this.clear || []).some(([a, b, q]) => Math.hypot(a - X0 - x, b - f) < q)) return;
     if (r.fly && d < 3) return; const k = rnd(x, f, 11);
+    // In the Fire Fields there are dark rocks, glowing cracks and small volcanoes.
+    if (r.land === 'fire') { const X = X0 + x, q = pick(L.trunk); if (k < .14) { const h = 1.5 + rnd(x, f, 12) * 4; list.push([X, top + h, f, 1.7, h, 1.7, q], [X, top + h + 1.2, f, .9, 1.2, .9, q]); } else if (k < .2 && d > 2) { for (let i = 0; i < 4; i++) list.push([X, top + .9 + i * .9, f, 4.4 - i, .95, 4.4 - i, pick(L.trunk)]); glow.push([X, top + 3.8, f, 1, .3, 1, 0xffc247], [X + .3, top + 2.8, f - 1.24, .4, 1.9, .2, 0xff7a1c]); } else if (k < .34) glow.push([X, top + .06, f, 1.9, .1, .35, pick(L.leaf)], [X + .5, top + .06, f + .4, .3, .1, 1.1, pick(L.leaf)]); return; }
     // In the caves, pillars of rock and glowing crystals stand where trees would be.
     if (r.land === 'cave') { const X = X0 + x, c = pick(L.leaf); if (k < .22) { const h = 2 + rnd(x, f, 12) * 5; list.push([X, top + h, f, 1.8, h, 1.8, pick(L.trunk)], [X, top + h + 1.4, f, 1, 1.4, 1, pick(L.trunk)]); } else if (k < .42) for (let i = 0; i < 3; i++) { const h = .8 + rnd(x, f, i) * 1.8; glow.push([X + (i - 1) * .55, top + h, f + (rnd(f, x, i) - .5), .42, h, .42, c]); } return; }
     if (k > L.trees * (d < 6 ? 1.1 : .8)) { if (this.level && r.land === 'deep' && rnd(x, f, 13) > .965 && d < 9) { this.eye(x, f, top); } else if (r.land !== 'edge' && rnd(x, f, 14) > .93) { glow.push([X0 + x, top + .45, f, .2, .5, .2, 0xd8f7ec], [X0 + x, top + .62, f, .7, .24, .7, pick([0x5fd6c4, 0x7ab8ff, 0xc79bff])]); } return; }
@@ -330,17 +336,17 @@ export class Trail {
     this.onReach?.(c, quiet, was);
   }
   // A knock that costs a life but doesn't send the player back. There is a short safe time after it.
-  crash(p, say) { if (this.safe > 0) return false; this.safe = 1.6; this.splashes++; this.tries++; play('bump'); this.world.burst(p.x, p.y + .8, p.z, [0xff5a5f, 0xffc247]); this.onSplash?.({ say }); return true; }
+  crash(p, say) { if (this.safe > 0 || this.wet) return false; this.safe = 1.6; this.calm = Math.max(this.calm || 0, 1.6); this.splashes++; this.tries++; play('bump'); this.world.burst(p.x, p.y + .8, p.z, [0xff5a5f, 0xffc247]); this.onSplash?.({ say }); return true; }
   stars(lane) { const s = this.sparks.filter(s => s.lane === lane); return [true, this.splashes <= 1, s.every(q => q.got)]; }
   // Lose a life, by falling in or by touching a wild animal.
-  splash(p, animal) { this.wet = .75; this.splashes++; this.tries++; play(animal ? 'bump' : 'splash'); this.world.burst(p.x, p.y + (animal ? .8 : 0), p.z, animal ? [0xff5a5f, 0xffc247] : 0xbfe6f5); this.onSplash?.(animal); }
+  splash(p, animal) { this.wet = .75; this.splashes++; this.tries++; const hot = this.caves === 'fire'; play(animal ? 'bump' : hot ? 'sizzle' : 'splash'); this.world.burst(p.x, p.y + (animal ? .8 : 0), p.z, animal || hot ? [0xff5a5f, 0xffc247] : 0xbfe6f5); this.onSplash?.(animal); }
   update(dt, p) {
     const f = -p.z; for (const m of [...this.moving]) m.move(dt, p);
     p.crouch = this.zones.some(([a, b, l]) => f > a && f < b && l === this.on);
     for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 1 && Math.hypot(p.x - s.x, p.z - s.z) < .95 && Math.abs(p.y + .8 - s.y) < 1.2) { s.got = true; s.m.visible = false; s.m.userData.off = true; play('spark'); this.world.burst(s.x, s.y, s.z, 0xffc247, 7); this.onSpark?.(); }
-    if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); this.calm = 1.5; this.moths = null; } return; }
+    if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); this.calm = this.safe = 1.5; this.moths = null; } return; }
     // A touch from a wild animal costs a life. There is a short safe time after coming back.
-    this.safe -= dt; for (const c of this.carts) if (ride(this, c, dt, p)) return;
+    this.safe -= dt; for (const c of this.carts) if ((c.ride || ride)(this, c, dt, p)) return;
     this.calm = Math.max(0, (this.calm || 0) - dt); if (!this.calm && !p.riding) { const a = this.animals.find(a => a.wild && a.hits(p)); if (a) return this.splash(p, a); }
     for (const z of this.foxes) {
       if (z.u < 0 && !z.done && Math.abs(f - z.f0) < .8 && Math.abs(p.x - z.wx) < 1.1 && Math.abs(p.y - z.y0) < 2) { z.u = 0; z.v = .05; play('zip'); }
@@ -356,16 +362,18 @@ export class Trail {
   // The moths fly slower than a running scout, but they never stop, and they never fall far behind.
   hunt(dt, p) {
     const c = this.now; if (!c.chase) { this.moths = null; return; } const f = -p.z; if (this.moths == null || this.moths < c.f - 6) this.moths = c.f - 6;
-    this.moths = Math.max(this.moths + dt * (this.hard ? 3.8 : 3.2), f - 6.5); if (this.moths > f - .5) { this.moths = null; this.splash(p, { kind: 'moth' }); }
+    this.moths = Math.max(this.moths + dt * (this.hard ? 3.8 : 3.2), f - 6.5); if (this.moths > f - .5) { this.moths = null; this.splash(p, this.caves === 'fire' ? { say: 'The magma caught you! Keep running.' } : { kind: 'moth' }); }
   }
   swarm() {
-    const n = 46; if (!this.flock) { this.flock = new THREE.InstancedMesh(this.world.cube, new THREE.MeshBasicMaterial({ color: 0xe8f2ff }), n); this.flock.frustumCulled = false; this.g.add(this.flock); this.spot = new THREE.Matrix4(); }
+    const n = 46; if (!this.flock) { this.flock = new THREE.InstancedMesh(this.world.cube, new THREE.MeshBasicMaterial({ color: this.caves === 'fire' ? 0xff8d24 : 0xe8f2ff }), n); this.flock.frustumCulled = false; this.g.add(this.flock); this.spot = new THREE.Matrix4(); }
     this.flock.visible = this.moths != null; if (!this.flock.visible) return; const t = this.clock, r = this.rows.get(Math.floor(this.moths))?.[0], x = X0 + (r?.cx ?? 0), y = r?.top ?? this.now.top;
+    // In the Fire Fields a wave of magma runs behind the player instead.
+    if (this.caves === 'fire') { for (let i = 0; i < n; i++) { const row = Math.floor(i / 9), h = 1.5 + Math.sin(t * 5 + i * 1.7) * .4 - row * .12; this.spot.makeScale(1.05, h, 1.1).setPosition(x + i % 9 - 4, y + h / 2 - .2, -(this.moths - .6 - row)); this.flock.setMatrixAt(i, this.spot); } this.flock.instanceMatrix.needsUpdate = true; return; }
     for (let i = 0; i < n; i++) { const a = t * (1.5 + rnd(i, 1) * 2) + i, w = .06 + Math.abs(Math.sin(t * 16 + i)) * .3; this.spot.makeScale(w, .05, .2).setPosition(x + Math.sin(a) * (.6 + rnd(i, 2) * 2.4), y + 1.3 + Math.sin(a * 1.3) * .8 + rnd(i, 3) * .7, -(this.moths - .3 - rnd(i, 4) * 3 + Math.cos(a) * .5)); this.flock.setMatrixAt(i, this.spot); } this.flock.instanceMatrix.needsUpdate = true;
   }
   // Things that move even while a sign is open.
   live(dt, p) {
-    this.swarm();
+    this.swarm(); this.erupt?.(p);
     this.drops = this.drops.filter(o => { const y = o.m.position.y = Math.max(o.y, o.m.position.y - dt * 9); return y > o.y; });
     this.clock += dt; const f = -p.z; if (Math.abs(f - (this.culled ?? -99)) > 3) { this.culled = f; this.cull(f); }
     this.sparks.forEach((s, i) => { if (!s.got && s.m.visible) { s.m.rotation.y = this.clock * 2 + i; s.m.position.y = s.y + Math.sin(this.clock * 3 + i) * .1; } });

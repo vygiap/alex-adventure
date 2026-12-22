@@ -87,7 +87,10 @@ export function dig(t) {
   t.level = 4; t.path(3); t.cp('Watch out for the giant moth!', { boss: true, event: 'moth' }); t.moth = new Moth(t); t.path(4, { hw: 5, quiet: true });
   t.cp('Go to the little light', { event: 'wren' }); t.wrenAt = [t.X + 1.9, t.f + 4, t.top]; t.path(10, { hw: 4, quiet: true });
   t.cp('Ride the cart back to camp!'); cart(t, h ? 'RLSRLS' : 'RLSR'); t.summit = t.f; t.path(6); t.end = t.f - 1; t.path(34, { hw: 6 });
-  t.cx = t.cps.at(-1).wx - 400; for (const [x, f, T] of t.notes) { t.cx = x - 400; t.mesh(0, f, 1.1, 1, 1, T + .5, 0x8a93a8); const m = t.label('✉', 0, f - .1, T + 1.35, { flat: false, size: .8 }); m.rotation.x = -.3; t.solid(0, f, 1.1, 1, T + 1, 1); }
+  noteStones(t);
+}
+// A rock with a note on it, beside the path.
+export function noteStones(t) {
+  for (const [x, f, T] of t.notes) { t.cx = x - 400; t.mesh(0, f, 1.1, 1, 1, T + .5, 0x8a93a8); const m = t.label('✉', 0, f - .1, T + 1.35, { flat: false, size: .8 }); m.rotation.x = -.3; t.solid(0, f, 1.1, 1, T + 1, 1); }
   t.cx = 0;
 }
-export const caveDone = () => !!state.caves;
