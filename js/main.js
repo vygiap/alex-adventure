@@ -44,7 +44,7 @@ function hud() {
   if (trail) { const n = st().run?.lives ?? LIVES; $('lives').replaceChildren(...[1, 2, 3].map(i => el('i', { className: i > n ? 'gone' : '' }))); $('lives').setAttribute('aria-label', `${n} lives left`); const s = trail.sparks.filter(q => q.lane === trail.on), lv = trail.now.level; $('level').textContent = `Level ${lv}`; $('sparks').textContent = `★ ${s.filter(q => q.got).length} of ${s.length}`; $('sparks').hidden = !s.length; }
   $('sticktip').hidden = !trail || st().seen.includes('moved'); $('jump').classList.toggle('pulse', !!trail && trail.now.goal.startsWith('Jump over the fallen') && !st().done);
   if (mode !== 'title' && !busy && g !== bigText) { bigText = g; big(g); }
-  music.play(!trail ? (mode === 'title' && !st().done ? 'camp' : 'night') : trail.now.level === 1 && !st().seen.includes('dark') ? 'course' : 'nightrun');
+  music.play(!trail ? (mode === 'title' && !st().done ? 'camp' : 'night') : trail.now.chase || (trail.now.level === 1 && !st().seen.includes('dark')) ? 'course' : 'nightrun');
 }
 
 // --- the trail ----------------------------------------------------------------------------
@@ -55,7 +55,7 @@ const EVENTS = {
   start: async () => { await talk(TALK.start.slice(0, 1)); world.vista = true; await talk(TALK.start.slice(1)); world.vista = false; },
   dark: async () => { music.play('night'); play('dark'); world.vista = true; world.setNight(1); await wait(2600); trail.fire.visible = false; await wait(1300); play('whistle'); await wait(900); world.vista = false; await talk(TALK.dark); if (!st().read.includes('beacon')) st().read.push('beacon'); },
   hut: async () => { await page('hut', PAGES, 'Look for clues'); await P.quiz('Hut clues', ASK.hut, { end: 'Good work!' }); gear('torch'); await talk(TALK.torch); },
-  chest: async () => { await page('chest', PAGES, 'Open the locks'); await P.quiz('Three locks', ASK.chest, { end: 'Open the chest!' }); trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; world.burst(player.x + 1, player.y + 1, player.z - 2, 0xff9a2c, 24); await page('ember', PAGES, 'Take the ember'); await P.quiz('The note', ASK.ember, { end: 'Keep going!' }); gear('rope'); await talk(TALK.rope); }
+  chest: async () => { await page('chest', PAGES, 'Open the chest!'); trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; world.burst(player.x + 1, player.y + 1, player.z - 2, 0xff9a2c, 24); await page('ember', PAGES, 'Take the ember'); await P.quiz('The note', ASK.ember, { end: 'Keep going!' }); gear('rope'); await talk(TALK.rope); }
 };
 const nightAt = c => c.level === 1 ? (st().seen.includes('dark') || st().done ? .75 : .3) : 1;
 // Build the trail and set the player down at a checkpoint.
@@ -79,20 +79,26 @@ async function reached(c, quiet, was) {
   if (c.sign && !c.fork) { controls.reset(); await sign(c.sign); if (!trail) return; }
   hud();
 }
-// A gate asks its questions. Getting them all right the first time gives one life back.
+// A gate asks its questions. After the chest has been opened, the key doors ask ordinary questions instead.
 async function gate(g) {
-  if (busy) return; busy = true; controls.reset(); const n = await P.quiz(g.title, g.topics, { hard: trail.hard }), r = st().run, all = n === g.topics.length; g.lift(); st().blocks += n; busy = false;
-  if (all && r.lives < LIVES) { r.lives++; play('badge'); world.burst(player.x, player.y + 1.6, player.z, [0xff5a5f, 0xff7a90], 24); toast('All correct! You won a life back.', 3500, 'good'); }
-  else toast(all ? `All correct! You earned ${n} building blocks.` : 'The gate is open!', 3000, 'good');
-  S.save(); hud();
+  if (busy) return; busy = true; controls.reset(); const key = g.key && !st().seen.includes('chest');
+  await P.quiz(key || !g.key ? g.title : 'Stone door', key || !g.key ? g.topics : [['table', 'word', 'fraction'][g.key - 1]], { hard: trail.hard, end: key ? 'Take the key!' : 'Open the gate!' });
+  g.lift(); busy = false; if (key) { play('badge'); toast(`You found key ${g.key} of 3!`, 3000, 'good'); } S.save(); hud();
 }
+// Three right answers in a row, each on the first try, win a life back.
+P.hooks.answered = ok => {
+  const r = st().run; if (!r) return ''; if (!ok) { r.streak = 0; S.save(); return ''; }
+  r.streak = (r.streak || 0) + 1; st().blocks += 1; let t = r.streak === 2 ? `2 in a row! One more ${r.lives < LIVES ? 'wins a life back' : 'wins 5 blocks'}.` : '';
+  if (r.streak === 3) { r.streak = 0; if (r.lives < LIVES) { r.lives++; t = '3 in a row! You won a life back.'; } else { st().blocks += 5; t = '3 in a row! You won 5 blocks.'; } play('badge'); hud(); }
+  S.save(); return t;
+};
 // A splash or a wild animal costs one life. With none left, the play starts again from its beginning.
 async function splashed(a) {
   const r = st().run; r.lives--; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || r.lives < 1;
   const left = r.lives === 1 ? 'This is your last life!' : `${r.lives} lives left.`;
-  if (r.lives > 0) { if (a || $('toast').hidden) toast(`${a ? `Ouch! Don't touch the ${ANIMALS[a.kind].name.toLowerCase()}.` : 'Splash!'} ${left}`, 3500, a ? 'bad' : ''); return; }
+  if (r.lives > 0) { if (a || $('toast').hidden) toast(`${a ? a.kind === 'moth' ? 'The moths caught you! Keep running.' : `Ouch! Don't touch the ${ANIMALS[a.kind].name.toLowerCase()}.` : 'Splash!'} ${left}`, 3500, a ? 'bad' : ''); return; }
   busy = true; controls.reset(); const { from, hard } = r, level = trail.now.level; await wait(1300); st().run = null; S.save();
-  await new Promise(done => open(el('h2', { textContent: 'Out of lives!' }), storyText({ text: [`You made it to level ${level}. Good try! Now you know what is ahead.`, 'Tip: answer every gate question correctly to win a life back.'] }),
+  await new Promise(done => open(el('h2', { textContent: 'Out of lives!' }), storyText({ text: [`You made it to level ${level}. Good try! Now you know what is ahead.`, 'Tip: get 3 questions right in a row to win a life back.'] }),
     el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Start again', onclick: () => { play('tap'); done(); } }))));
   close(); busy = false; await walk(from, hard);
 }
@@ -113,7 +119,7 @@ let prizeTimer; const NAMES = Object.fromEntries(FORKS.flatMap(f => f[1]));
 async function arrive() {
   if (busy) return; busy = true; controls.reset(); play('badge'); world.burst(player.x, 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 36); await wait(1400); const first = story();
   await fade(() => { leave(); mode = 'camp'; camp(); });
-  if (first) { hud(); await page('back', PAGES); await P.quiz('Campfire questions', ASK.end, { end: 'Finish!' }); prize(20); st().done = true; st().run = null; S.save(); world.set('ember1'); world.set('crates'); await badge(); close(); }
+  if (first) { hud(); await page('back', PAGES); prize(20); st().done = true; st().run = null; S.save(); world.set('ember1'); world.set('crates'); await badge(); close(); }
   else { st().run = null; S.save(); }
   busy = false; bigText = ''; hud();
 }
@@ -155,7 +161,9 @@ function grownups() {
   const row = (...c) => el('tr', {}, ...c.map(t => el('td', { textContent: t }))), L = st().log, rows = Object.entries(SKILLS).filter(([k]) => L[k]).map(([k, [area, name]]) => row(area, name, L[k].right, L[k].wrong));
   sheet('For grown-ups', el('p', { textContent: rows.length ? 'This shows how each skill is going. Wrong tries are normal and part of learning.' : 'Nothing here yet. Results appear after the first puzzle.' }),
     rows.length ? el('table', {}, el('thead', {}, el('tr', {}, ...['Area', 'Skill', 'Right', 'Wrong tries'].map(t => el('th', { textContent: t })))), el('tbody', {}, ...rows)) : null,
-    el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. Each play has three lives, and a splash or a wild animal costs one. Gates only open when the questions are answered. Getting them all right the first time gives a life back. After two accidents in one place, Moss offers to carry them past it.' }),
+    rows.length ? el('h3', { textContent: 'Level of the questions' }) : null, rows.length ? el('p', { textContent: Object.entries({ maths: 'Maths', read: 'Reading' }).map(([k, n]) => `${n}: ${st().learn.levels[k] || 1} of ${P.LEVELS[k]}`).join('. ') + '.' }) : null,
+    st().learn.again.length ? el('h3', { textContent: 'Missed, and coming back soon' }) : null, ...st().learn.again.map(q => el('p', { textContent: `${q.clue ? q.clue + ' ' : ''}${q.ask} (${q.options[0]})` })),
+    el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. Each play has three lives, and a splash or a wild animal costs one. Gates only open when the questions are answered. A missed question comes back later, and the questions get harder or easier to suit your child. Three right in a row wins a life back. After two accidents in one place, Moss offers to carry them past it.' }),
     el('p', { textContent: 'Progress is saved only in this browser on this device. Nothing is sent anywhere.' }));
 }
 
@@ -239,7 +247,7 @@ function tick(dt) {
     world.blob.visible = top > player.y - 4 && h.g.visible; world.blob.position.set(player.x, top + .04, player.z); }
   world.step(dt);
 }
-const game = window.game = { world, player, controls, talkers: CHAT, paused: false, get state() { return st(); }, get busy() { return busy; }, get trail() { return trail; }, get frozen() { return frozen(); }, get fading() { return fading; }, tick, get quiz() { return P.current; }, render: () => world.render() };
+const game = window.game = { world, player, controls, talkers: CHAT, paused: false, get state() { return st(); }, get busy() { return busy; }, get trail() { return trail; }, get frozen() { return frozen(); }, get fading() { return fading; }, tick, get quiz() { return P.current; }, create: P.create, render: () => world.render() };
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!game.paused) { for (let left = dt; left > 0; left -= 1 / 60) tick(Math.min(left, 1 / 60)); game.render(); } }
 dress(); camp(); title(); requestAnimationFrame(loop);
 

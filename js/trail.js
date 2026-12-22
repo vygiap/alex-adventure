@@ -1,6 +1,6 @@
 // The forest trail to camp. Everything is laid out along f, the distance walked, and x, left or right of the path.
 import * as THREE from '../vendor/three.module.min.js';
-import { SIGNS, ANIMALS } from './story.js';
+import { SIGNS, ANIMALS, ASK } from './story.js';
 import { Animal } from './animals.js';
 import { note } from './save.js';
 import { play, toast } from './ui.js';
@@ -91,14 +91,17 @@ export class Trail {
   // Rows of three stones. Only the numbers in the times table hold.
   stones(table, ks, size = 1.8) {
     const f0 = this.gap(Math.ceil(ks.length * 2.7 + 1)), X = this.X, T = this.top;
+    const rows = [];
     ks.forEach((k, r) => {
       const row = { k, miss: 0, cells: [] }, ff = f0 + 1.7 + r * 2.7;
       [-2.5, 0, 2.5].forEach(x => { const ref = { thin: true, x }; row.cells.push(ref); this.step(x, ff, size, size, T, STONE, ref);
         ref.land = () => { if (ref.gone || this.wet) return; if (ref.n % table === 0) { if (row.done) return; row.done = true; play('place'); note('stones', 'right'); toast(`${row.k} × ${table} = ${ref.n}`, 1500, 'good'); this.hold = { wx: X + x, f: ff, top: T }; }
           else { row.miss++; note('stones', 'wrong'); toast(`${ref.n} is not in the ${table}s.`, 4000, 'bad'); this.sink(ref, .3, () => fill()); } }; });
-      const fill = () => { const keep = [this.cx, this.top]; this.cx = X - X0; this.top = T; const right = row.k * table, bad = shuffle([right - 2, right - 1, right + 1, right + 2, right + 3, right + 5].filter(n => n > 0 && n % table)), ns = shuffle([right, ...bad.slice(0, 2)]);
+      const fill = () => { const keep = [this.cx, this.top]; this.cx = X - X0; this.top = T; const right = row.k * table, bad = shuffle([right - 2, right - 1, right + 1, right + 2, right + 3, right + 5].filter(n => n > 0 && n % table)), ns = bad.slice(0, 2);
+        // The right stone is never more than one column away from the ones before and after it, so every jump is possible.
+        const cols = [0, 1, 2].filter(c => [rows[r - 1], rows[r + 1]].every(o => !o || Math.abs(o.col - c) < 2)); row.col = pick(cols); ns.splice(row.col, 0, right);
         row.cells.forEach((c, i) => { c.n = ns[i]; if (c.tag) this.g.remove(c.tag); c.tag = this.label(ns[i], c.x, ff, T + .03, { size: size * .78, bg: row.miss > 2 && c.n === right ? '#ffc247' : '#ffffff' }); }); [this.cx, this.top] = keep; };
-      fill(); this.ways.push({ row, table, f: ff, top: T, lane: this.lane, get wx() { return X + row.cells.find(c => c.n % table === 0).x; } });
+      fill(); rows.push(row); this.ways.push({ row, table, f: ff, top: T, lane: this.lane, get wx() { return X + row.cells.find(c => c.n % table === 0).x; } });
     });
   }
   sink(ref, wait, back) { if (ref.gone) return; ref.gone = true; const s = { t: -wait }, parts = ref.parts || [ref.mesh, ...(ref.tag ? [ref.tag] : [])], ys = parts.map(p => p.position.y);
@@ -148,11 +151,12 @@ export class Trail {
     });
   }
   // A stone gate across the path. It only opens when its questions are answered.
-  gate(title, topics) {
-    this.cp('Answer the questions to open the gate'); const f = this.path(5) + 4, T = this.top, ref = {}, g = { title, topics, parts: [] };
+  // A key door asks about the story and hides one of the three keys for the chest.
+  gate(title, topics, key = 0) {
+    this.cp(key ? `Open the key door: key ${key} of 3` : topics.length > 1 ? 'Answer the questions to open the gate' : 'Answer the question to open the gate'); const f = this.path(5) + 4, T = this.top, ref = {}, g = { title, topics, key, parts: [] };
     for (const x of [-2.4, 2.4]) this.solid(x, f, 1.7, .9, T + 9, 9);
     this.boxes3([[this.X - 2.4, T + 3.4, f, 1.7, 3.4, .9, 0x95a099], [this.X + 2.4, T + 3.4, f, 1.7, 3.4, .9, 0x95a099], [this.X, T + 3.85, f, 6.6, .7, 1, 0x8a9690]], f, this.see);
-    g.parts = [this.mesh(0, f, 3.2, 3.2, .4, T + 1.6, 0x8a5a33), this.mesh(0, f - .22, 3.2, .25, .06, T + .6, 0x6b4426), this.mesh(0, f - .22, 3.2, .25, .06, T + 2.8, 0x6b4426), this.label('?', 0, f - .26, T + 1.7, { flat: false, size: 1.7, bg: '#ffc247' })]; this.solid(0, f, 3.2, .4, T + 9, 9, ref);
+    g.parts = [this.mesh(0, f, 3.2, 3.2, .4, T + 1.6, 0x8a5a33), this.mesh(0, f - .22, 3.2, .25, .06, T + .6, 0x6b4426), this.mesh(0, f - .22, 3.2, .25, .06, T + 2.8, 0x6b4426), this.label(key ? `Key ${key}` : '?', 0, f - .26, T + 1.7, { flat: false, size: key ? 1.1 : 1.7, wide: key ? 2 : 1, bg: key ? '#bfe9f7' : '#ffc247' })]; this.solid(0, f, 3.2, .4, T + 9, 9, ref);
     ref.touch = () => { if (!g.open && !g.asked) this.onGate?.(g); };
     g.lift = () => { g.open = true; this.drop(ref.box); play('check'); let t = 0; const o = { move: dt => { t += dt; for (const m of g.parts) m.position.y += dt * 3.6; if (t > 1) { for (const m of g.parts) m.visible = !(m.userData.off = true); this.moving = this.moving.filter(z => z !== o); } } }; this.moving.push(o); };
     this.path(4);
@@ -185,30 +189,33 @@ export class Trail {
   // --- the whole trail ------------------------------------------------------------------
   build() {
     const h = this.hard, S = SIGNS, nums = n => shuffle([3, 4, 6, 7, 8, 9]).slice(0, n), [a, b, c] = h ? [6, 7, 8] : [4, 3, 6];
+    const key = n => this.gate('Key door', [ASK.keys[n - 1]], n);
     const table = (t, n, size) => { this.cp(`Jump on the ${t}s: ${t}, ${t * 2}, ${t * 3}, ${t * 4}...`); this.path(4); this.stones(t, nums(n), size); this.path(3); };
     // Level 1: the edge of the forest.
-    this.level = 1; this.path(4); this.cp('Follow the trail into the forest', { event: 'start' }); this.path(7, { to: -3 }); this.path(8, { to: 2 }); this.cp('Jump over the fallen logs'); this.hurdles(2); this.cp('Hop across the stream'); this.path(3); this.hops([[0], [1, .2], [-.5, .3]]); this.path(8, { to: -2 });
+    this.level = 1; this.path(4); this.cp('Follow the trail into the forest', { event: 'start' }); this.path(7, { to: -3 }); this.path(8, { to: 2 }); this.cp('Jump over the fallen logs'); this.hurdles(2); this.cp('Hop across the stream'); this.path(3); this.hops([[0], [1, .2], [-.5, .3]]); this.path(3, { quiet: true }); this.gate('The first gate', ['table']); this.path(6, { to: -2 });
     this.fork(S.fork1, [
       { id: 'stream', tip: 'Numbers and rafts', short: 'Stream', col: 0x2f7fa8, goal: 'Follow the stream', build: () => { table(a, 4); this.path(6, { to: this.cx - 3 }); this.cp('Ride the moving rafts'); this.path(3); this.rafts(2, .85); this.path(4); } },
       { id: 'giants', tip: 'Logs and a big bag', short: 'Giants', col: 0x7a5230, goal: 'Jump over the giant logs', build: () => { this.hurdles(2); this.cp('Walk the log. Dodge the bag!'); this.path(3); this.beam(10, h ? .8 : 1.3, [5], 1.6); this.path(6, { to: this.cx + 3 }); this.cp('Run! The planks fall'); this.path(3); this.crumble([0, 1, 0], .85); this.path(4); } }
     ], { event: 'dark' });
-    this.gate('The forest gate', ['table', 'read1']);
+    this.gate('The forest gate', ['read']);
     // Level 2: the deep forest.
     this.level = 2; this.land = 'deep'; this.path(10, { to: 4 }); this.cp('Look inside the hut', { event: 'hut' }); this.hutAt = [this.X - 8, this.f + 5]; this.path(12, { hw: 4 }); this.path(8, { to: 0 });
     this.fork(S.fork2, [
-      { id: 'falls', tip: 'Rafts and numbers', short: 'Waterfall', col: 0x2f7fa8, goal: 'Walk to the waterfall', build: () => { this.cp('Ride the rafts past the waterfall'); this.path(3); this.gapStyle = { falls: true, cliff: 9 }; const f = this.f; this.rafts(4, 1.1); this.fallsAt = [this.X + 6.6, f, this.f, this.top]; this.gapStyle = null; this.path(6, { to: this.cx - 3 }); table(b, 5, 1.7); } },
-      { id: 'tunnels', tip: 'Crawl in the dark', short: 'Tunnels', col: 0x6b5a4a, goal: 'Find the tunnel', build: () => { this.cp('Crawl through the wombat tunnel'); this.path(2); this.tunnel(9, this.cx + 3); this.path(3); this.gate('The tunnel gate', ['table']); this.path(2); this.tunnel(9, this.cx - 3); this.path(3); this.cp('Hop over the underground pool'); this.path(3); this.hops([[1], [-1, .4], [1, .6], [0, .3]]); this.path(3); } },
-      { id: 'trees', tip: 'Climb and zip line', short: 'Treetops', col: 0x2f8a55, goal: 'Find the towers', build: () => { this.cp(S.towers.goal, { sign: S.towers }); this.path(4, { hw: 5 }); this.towers(S.towers.kinds); this.path(5); this.cp('Walk the log. Dodge the bags!'); this.gapStyle = { deep: true }; this.path(2); this.beam(10, h ? .75 : 1.1, [3.4, 7.2], 1.9); this.gapStyle = null; this.path(5); this.cp('Ride the zip line!'); this.path(3); this.zip(24, 3); this.path(6); } }
+      { id: 'falls', tip: 'Rafts and numbers', short: 'Waterfall', col: 0x2f7fa8, goal: 'Walk to the waterfall', build: () => { this.cp('Ride the rafts past the waterfall'); this.path(3); this.gapStyle = { falls: true, cliff: 9 }; const f = this.f; this.rafts(4, 1.1); this.fallsAt = [this.X + 6.6, f, this.f, this.top]; this.gapStyle = null; key(1); this.path(6, { to: this.cx - 3 }); table(b, 5, 1.7); } },
+      { id: 'tunnels', tip: 'Crawl in the dark', short: 'Tunnels', col: 0x6b5a4a, goal: 'Find the tunnel', build: () => { this.cp('Crawl through the wombat tunnel'); this.path(2); this.tunnel(9, this.cx + 3); this.path(3); key(1); this.path(2); this.tunnel(9, this.cx - 3); this.path(3); this.cp('Hop over the underground pool'); this.path(3); this.hops([[1], [-1, .4], [1, .6], [0, .3]]); this.path(3); } },
+      { id: 'trees', tip: 'Climb and zip line', short: 'Treetops', col: 0x2f8a55, goal: 'Find the towers', build: () => { this.cp(S.towers.goal, { sign: S.towers }); this.path(4, { hw: 5 }); this.towers(S.towers.kinds); this.path(5); this.cp('Walk the log. Dodge the bags!'); this.gapStyle = { deep: true }; this.path(2); this.beam(10, h ? .75 : 1.1, [3.4, 7.2], 1.9); this.gapStyle = null; this.path(3); key(1); this.cp('Ride the zip line!'); this.path(3); this.zip(24, 3); this.path(6); } }
     ]);
-    this.gate('The mountain gate', ['word', 'read2']);
+    this.gate('The mountain gate', ['word', 'read']);
     // Level 3: the mountain.
     this.level = 3; this.land = 'mount'; this.path(12, { climb: 2, to: -3 }); this.path(6, { to: 0 });
     this.fork(S.fork3, [
-      { id: 'cliff', tip: 'Rolling logs', short: 'Cliff', col: 0x8a5a33, goal: 'Climb the cliff path', build: () => { this.cp('Jump over the rolling logs'); this.path(3); this.rollers(20, 3, 2, 4); this.path(3); this.gapStyle = { deep: true }; this.cp('Walk the log. Dodge the bags!'); this.path(3); this.beam(14, h ? .7 : 1, [3.5, 7, 10.8], 2.4); this.path(4); this.cp('Run! The planks fall fast'); this.path(3); this.crumble([0, 1.3, 0, -1.3, 0], .5); this.gapStyle = null; this.path(3); } },
-      { id: 'ravine', tip: 'Tricky bridge', short: 'Ravine', col: 0x4a5a78, goal: 'Go down to the bridges', build: () => { this.gapStyle = { deep: true }; this.cp(S.bridges.goal, { sign: S.bridges }); this.path(4, { hw: 5 }); this.bridges(S.bridges.kinds); this.gapStyle = null; this.path(5); table(c, 5, 1.6); this.cp('Climb out of the ravine'); this.path(3); this.climb(4); this.path(3); } }
+      { id: 'cliff', tip: 'Rolling logs', short: 'Cliff', col: 0x8a5a33, goal: 'Climb the cliff path', build: () => { this.cp('Jump over the rolling logs'); this.path(3); this.rollers(20, 3, 2, 4); this.path(3); key(2); this.gapStyle = { deep: true }; this.cp('Walk the log. Dodge the bags!'); this.path(3); this.beam(14, h ? .7 : 1, [3.5, 7, 10.8], 2.4); this.path(3); this.gapStyle = null; key(3); this.gapStyle = { deep: true }; this.cp('Run! The planks fall fast'); this.path(3); this.crumble([0, 1.3, 0, -1.3, 0], .5); this.gapStyle = null; this.path(3); } },
+      { id: 'ravine', tip: 'Tricky bridge', short: 'Ravine', col: 0x4a5a78, goal: 'Go down to the bridges', build: () => { this.gapStyle = { deep: true }; this.cp(S.bridges.goal, { sign: S.bridges }); this.path(4, { hw: 5 }); this.bridges(S.bridges.kinds); this.gapStyle = null; this.path(3); key(2); table(c, 5, 1.6); key(3); this.cp('Climb out of the ravine'); this.path(3); this.climb(4); this.path(3); } }
     ]);
     // The summit, the chest and the last zip line down to camp.
-    this.gate('The summit gate', ['fraction', 'read2']); this.level = 4; this.path(12, { climb: 2 }); this.cp('Open the locked chest', { event: 'chest' }); this.chestAt = [this.X + 1.8, this.f + 4, this.top]; this.path(9, { hw: 5 }); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
+    this.gate('The summit gate', ['fraction', 'read']); this.level = 4; this.path(12, { climb: 2 }); this.cp('Open the locked chest', { event: 'chest' }); this.chestAt = [this.X + 1.8, this.f + 4, this.top]; this.path(9, { hw: 5 });
+    // The moths chase the ember down to the zip line.
+    this.cp('Run! The moths want the ember!', { chase: true }); this.path(7, { quiet: true, to: 3 }); this.hurdles(3); this.hops([[1], [-.8, .2], [.8, .4], [0, .2]]); this.path(6, { quiet: true, to: 0 }); this.hurdles(1); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
   }
   props() {
     const at = (x, f) => { this.cx = x - X0; return f; };
@@ -301,14 +308,26 @@ export class Trail {
       if (z.u < 0 && !z.done && Math.abs(f - z.f0) < .8 && Math.abs(p.x - z.wx) < 1.1 && Math.abs(p.y - z.y0) < 2) { z.u = 0; z.v = .05; play('zip'); }
       if (z.u >= 0 && z.u < 1) { const L = z.f1 - z.f0; z.v = Math.min(11 / L, z.v + dt * 4 / L); z.u = Math.min(1, z.u + z.v * dt); p.put(z.wx, z.y0 + (z.y1 - z.y0) * z.u + .2, -(z.f0 + L * z.u)); p.turn = Math.PI; p.riding = z.u < 1; z.grip.position.set(p.x, p.y + 1.6, p.z); if (z.u === 1) { p.vz = -4; z.done = true; } return; }
     }
+    this.hunt(dt, p); if (this.wet) return;
     p.riding = false; if (p.y < this.floorAt(p.x, f) - (this.row0?.deep ? 3.6 : 1.1)) return this.splash(p);
     // Take any checkpoint further along that belongs to the path the player is on.
     if (p.ground && this.on) { const i = this.cps.findIndex(c => c.route && c.route !== this.on && Math.abs(c.f - f) < 1.5 && Math.abs(p.x - c.wx) < 4); if (i >= 0) { this.reach(i); return; } }
     if (p.ground) for (let i = this.at + 1; i < this.cps.length; i++) { const c = this.cps[i]; if (c.f > f + .6) { if (!c.lane) break; continue; } if (f < c.f + 7 && Math.abs(p.x - c.wx) < (c.merge || c.fork ? 12 : 5) && Math.abs(p.y - c.top) < .7 && (!c.lane || c.route || c.lane === this.on)) { play('check'); this.reach(i); break; } }
     if (!this.over && p.ground && f >= this.end) { this.over = true; this.onEnd?.(); }
   }
+  // The moths fly slower than a running scout, but they never stop, and they never fall far behind.
+  hunt(dt, p) {
+    const c = this.now; if (!c.chase) { this.moths = null; return; } const f = -p.z; if (this.moths == null || this.moths < c.f - 6) this.moths = c.f - 6;
+    this.moths = Math.max(this.moths + dt * (this.hard ? 3.8 : 3.2), f - 6.5); if (this.moths > f - .5) { this.moths = null; this.splash(p, { kind: 'moth' }); }
+  }
+  swarm() {
+    const n = 46; if (!this.flock) { this.flock = new THREE.InstancedMesh(this.world.cube, new THREE.MeshBasicMaterial({ color: 0xe8f2ff }), n); this.flock.frustumCulled = false; this.g.add(this.flock); this.spot = new THREE.Matrix4(); }
+    this.flock.visible = this.moths != null; if (!this.flock.visible) return; const t = this.clock, r = this.rows.get(Math.floor(this.moths))?.[0], x = X0 + (r?.cx ?? 0), y = r?.top ?? this.now.top;
+    for (let i = 0; i < n; i++) { const a = t * (1.5 + rnd(i, 1) * 2) + i, w = .06 + Math.abs(Math.sin(t * 16 + i)) * .3; this.spot.makeScale(w, .05, .2).setPosition(x + Math.sin(a) * (.6 + rnd(i, 2) * 2.4), y + 1.3 + Math.sin(a * 1.3) * .8 + rnd(i, 3) * .7, -(this.moths - .3 - rnd(i, 4) * 3 + Math.cos(a) * .5)); this.flock.setMatrixAt(i, this.spot); } this.flock.instanceMatrix.needsUpdate = true;
+  }
   // Things that move even while a sign is open.
   live(dt, p) {
+    this.swarm();
     this.clock += dt; const f = -p.z; if (Math.abs(f - (this.culled ?? -99)) > 3) { this.culled = f; this.cull(f); }
     this.sparks.forEach((s, i) => { if (!s.got && s.m.visible) { s.m.rotation.y = this.clock * 2 + i; s.m.position.y = s.y + Math.sin(this.clock * 3 + i) * .1; } });
     for (const a of this.animals) if (a.g.visible && Math.abs(a.g.position.z - p.z) < 45) { const d = a.move(dt, p); if (d < (a.wild ? 6.5 : 1.9) && (a.wild ? !a.seen : a.cool <= 0) && !this.wet && Math.abs(p.y - a.y) < 1.5) { a.cool = 9; a.seen = true; if (!a.wild) a.hop(); this.onAnimal?.(a); } }

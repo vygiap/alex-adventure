@@ -7,32 +7,31 @@ export const TALK = {
     ['Moss', 'See the beacon on that mountain? Six embers burn inside it. It helps us find our way.'],
     ['Moss', 'Cows and chickens are friendly. But if you see a red mark over an animal, don\'t touch it!']],
   dark: [['Moss', 'Oh no! The beacon went dark. The embers are gone!'], ['Moss', 'Did you hear that? Three whistles. Somebody is lost out there.']],
-  torch: [['Moss', 'Look, a head torch! Now we can see in the dark. Follow the silver dust.']],
-  rope: [['Moss', 'I can see the campfire! Let\'s ride the last zip line.']]
+  torch: [['Moss', 'Look, a head torch! Now we can see in the dark. Three doors ahead hide three keys. Let\'s find them.']],
+  rope: [['Moss', 'I can see the campfire! But look behind you. The moths want the ember. RUN!']]
 };
 
 // Short pages. They also go in the notebook.
 export const PAGES = {
   beacon: { title: 'The beacon', text: ['Six embers burned inside the beacon. Tonight they vanished. Then a whistle blew three times.'] },
   hut: { title: 'The ranger\'s hut', text: ['The hut is empty, but the kettle is still warm.', 'Two mugs sit on the table. One big coat hangs by the door. Next to it is a small, empty hook.'] },
-  chest: { title: 'The locked chest', text: ['A wooden chest! Silver moths fly around it.', 'It has three locks. Each lock asks a question about your adventure.'] },
+  chest: { title: 'The locked chest', text: ['A wooden chest! Silver moths fly around it.', 'It has three locks, and you have three keys. Click, click, click!'] },
   ember: { title: 'One ember, one note', text: ['Inside is a warm, glowing ember. Under it is a note in small, wobbly writing.', '"Too bright! They fly round and round and never get home. I am sorry."'] },
   back: { title: 'Back at the campfire', text: ['"You made it!" says Ranger Hazel. She looks around the campfire, and her smile fades.', '"Has anybody seen Wren?" Nobody has.'] }
 };
 
-// Questions about the story: the first option is always the right one.
-const Q = (skill, clue, ask, options, why, level) => ({ skill, clue, ask, options, why, level });
+// Questions about the story: the first option is always the right one. The hint comes after a first mistake.
+const Q = (skill, clue, ask, options, why, level) => ({ skill, clue, ask, options, why, level }), H = (hint, q) => ({ ...q, hint });
 export const ASK = {
-  hut: [Q('infer', 'The kettle is still warm.', 'When did they leave?', ['A few minutes ago', 'Last week', 'Last year'], 'A kettle goes cold quickly, so they just left'),
-    Q('infer', 'One big coat is here. The small hook is empty.', 'Who put on a coat and left?', ['Somebody small', 'Somebody big', 'Nobody'], 'The small coat is gone, so somebody small took it')],
-  chest: [Q('recall', '', 'How many embers burned in the beacon?', ['6', '3', '10'], 'Moss told you: six embers burned in the beacon'),
-    Q('recall', '', 'How many times did the whistle blow?', ['3', '1', '6'], 'The whistle blew three times'),
-    Q('recall', '', 'How many mugs were in the hut?', ['2', '4', '1'], 'Two mugs sat on the table')],
-  ember: [Q('infer', '"Too bright! They fly round and round and never get home."', 'Who is the note talking about?', ['The moths', 'The cows', 'The scouts'], 'Moths fly round and round a bright light')],
-  end: [Q('recall', '', 'What happened first?', ['The beacon went dark', 'We opened the chest', 'We rode the last zip line'], 'The beacon went dark near the start of the trail'),
-    Q('infer', 'The note had small, wobbly writing. Wren is missing.', 'Who do you think wrote it?', ['Wren', 'Ranger Hazel', 'A cow'], 'Wren is small and is missing, so Wren is the best guess')]
+  hut: [H('A kettle goes cold after a while', Q('infer', 'The kettle is still warm.', 'When did they leave?', ['A few minutes ago', 'Last week', 'Last year'], 'A kettle goes cold quickly, so they just left')),
+    H('The big coat is still here. Which coat is gone?', Q('infer', 'One big coat is here. The small hook is empty.', 'Who put on a coat and left?', ['Somebody small', 'Somebody big', 'Nobody'], 'The small coat is gone, so somebody small took it'))],
+  // One question for each key door.
+  keys: [H('Think of the table in the hut. Two people had a drink', Q('recall', '', 'How many mugs were in the hut?', ['2', '4', '1'], 'Two mugs sat on the table')),
+    H('Remember the whistle: peep, peep, peep', Q('recall', '', 'How many times did the whistle blow?', ['3', '1', '6'], 'The whistle blew three times')),
+    H('It is more than five', Q('recall', '', 'How many embers burned in the beacon?', ['6', '3', '10'], 'Moss told you: six embers burned in the beacon'))],
+  ember: [H('What was flying around the chest?', Q('infer', '"Too bright! They fly round and round and never get home."', 'Who is the note talking about?', ['The moths', 'The cows', 'The scouts'], 'Moths fly round and round a bright light'))]
 };
-// Short reading questions for the gates. Level 1 is easier than level 2.
+// Short reading questions for the gates, from level 1 (easiest) to level 3.
 export const READING = [
   Q('infer', 'Tilly puts on her boots and takes an umbrella.', 'What is the weather like?', ['Rainy', 'Hot and sunny', 'Snowy'], 'Boots and an umbrella keep you dry in the rain', 1),
   Q('infer', 'Sam yawns and climbs into his sleeping bag.', 'How does Sam feel?', ['Tired', 'Hungry', 'Angry'], 'People yawn when they are tired', 1),
@@ -49,7 +48,17 @@ export const READING = [
   Q('main', 'Ants carry food. Ants dig tunnels. Ants look after their eggs.', 'What is this mostly about?', ['Ants work hard', 'Ants are tiny', 'Ants can bite'], 'Every sentence tells you about a job that ants do', 2),
   Q('infer', 'A mother wombat\'s pouch faces backwards.', 'Why does that help when she digs?', ['Dirt stays out', 'She runs faster', 'She can see better'], 'She kicks dirt back, and it does not fall into the pouch', 2),
   Q('main', 'Pack water. Wear a hat. Tell an adult where you are going.', 'What is this mostly about?', ['Staying safe on a walk', 'Cooking dinner', 'Buying a new hat'], 'All three steps keep you safe on a walk', 2),
-  Q('infer', 'The campfire is only grey ash. The ash is cold.', 'What do we know?', ['The fire went out long ago', 'The fire is just starting', 'The fire is very hot'], 'Ash stays warm for hours, so cold ash means a long time', 2)
+  Q('infer', 'The campfire is only grey ash. The ash is cold.', 'What do we know?', ['The fire went out long ago', 'The fire is just starting', 'The fire is very hot'], 'Ash stays warm for hours, so cold ash means a long time', 2),
+  Q('main', 'Cows give milk. Hens lay eggs. Sheep give wool.', 'What is this mostly about?', ['Animals give us useful things', 'Hens are noisy', 'Milk is white'], 'Every sentence tells you what an animal gives us', 1),
+  Q('predict', 'Sam ties one end of the rope. He forgets to tie the other end.', 'What will happen to the rope bridge?', ['It will fall', 'It will get longer', 'It will turn blue'], 'A bridge needs both ends tied', 1),
+  Q('main', 'First Tilly found dry sticks. Next she made a small pile. Then Hazel lit the fire.', 'What is this mostly about?', ['Making a campfire', 'Finding a lost stick', 'Going to bed'], 'Each step helps to make the campfire', 3),
+  Q('main', 'Owls have big eyes that see well at night. Their feathers make no sound. They can hear a mouse under leaves.', 'What is this mostly about?', ['Why owls are good at hunting', 'Why mice hide', 'What feathers are made of'], 'Big eyes, quiet wings and good ears all help an owl hunt', 3),
+  Q('main', 'Ana got lost, but she did not run. She sat down and blew her whistle. Soon her leader found her.', 'What is the best title?', ['Ana stays safe', 'The loud whistle shop', 'Ana runs home'], 'Ana did the safe thing, and it worked', 3),
+  Q('predict', 'The creek was low this morning. It has rained hard all day. The scouts want to walk back across.', 'What will they probably find?', ['The water is deeper', 'The creek is dry', 'The creek is frozen'], 'A lot of rain makes a creek deeper', 3),
+  Q('predict', 'Moss dug under the fence last night, and the night before. Tonight there is a carrot on the other side.', 'What will Moss probably do?', ['Dig under the fence', 'Jump over the moon', 'Paint the fence'], 'He has done it twice, and now there is a carrot too', 3),
+  Q('infer', 'Sam looked at the last sandwich. He looked at Tilly, who had dropped hers. He slid the plate across to her.', 'What is Sam like?', ['Kind', 'Greedy', 'Angry'], 'He gave away the last sandwich', 3),
+  Q('infer', '"I am not scared," said Tilly. Her torch shook in her hand, and she moved closer to Hazel.', 'How does Tilly really feel?', ['Scared', 'Brave', 'Bored'], 'Her words say one thing, but her shaking hand shows another', 3),
+  Q('words', 'The tent was enormous. All twenty scouts fitted inside, and there was still room for their bags.', 'What does "enormous" mean?', ['Very big', 'Very old', 'Very wet'], 'Twenty scouts and their bags only fit in a very big tent', 3)
 ];
 
 // Animals on the trail. The notebook keeps their facts. A touch from a wild one costs a life, and `tip` says how to get past it.
