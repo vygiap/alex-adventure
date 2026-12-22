@@ -137,3 +137,5 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}#panel .keys button{font-size:26px;padding:6px;min-height:56px}
 .colours{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#panel .colours button{height:58px;padding:0;border:4px solid #0002}#panel .colours .on{border-color:#fff;outline:4px solid var(--ember)}
 @media(orientation:portrait){#panel.make{width:auto;max-height:50%}.make .keys{grid-template-columns:repeat(6,1fr)}.make .colours{grid-template-columns:repeat(8,1fr)}}
+/* Messages move down while the stars are showing */
+#prize:not([hidden])~#toast{top:calc(290px + var(--safe-t))}

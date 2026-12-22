@@ -247,7 +247,10 @@ function move(dt) {
   if (world.time - lastChat > 8) for (const id of Object.keys(CHAT)) if (world.people[id] && Math.hypot(player.x - world.where(id)[0], player.z - world.where(id)[1]) < 1.5) { lastChat = world.time; world.face(id, [player.x, player.z]); toast(CHAT[id]); }
 }
 let last = performance.now();
+let held = false;
 function tick(dt) {
+  // A short safe time after every panel, in case an animal wandered over while it was open.
+  if (frozen()) held = true; else if (held) { held = false; if (trail) trail.calm = Math.max(trail.calm || 0, 1); }
   if (!frozen()) move(dt); else if (!trail) world.mossTo = null;
   trail?.live(dt, player);
   const h = world.people.hero; if (h) { h.g.position.x = player.x; h.g.position.z = player.z; h.base = player.y; h.turn = player.turn; h.move = !frozen() && player.moving; h.jumping = !player.ground && !frozen() && !trail?.wet; h.ride = player.riding && !!trail; h.g.scale.y += ((player.crouch && trail ? .62 : 1) - h.g.scale.y) * .3; h.g.visible = !(trail?.wet);

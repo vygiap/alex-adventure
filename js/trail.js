@@ -225,7 +225,7 @@ export class Trail {
     ], { event: 'dark' });
     this.gate('The forest gate', ['read']);
     // Level 2: the deep forest.
-    this.level = 2; this.land = 'deep'; this.path(10, { to: 4 }); this.site('bridge', 'build'); this.cp('Look inside the hut', { event: 'hut' }); this.hutAt = [this.X - 8, this.f + 5]; this.path(12, { hw: 4 }); this.path(8, { to: 0 });
+    this.level = 2; this.land = 'deep'; this.path(10, { to: 4 }); this.cp('Look inside the hut', { event: 'hut' }); this.hutAt = [this.X - 8, this.f + 5]; this.path(12, { hw: 4 }); this.path(8, { to: 0 }); this.site('bridge', 'build');
     this.fork(S.fork2, [
       { id: 'falls', tip: 'Rafts and numbers', short: 'Waterfall', col: 0x2f7fa8, goal: 'Walk to the waterfall', build: () => { this.cp('Ride the rafts past the waterfall'); this.path(3); this.gapStyle = { falls: true, cliff: 9 }; const f = this.f; this.rafts(4, 1.1); this.fallsAt = [this.X + 6.6, f, this.f, this.top]; this.gapStyle = null; key(1); this.path(6, { to: this.cx - 3 }); table(b, 5, 1.7); } },
       { id: 'tunnels', tip: 'Crawl in the dark', short: 'Tunnels', col: 0x6b5a4a, goal: 'Find the tunnel', build: () => { this.cp('Crawl through the wombat tunnel'); this.path(2); this.tunnel(9, this.cx + 3); this.path(3); key(1); this.path(2); this.tunnel(9, this.cx - 3); this.path(3); this.cp('Hop over the underground pool'); this.path(3); this.hops([[1], [-1, .4], [1, .6], [0, .3]]); this.path(3); } },
@@ -239,7 +239,7 @@ export class Trail {
       { id: 'ravine', tip: 'Tricky bridge', short: 'Ravine', col: 0x4a5a78, goal: 'Go down to the bridges', build: () => { this.gapStyle = { deep: true }; this.cp(S.bridges.goal, { sign: S.bridges }); this.path(4, { hw: 5 }); this.bridges(S.bridges.kinds); this.gapStyle = null; this.path(3); key(2); table(c, 5, 1.6); key(3); this.cp('Climb out of the ravine'); this.path(3); this.climb(4); this.path(3); } }
     ]);
     // The summit, the chest and the last zip line down to camp.
-    this.gate('The summit gate', ['fraction', 'read']); this.level = 4; this.path(6, { climb: 1 }); this.site('steps'); this.cp('Open the locked chest', { event: 'chest' }); this.chestAt = [this.X + 1.8, this.f + 4, this.top]; this.path(9, { hw: 5 });
+    this.gate('The summit gate', ['fraction']); this.level = 4; this.path(6, { climb: 1 }); this.site('steps'); this.cp('Open the locked chest', { event: 'chest' }); this.chestAt = [this.X + 1.8, this.f + 4, this.top]; this.path(9, { hw: 5 });
     // The moths chase the ember down to the zip line.
     this.cp('Run! The moths want the ember!', { chase: true }); this.path(7, { quiet: true, to: 3 }); this.hurdles(3); this.hops([[1], [-.8, .2], [.8, .4], [0, .2]]); this.path(6, { quiet: true, to: 0 }); this.hurdles(1); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
   }
@@ -312,7 +312,7 @@ export class Trail {
   // --- playing -------------------------------------------------------------------------
   get now() { return this.cps[Math.max(0, this.at)]; }
   index(id) { const n = /^fork(\d)$/.exec(id); return n ? this.cps.indexOf(this.cps.filter(c => c.fork)[n[1] - 1]) : Math.max(0, this.cps.findIndex(c => c.id === id)); }
-  start(p, i = 0) { const c = this.cps[i]; this.on = c.route || c.lane; this.reach(i, true); p.put(c.wx, c.top + .3, -c.f); this.cull(c.f); }
+  start(p, i = 0) { const c = this.cps[i]; this.moths = null; this.on = c.route || c.lane; this.reach(i, true); p.put(c.wx, c.top + .3, -c.f); this.cull(c.f); }
   next(i = this.at) { return this.cps.findIndex((c, k) => k > i && (!c.lane || c.lane === this.on)); }
   reach(i, quiet) {
     this.at = i; this.tries = 0; this.hold = null; const c = this.cps[i]; if (c.route) { this.on = c.route; this.splashes = 0; this.sparks.forEach(s => { if (s.lane === c.route) s.got = false, s.m.visible = true, s.m.userData.off = false; }); }
@@ -327,7 +327,7 @@ export class Trail {
     const f = -p.z; for (const m of [...this.moving]) m.move(dt, p);
     p.crouch = this.zones.some(([a, b, l]) => f > a && f < b && l === this.on);
     for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 1 && Math.hypot(p.x - s.x, p.z - s.z) < .95 && Math.abs(p.y + .8 - s.y) < 1.2) { s.got = true; s.m.visible = false; s.m.userData.off = true; play('spark'); this.world.burst(s.x, s.y, s.z, 0xffc247, 7); this.onSpark?.(); }
-    if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); this.calm = 1.5; } return; }
+    if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); this.calm = 1.5; this.moths = null; } return; }
     // A touch from a wild animal costs a life. There is a short safe time after coming back.
     this.calm = Math.max(0, (this.calm || 0) - dt); if (!this.calm && !p.riding) { const a = this.animals.find(a => a.wild && a.hits(p)); if (a) return this.splash(p, a); }
     for (const z of this.foxes) {
