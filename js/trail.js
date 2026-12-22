@@ -5,9 +5,9 @@ import { Animal } from './animals.js';
 import { note } from './save.js';
 import { play, toast } from './ui.js';
 import { plan } from './build.js';
+import { lay } from './daily.js';
+import { pick, shuffle, seeded } from './chance.js';
 
-const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const pick = a => a[Math.floor(Math.random() * a.length)];
 const rnd = (x, z, k = 0) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 const WOOD = [0xa8713f, 0x9a6538], STONE = [0xc3cbc6, 0xb4beb8], X0 = 400, VIEW = 88;
 const LAND = {
@@ -17,10 +17,11 @@ const LAND = {
 };
 
 export class Trail {
-  constructor(world, hard) {
-    Object.assign(this, { world, hard, rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
+  // day: the date of a Daily Trail, or nothing for the story trail.
+  constructor(world, hard, day) {
+    Object.assign(this, { world, hard, day, rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
-    this.build(); this.herd(); this.forest(); this.mountains(); this.cull(0);
+    day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); this.forest(); this.mountains(); this.cull(0);
   }
   remove() { this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
 
@@ -96,7 +97,7 @@ export class Trail {
     ks.forEach((k, r) => {
       const row = { k, miss: 0, cells: [] }, ff = f0 + 1.7 + r * 2.7;
       [-2.5, 0, 2.5].forEach(x => { const ref = { thin: true, x }; row.cells.push(ref); this.step(x, ff, size, size, T, STONE, ref);
-        ref.land = () => { if (ref.gone || this.wet) return; if (ref.n % table === 0) { if (row.done) return; row.done = true; play('place'); note('stones', 'right'); toast(`${row.k} × ${table} = ${ref.n}`, 1500, 'good'); this.hold = { wx: X + x, f: ff, top: T }; }
+        ref.land = () => { if (ref.gone || this.wet) return; if (ref.n % table === 0) { if (row.done) return; row.done = true; play('place'); row.clean = !row.miss; if (rows.every(o => o.clean)) this.onStones?.(); note('stones', 'right'); toast(`${row.k} × ${table} = ${ref.n}`, 1500, 'good'); this.hold = { wx: X + x, f: ff, top: T }; }
           else { row.miss++; note('stones', 'wrong'); toast(`${ref.n} is not in the ${table}s.`, 4000, 'bad'); this.sink(ref, .3, () => fill()); } }; });
       const fill = () => { const keep = [this.cx, this.top]; this.cx = X - X0; this.top = T; const right = row.k * table, bad = shuffle([right - 2, right - 1, right + 1, right + 2, right + 3, right + 5].filter(n => n > 0 && n % table)), ns = bad.slice(0, 2);
         // The right stone is never more than one column away from the ones before and after it, so every jump is possible.
@@ -179,7 +180,7 @@ export class Trail {
     s.hint = () => tags.forEach(t => { t.visible = true; t.userData.off = false; });
     // Where the camera sits while building.
     s.desk = steps ? { at: [X, T + q.high * .45, -mid], yaw: .95, pitch: .5, d: 7.5 + q.high * 1.1 } : { at: [X, T, -mid], yaw: 0, pitch: 1.02, d: 6 + q.len };
-    s.put = (o, [name, c]) => { o.full = true; o.m.material = name === 'lamp' ? this.glowMat(c) : this.colMat(c); o.m.castShadow = o.m.receiveShadow = true; o.m.scale.set(B, 1, B); o.m.position.y = o.y + 1.6; this.drops.push(o); };
+    s.put = (o, [, c, glow]) => { o.full = true; o.m.material = glow ? this.glowMat(c) : this.colMat(c); o.m.castShadow = o.m.receiveShadow = true; o.m.scale.set(B, 1, B); o.m.position.y = o.y + 1.6; this.drops.push(o); };
     // The lowest empty space under a finger.
     s.find = (px, py) => { this.world.aim(px, py); const hit = this.world.ray.intersectObjects(slots.map(o => o.m))[0]?.object.userData.slot; return hit && slots.find(o => !o.full && o.x === hit.x && o.f === hit.f); };
     s.start = () => { s.busy = true; for (const m of board) m.visible = !(m.userData.off = true); };
@@ -243,13 +244,14 @@ export class Trail {
     // The moths chase the ember down to the zip line.
     this.cp('Run! The moths want the ember!', { chase: true }); this.path(7, { quiet: true, to: 3 }); this.hurdles(3); this.hops([[1], [-.8, .2], [.8, .4], [0, .2]]); this.path(6, { quiet: true, to: 0 }); this.hurdles(1); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
   }
+  buildDay() { lay(this); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props(); }
   props() {
     const at = (x, f) => { this.cx = x - X0; return f; };
     // The ranger's hut beside the trail.
-    { const [x, f] = this.hutAt, T = this.floorAt(x, f), l = []; for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) if (Math.abs(a) === 2 || Math.abs(b) === 2) for (let y = 0; y < 3; y++) if (!(a === 2 && b === 0 && y < 2)) l.push([x + a, T + y + 1, f + b, 1, 1, 1, y % 2 ? 0xa86f42 : 0xb67c4b]); for (let i = 0; i < 4; i++) l.push([x, T + 3.9 + i * .8, f, 7 - i * 2, .8, 7, i % 2 ? 0x9c3f33 : 0xb14a3b]); l.push([x, T + .1, f, 5, 2, 5, 0x8a5a33]); this.boxes3(l, f); at(x, f); for (const b of [-1.05, 1.05]) this.mesh(2.52, f + b, .06, .8, .8, T + 1.6, 0xffd98a, true); (this.clear ??= []).push([x, f, 5]); }
-    { const [x, f, T] = this.chestAt; at(x, f); this.mesh(0, f, 1.3, .7, .8, T + .35, 0x8a5a33); this.lid = this.mesh(0, f, 1.35, .3, .85, T + .85, 0xa8713f); this.mesh(0, f - .45, .25, .3, .1, T + .65, 0xffc247); this.solid(0, f, 1.3, .8, T + 1, 1); this.world.mothAt = [x, -f, T]; }
+    if (this.hutAt) { const [x, f] = this.hutAt, T = this.floorAt(x, f), l = []; for (let a = -2; a < 3; a++) for (let b = -2; b < 3; b++) if (Math.abs(a) === 2 || Math.abs(b) === 2) for (let y = 0; y < 3; y++) if (!(a === 2 && b === 0 && y < 2)) l.push([x + a, T + y + 1, f + b, 1, 1, 1, y % 2 ? 0xa86f42 : 0xb67c4b]); for (let i = 0; i < 4; i++) l.push([x, T + 3.9 + i * .8, f, 7 - i * 2, .8, 7, i % 2 ? 0x9c3f33 : 0xb14a3b]); l.push([x, T + .1, f, 5, 2, 5, 0x8a5a33]); this.boxes3(l, f); at(x, f); for (const b of [-1.05, 1.05]) this.mesh(2.52, f + b, .06, .8, .8, T + 1.6, 0xffd98a, true); (this.clear ??= []).push([x, f, 5]); }
+    if (this.chestAt) { const [x, f, T] = this.chestAt; at(x, f); this.mesh(0, f, 1.3, .7, .8, T + .35, 0x8a5a33); this.lid = this.mesh(0, f, 1.35, .3, .85, T + .85, 0xa8713f); this.mesh(0, f - .45, .25, .3, .1, T + .65, 0xffc247); this.solid(0, f, 1.3, .8, T + 1, 1); this.world.mothAt = [x, -f, T]; }
     // Water sliding down the cliff.
-    { const [x, f0, f1, T] = this.fallsAt, n = 90, m = new THREE.InstancedMesh(this.world.cube, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85 }), n), t = new THREE.Matrix4(), col = new THREE.Color(); for (let i = 0; i < n; i++) m.setColorAt(i, col.set(pick([0xbfe9f7, 0x8fd0ea, 0xe8f8ff]))); m.frustumCulled = false; this.add(m, (f0 + f1) / 2); const mid = (f0 + f1) / 2, span = f1 - f0 - 3;
+    if (this.fallsAt) { const [x, f0, f1, T] = this.fallsAt, n = 90, m = new THREE.InstancedMesh(this.world.cube, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .85 }), n), t = new THREE.Matrix4(), col = new THREE.Color(); for (let i = 0; i < n; i++) m.setColorAt(i, col.set(pick([0xbfe9f7, 0x8fd0ea, 0xe8f8ff]))); m.frustumCulled = false; this.add(m, (f0 + f1) / 2); const mid = (f0 + f1) / 2, span = f1 - f0 - 3;
       this.moving.push({ move: () => { for (let i = 0; i < n; i++) { const u = (this.clock * .55 + rnd(i, 1)) % 1; t.makeScale(.3, 1.6, .8).setPosition(x - .2 - u * u * 1.1 - rnd(i, 3) * .3, T + 9.5 - u * 11, -(mid + (rnd(i, 2) - .5) * span)); m.setMatrixAt(i, t); } m.instanceMatrix.needsUpdate = true; } }); at(x, f0); this.mesh(-.6, mid, 1.8, .3, span + .6, T - 1.15, 0xe8f8ff, true); }
     // Camp lights at the very end.
     at(X0, 0); this.cx = this.rows.get(this.end)[0].cx; for (const [x, c] of [[-4.5, 0xe8663c], [4.5, 0x3f8fc4]]) for (let y = 0; y < 3; y++) this.mesh(x, this.end + 4.5, 2.6 - y * .85, .55, 3, .28 + y * .55, c); this.mesh(0, this.end + 5.5, .7, .7, .7, .35, 0xff9a2c, true);

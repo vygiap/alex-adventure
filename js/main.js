@@ -1,11 +1,13 @@
 // The chapter: what happens, in what order, and what the buttons do.
-import { World, PLOT, PALETTE } from './world.js';
+import { World, PLOT } from './world.js';
 import { Player, Controls } from './player.js';
 import { Trail } from './trail.js';
 import { PAGES, TALK, SKILLS, FORKS, ANIMALS, ASK } from './story.js';
 import { $, el, open, close, page, talk, sign, play, toast, storyText, hideWord, useWorld, hush, music, wakeSound, setMusic } from './ui.js';
 import * as P from './puzzles.js';
 import * as B from './build.js';
+import { BADGES, CAPES, HATS, FAST, won, earned, blocks } from './badges.js';
+import { today, score } from './daily.js';
 import * as S from './save.js';
 
 S.load();
@@ -24,7 +26,7 @@ const CHAT = { tilly: 'Tilly is practising her campfire song. It is very loud.',
 
 function prize(n) { st().blocks += n; S.save(); hud(); toast(`You earned ${n} building blocks!`); }
 function gear(name) { if (!st().gear.includes(name)) st().gear.push(name); dress(); play('badge'); }
-function dress(look = st().hero) { const g = st().gear; world.hero({ ...(look || { shirt: COL.shirt[0], hat: COL.hat[0] }), scarf: 0xffc247, torch: g.includes('torch'), rope: g.includes('rope') }); }
+function dress(look = st().hero) { const g = st().gear; world.hero({ ...(look || { shirt: COL.shirt[0], hat: COL.hat[0] }), scarf: 0xffc247, torch: g.includes('torch'), rope: g.includes('rope'), cape: won(look?.cape) ? CAPES[look.cape] : null, top: won(look?.top) ? HATS[look.top] : null }); }
 
 // The camp at the end of the trail.
 function camp() {
@@ -41,8 +43,9 @@ let bigTimer, bigText = '';
 function big(t, ms = 3000) { $('big').textContent = t; $('big').hidden = true; void $('big').offsetWidth; $('big').hidden = false; clearTimeout(bigTimer); bigTimer = setTimeout(() => $('big').hidden = true, ms); }
 function hud() {
   const e = trail?.now.event, g = trail ? (st().seen.includes(e) && AGAIN[e]) || trail.now.goal : 'You made it to camp! Open the map to explore the other routes.';
-  $('goaltext').textContent = g; $('tally').hidden = !trail; $('bbuild').hidden = !!trail; $('bmap').hidden = false; $('blockcount').textContent = st().blocks;
-  if (trail) { const n = st().run?.lives ?? LIVES; $('lives').replaceChildren(...[1, 2, 3].map(i => el('i', { className: i > n ? 'gone' : '' }))); $('lives').setAttribute('aria-label', `${n} lives left`); const s = trail.sparks.filter(q => q.lane === trail.on), lv = trail.now.level; $('level').textContent = `Level ${lv}`; $('sparks').textContent = `★ ${s.filter(q => q.got).length} of ${s.length}`; $('sparks').hidden = !s.length; }
+  $('goaltext').textContent = g; $('tally').hidden = !trail; $('bbuild').hidden = !!trail; $('bdaily').hidden = $('bbadges').hidden = !!trail || !st().done; $('bmap').hidden = false; $('blockcount').textContent = st().blocks;
+  if (trail) { const n = st().run?.lives ?? LIVES; $('lives').replaceChildren(...[1, 2, 3].map(i => el('i', { className: i > n ? 'gone' : '' }))); $('lives').setAttribute('aria-label', `${n} lives left`); const s = trail.sparks.filter(q => q.lane === trail.on), lv = trail.now.level; $('level').textContent = trail.day ? `Score ${score(st().run || {}).total}` : `Level ${lv}`; $('sparks').textContent = `★ ${s.filter(q => q.got).length} of ${s.length}`; $('sparks').hidden = !s.length; }
+  badges.push(...earned());
   $('sticktip').hidden = !trail || st().seen.includes('moved'); $('jump').classList.toggle('pulse', !!trail && trail.now.goal.startsWith('Jump over the fallen') && !st().done);
   if (mode !== 'title' && !busy && g !== bigText) { bigText = g; big(g); }
   music.play(!trail ? (mode === 'title' && !st().done ? 'camp' : 'night') : trail.now.chase || (trail.now.level === 1 && !st().seen.includes('dark')) ? 'course' : 'nightrun');
@@ -63,12 +66,13 @@ const nightAt = c => c.level === 1 ? (st().seen.includes('dark') || st().done ? 
 // Build the trail and set the player down at a checkpoint.
 // Every play has three lives. `run` is a play that is being continued after a break.
 async function walk(id, hard = false, run = null) {
-  st().run = run?.lives > 0 ? run : { id, hard, from: id, lives: LIVES };
+  st().run = run?.lives > 0 ? run : { id, hard, from: id, lives: LIVES, whole: id === 'main-0', secs: 0 };
   controls.reset(); mode = 'trail';
   await fade(() => {
-    leave(); trail = new Trail(world, hard); world.course = trail; world.mossTo = null; world.yaw = .08; world.cut = true; document.body.classList.add('wild');
-    const i = trail.index(id); trail.start(player, i); trail.fire.visible = !st().seen.includes('dark') || st().done; world.setNight(nightAt(trail.cps[i]), true);
-    trail.onReach = reached; trail.onSpark = hud; trail.onSplash = splashed; trail.onAnimal = greet; trail.onGate = gate; trail.onSite = make; if (st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive;
+    leave(); trail = new Trail(world, hard, st().run.day); world.course = trail; world.mossTo = null; world.yaw = .08; world.cut = true; document.body.classList.add('wild');
+    const i = trail.index(id); for (const k of st().run.got || []) if (trail.sparks[k]) Object.assign(trail.sparks[k], { got: true }).m.visible = !(trail.sparks[k].m.userData.off = true);
+    trail.start(player, i); trail.fire.visible = !st().seen.includes('dark') || st().done; world.setNight(nightAt(trail.cps[i]), true);
+    trail.onReach = reached; trail.onSpark = () => { if (trail.day) { st().run.got = trail.sparks.flatMap((s, k) => s.got ? [k] : []); S.save(); } hud(); }; trail.onStones = () => { bump('stones'); hud(); }; trail.onSplash = splashed; trail.onAnimal = greet; trail.onGate = gate; trail.onSite = make; if (st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive;
   });
   hello.clear(); $('toast').hidden = true; reached(trail.now, false, null);
 }
@@ -76,6 +80,7 @@ function leave() { world.desk = null; if (!trail) return; trail.remove(); trail 
 async function reached(c, quiet, was) {
   $('helpme').hidden = true; if (quiet) return; bigText = '';
   st().run.id = c.id; S.save(); world.setNight(nightAt(c));
+  if (trail.day) { st().run.far = Math.max(st().run.far || 0, Math.min(1, c.f / trail.end)); keepScore(); }
   if (c.merge) { finishRoute(was); return hud(); }
   const ev = c.event; if (ev && story() && !st().seen.includes(ev)) { busy = true; controls.reset(); hud(); await EVENTS[ev](); close(); st().seen.push(ev); S.save(); busy = false; if (!trail) return; }
   if (c.sign && !c.fork) { controls.reset(); await sign(c.sign); if (!trail) return; }
@@ -89,23 +94,23 @@ async function gate(g) {
 }
 // Building uses the player's own blocks. An exact count gets them all back, and Moss lends any that are missing.
 async function make(s) {
-  if (busy) return; busy = true; controls.reset(); s.start(); const { used, exact } = await B.construct(s); s.finish(); const lent = Math.max(0, used - st().blocks);
+  if (busy) return; busy = true; controls.reset(); s.start(); const { used, exact } = await B.construct(s); s.finish(); if (exact) { st().run.exact = (st().run.exact || 0) + 1; st().stats.exact = Math.max(st().stats.exact || 0, st().run.exact); } const lent = Math.max(0, used - st().blocks);
   if (!exact) st().blocks = Math.max(0, st().blocks - used); play('badge'); S.save(); busy = false; hud();
   toast(exact ? `Exactly ${used}! You get all your blocks back. ${s.praise}` : `Built! You used ${used - lent} of your blocks.${lent ? ` Moss gave you ${lent}.` : ''}`, 4500, exact ? 'good' : '');
 }
 // Three right answers in a row, each on the first try, win a life back.
 P.hooks.answered = ok => {
-  const r = st().run; if (!r) return ''; if (!ok) { r.streak = 0; S.save(); return ''; }
+  const r = st().run; st().stats.now = ok ? (st().stats.now || 0) + 1 : 0; st().stats.row = Math.max(st().stats.row || 0, st().stats.now); if (!r) return ''; if (ok) r.right = (r.right || 0) + 1; if (!ok) { r.streak = 0; S.save(); return ''; }
   r.streak = (r.streak || 0) + 1; st().blocks += 1; let t = r.streak === 2 ? `2 in a row! One more ${r.lives < LIVES ? 'wins a life back' : 'wins 5 blocks'}.` : '';
   if (r.streak === 3) { r.streak = 0; if (r.lives < LIVES) { r.lives++; t = '3 in a row! You won a life back.'; } else { st().blocks += 5; t = '3 in a row! You won 5 blocks.'; } play('badge'); hud(); }
   S.save(); return t;
 };
 // A splash or a wild animal costs one life. With none left, the play starts again from its beginning.
 async function splashed(a) {
-  const r = st().run; r.lives--; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || r.lives < 1;
+  const r = st().run; r.lives--; r.lost = (r.lost || 0) + 1; if (a?.kind === 'moth') r.caught = true; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || r.lives < 1;
   const left = r.lives === 1 ? 'This is your last life!' : `${r.lives} lives left.`;
   if (r.lives > 0) { if (a || $('toast').hidden) toast(`${a ? a.kind === 'moth' ? 'The moths caught you! Keep running.' : `Ouch! Don't touch the ${ANIMALS[a.kind].name.toLowerCase()}.` : 'Splash!'} ${left}`, 3500, a ? 'bad' : ''); return; }
-  busy = true; controls.reset(); const { from, hard } = r, level = trail.now.level; await wait(1300); st().run = null; S.save();
+  busy = true; controls.reset(); const { from, hard } = r, level = trail.now.level; await wait(1300); if (r.day) return dayOver(false); st().run = null; S.save();
   await new Promise(done => open(el('h2', { textContent: 'Out of lives!' }), storyText({ text: [`You made it to level ${level}. Good try! Now you know what is ahead.`, 'Tip: get 3 questions right in a row to win a life back.'] }),
     el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Start again', onclick: () => { play('tap'); done(); } }))));
   close(); busy = false; await walk(from, hard);
@@ -119,13 +124,13 @@ function greet(a) {
 // Stars for the route that was just walked.
 function finishRoute(id) {
   if (!id) return; const stars = trail.stars(id), n = stars.filter(Boolean).length, k = bestKey(id, trail.hard), old = st().best[k] || 0, gain = old ? Math.max(0, n - old) * REWARD : 5 + n * REWARD;
-  st().best[k] = Math.max(n, old); st().blocks += gain; S.save(); play('badge'); world.burst(player.x, player.y + 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 30);
+  (st().run.lanes ??= []).push(id); st().best[k] = Math.max(n, old); st().blocks += gain; S.save(); play('badge'); world.burst(player.x, player.y + 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 30);
   const b = $('prize'); b.innerHTML = `<div class="stars">${stars.map(star).join('')}</div>`; b.append(el('b', { textContent: `${NAMES[id]} path finished!` }), el('span', { textContent: !stars[1] ? `You had ${trail.splashes} accidents. Only 1 or none earns another star.` : !stars[2] ? 'Find every spark for the last star.' : 'Every star on this path!' }), gain ? el('span', { textContent: `You earned ${gain} building blocks.` }) : '');
   b.hidden = false; clearTimeout(prizeTimer); prizeTimer = setTimeout(() => b.hidden = true, 5500);
 }
 let prizeTimer; const NAMES = Object.fromEntries(FORKS.flatMap(f => f[1]));
 async function arrive() {
-  if (busy) return; busy = true; controls.reset(); play('badge'); world.burst(player.x, 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 36); await wait(1400); const first = story();
+  if (busy) return; busy = true; controls.reset(); play('badge'); world.burst(player.x, 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 36); await wait(1400); if (trail.day) return dayOver(true); const first = story(); goals();
   await fade(() => { leave(); mode = 'camp'; camp(); });
   if (first) { hud(); await page('back', PAGES); prize(20); st().done = true; st().run = null; S.save(); world.set('ember1'); world.set('crates'); await badge(); close(); }
   else { st().run = null; S.save(); }
@@ -158,11 +163,55 @@ function map() {
   sheet('Trail map', el('p', { textContent: free ? 'Pick a place to start. Can you finish every route?' : 'The trail forks three times on the way to camp. You can come back and try the other routes later.' }), ...FORKS.map(card),
     free ? el('div', { className: 'row' }, el('button', { textContent: hard ? 'Trail: hard' : 'Trail: normal', onclick: () => { map.hard = !hard; map(); } }), el('button', { textContent: 'Walk the whole trail', onclick: () => { if (busy) return; shut(); walk('main-0', hard); } }), trail ? el('button', { textContent: 'Go to camp', onclick: goCamp }) : null) : null);
 }
+// Goals for a whole walk, checked at camp.
+const bump = k => st().stats[k] = (st().stats[k] || 0) + 1;
+function goals() {
+  const r = st().run; if (!r) return; if (trail.hard && !r.caught) bump('dodge'); if (!r.whole) return;
+  if (!r.lost) bump('clean'); if (r.secs < FAST) bump('fast'); if (trail.sparks.every(s => s.got || (s.lane && !r.lanes?.includes(s.lane)))) bump('sparks');
+}
+// A badge pops up as soon as no panel is in the way.
+const badges = [];
+function popBadge() {
+  const q = badges.shift(), b = $('prize'); play('badge'); world.burst(player.x, player.y + 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 30); S.save();
+  b.replaceChildren(patch(q, true), el('b', { textContent: `Badge earned: ${q.name}!` }), el('span', { textContent: `You unlocked: ${q.prize}` })); b.hidden = false; clearTimeout(prizeTimer); prizeTimer = setTimeout(() => b.hidden = true, badges.length ? 2600 : 4500);
+}
+const hex = c => '#' + c.toString(16).padStart(6, '0');
+const ART = { path: '<path d="M22 46 34 18l5 11 5-8 14 25z"/>', star: '<path d="M40 16l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z"/>', hard: '<path d="M50 48A19 19 0 1 1 41 18a15 15 0 0 0 9 30z"/>', clean: '<path d="M40 58C24 46 18 38 18 30a11 11 0 0 1 22-3 11 11 0 0 1 22 3c0 8-6 16-22 28z"/>', spark: '<path d="M40 14l6 20 20 6-20 6-6 20-6-20-20-6 20-6z"/>', quick: '<path d="M40 14a17 17 0 0 0-9 31v7h18v-7a17 17 0 0 0-9-31zM32 56h16v6H32z"/>', build: '<path d="M18 42h20v16H18zM42 42h20v16H42zM30 22h20v16H30z"/>', stone: '<path d="M18 52h12v-8H18zM34 42h12v-8H34zM50 32h12v-8H50z"/>', animal: '<circle cx="40" cy="48" r="12"/><circle cx="23" cy="36" r="6"/><circle cx="34" cy="25" r="6"/><circle cx="47" cy="25" r="6"/><circle cx="58" cy="36" r="6"/>', moth: '<path d="M38 24h4v34h-4zM36 30 16 20v18l20 6zM44 30l20-10v18l-20 6zM36 46l-14 4 6 10 8-6zM44 46l14 4-6 10-8-6z"/>', fast: '<path d="M46 12 22 44h15l-5 24 26-34H43z"/>', daily: '<path d="M20 24h40v8H20zM20 36h40v24H20zM28 16h5v8h-5zM47 16h5v8h-5z"/>' };
+const patch = (b, on) => el('div', { className: 'patch' + (on ? ' on' : ''), innerHTML: `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="${on ? hex(b.look) : '#cfdad5'}"/><circle cx="40" cy="40" r="33" fill="none" stroke="${on ? '#ffc247' : '#fff'}" stroke-width="2.5" stroke-dasharray="5 4"/><g fill="#fff">${ART[b.id]}</g></svg>` });
+function badgeSheet() {
+  const h = st().hero, wear = (label, key, list) => { const got = Object.keys(list).filter(won); if (!got.length) return null;
+    return el('div', { className: 'row wear' }, el('b', { textContent: label }), ...[null, ...got].map(id => el('button', { className: (h[key] ?? null) === id ? 'main' : '', textContent: id ? BADGES.find(b => b.id === id).prize : 'None', onclick: () => { h[key] = id; S.save(); dress(); play('tap'); badgeSheet(); } }))); };
+  sheet(`Badges: ${st().badges.length} of ${BADGES.length}`, wear('Back', 'cape', CAPES), wear('Hat', 'top', HATS),
+    el('div', { className: 'badges' }, ...BADGES.map(b => { const n = Math.min(b.of, b.have()), on = won(b.id); return el('div', { className: on ? 'on' : '' }, patch(b, on), el('div', {}, el('b', { textContent: b.name }), el('p', { textContent: b.goal }), el('small', { textContent: on ? `Unlocked: ${b.prize}` : `${b.of > 1 ? `${n} of ${b.of}. ` : ''}Prize: ${b.prize}` }))); })));
+}
+
+// --- the Daily Trail -------------------------------------------------------------------------
+// The first try of the day counts. After that it can be played again for practice.
+function dailySheet() {
+  const d = st().daily, now = today(), r = st().run, on = r?.day === now, t = d.days[now], days = Object.entries(d.days).sort().slice(-7), high = Math.max(1, ...days.map(([, v]) => v.score));
+  sheet('Daily Trail', el('p', { textContent: 'Every day there is a new trail, with a new mix of challenges. Your first try is the one that counts!' }),
+    el('p', { textContent: 'To score more: walk far, find sparks and get questions right first time. If you reach camp, you also win points for speed and for every life you have left.' }),
+    t ? el('p', { className: 'ask', textContent: on && !r.practice ? `You are playing now. Score so far: ${t.score}` : `Today's score: ${t.score}` }) : null, el('p', { textContent: `Best score: ${d.best}` }),
+    days.length ? el('div', { className: 'week' }, ...days.map(([k, v]) => { const bar = el('i'); bar.style.height = Math.round(v.score / high * 90) + 'px'; return el('div', {}, el('b', { textContent: v.score }), bar, el('span', { textContent: new Date(k + 'T12:00').toLocaleDateString('en-AU', { weekday: 'short' }) })); })) : null,
+    r && !on ? el('p', { textContent: 'The walk you are on now will end.' }) : null,
+    el('div', { className: 'row' }, el('button', { className: 'main', textContent: on ? 'Keep going' : t ? 'Practise today\'s trail' : 'Start today\'s trail', onclick: () => { if (busy || fading) return; play('tap'); shut(); if (on && trail) return; $('title').hidden ? null : enter(); walk(on ? r.id : 'main-0', true, on ? r : newDay(now)); } })));
+}
+function newDay(day) { const practice = !!st().daily.days[day]; if (!practice) st().daily.days[day] = { score: 0 }; return { id: 'main-0', hard: true, from: 'main-0', lives: LIVES, secs: 0, day, practice }; }
+function keepScore(home) { const r = st().run, d = st().daily; if (r.practice) return; const t = score(r).total; d.days[r.day] = { score: t, home: !!home }; for (const k of Object.keys(d.days).sort().slice(0, -60)) delete d.days[k]; S.save(); }
+async function dayOver(home) {
+  const r = st().run, old = st().daily.best; r.home = home; if (home) r.far = 1; keepScore(home); const { list, total } = score(r), record = !r.practice && total > old; if (record) st().daily.best = total; const gain = r.practice ? 0 : Math.round(total / 20); st().blocks += gain; st().run = null; S.save();
+  await fade(() => { leave(); mode = 'camp'; camp(); }); play(home ? 'badge' : 'good');
+  await new Promise(done => open(el('h2', { textContent: home ? 'You finished the Daily Trail!' : 'Out of lives! Good try.' }), el('table', { className: 'points' }, ...list.map(([k, v]) => el('tr', {}, el('td', { textContent: k }), el('td', { textContent: v })))),
+    el('p', { className: 'total', textContent: `${total} point${total === 1 ? '' : 's'}` }), el('p', { textContent: r.practice ? 'That was practice, so your score today stays the same.' : record ? (old ? `A new best score! The old one was ${old}.` : 'Your first score! Can you beat it tomorrow?') : `Your best score is ${old}.` }), gain ? el('p', { textContent: `You earned ${gain} building blocks.` }) : null,
+    el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Back to camp', onclick: () => { play('tap'); done(); } }))));
+  close(); busy = false; bigText = ''; hud();
+}
+
 const goCamp = async () => { if (busy) return; shut(); close(); st().run = null; S.save(); await fade(() => { leave(); mode = 'camp'; camp(); }); bigText = ''; hud(); };
 function menu() {
   const b = (t, f) => el('button', { textContent: t, onclick: () => { f(); play('tap'); } });
   sheet('Menu', el('div', { className: 'choices' }, b(st().music ? 'Music: on' : 'Music: off', () => { setMusic(!st().music); S.save(); menu(); }), b(st().sound ? 'Sounds: on' : 'Sounds: off', () => { st().sound = !st().sound; if (!st().sound) hush(); S.save(); menu(); }),
-    !busy && !fading ? b('Back to the title', () => { shut(); close(); title(); }) : null, b('For grown-ups', grownups)),
+    st().hero && st().done ? b('Badges', badgeSheet) : null, !busy && !fading ? b('Back to the title', () => { shut(); close(); title(); }) : null, b('For grown-ups', grownups)),
     el('h3', { textContent: 'How to play' }), el('p', { textContent: 'Slide your left thumb to run. Tap Jump to jump. Drag anywhere else to look around. On a computer, use the arrow keys and the space bar.' }));
 }
 function grownups() {
@@ -182,7 +231,7 @@ function build() {
   toast('Tap the sandy square to place blocks. Drag to look around.');
 }
 function paint() {
-  $('palette').replaceChildren(...PALETTE.map(([name, c], i) => { const b = el('button', { className: !removing && i === pickBlock ? 'on' : '', onclick: () => { pickBlock = i; removing = false; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
+  $('palette').replaceChildren(...blocks().map(([i, name, c]) => { const b = el('button', { className: !removing && i === pickBlock ? 'on' : '', onclick: () => { pickBlock = i; removing = false; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
   $('bremove').classList.toggle('on', removing); $('bdone').textContent = `Done (${st().blocks} left)`;
 }
 function buildTap(px, py) {
@@ -201,7 +250,7 @@ const css = c => c === null ? 'linear-gradient(135deg,#fff 46%,#d9480f 46% 54%,#
 function title() {
   mode = 'title'; world.title = true; world.vista = false; $('title').hidden = false; $('hud').hidden = $('pad').hidden = $('big').hidden = true; $('title').querySelector('h1+p').hidden = false; hud();
   const has = !!st().hero, b = (t, f, m) => el('button', { className: m ? 'main' : '', textContent: t, onclick: () => { play('tap'); f(); } });
-  $('titlebuttons').replaceChildren(...(has ? [b(st().run || st().done ? 'Keep playing' : 'Start', start, true), b('Change my scout', maker), b('Start again', sure), b('For grown-ups', grownups)] : [b('Make your scout', maker, true), b('For grown-ups', grownups)]));
+  $('titlebuttons').replaceChildren(...(has ? [b(st().run || st().done ? 'Keep playing' : 'Start', start, true), st().done ? b('Daily Trail', dailySheet) : null, b('Change my scout', maker), b('Start again', sure), b('For grown-ups', grownups)].filter(Boolean) : [b('Make your scout', maker, true), b('For grown-ups', grownups)]));
 }
 function sure() {
   $('titlebuttons').replaceChildren(el('p', { textContent: 'This clears your story and your buildings. Are you sure?' }),
@@ -217,8 +266,9 @@ function maker() {
     el('button', { className: 'main', textContent: 'Ready', onclick: () => { h.name = name.value.trim() || 'Scout'; st().hero = h; S.save(); start(); } }));
   show();
 }
+function enter() { document.activeElement?.blur(); dress(); world.title = false; $('title').hidden = true; $('hud').hidden = $('pad').hidden = false; bigText = ''; }
 function start() {
-  document.activeElement?.blur(); dress(); world.title = false; $('title').hidden = true; $('hud').hidden = $('pad').hidden = false; bigText = '';
+  enter();
   if (trail) { mode = 'trail'; return hud(); }
   if (st().done && !st().run) { mode = 'camp'; camp(); return hud(); }
   const r = st().run; if (r && !r.from) Object.assign(r, { from: 'main-0', lives: LIVES });
@@ -232,13 +282,13 @@ const frozen = () => fading || !$('panel').hidden || !$('notes').hidden || busy 
 controls.playing = () => !frozen();
 controls.onJump = () => { if (!frozen()) player.jump(); };
 $('bnotes').onclick = () => { play('tap'); notebook(); };
-$('bmap').onclick = () => { play('tap'); map(); }; $('bmenu').onclick = () => { play('tap'); menu(); }; $('bbuild').onclick = () => { play('tap'); build(); };
+$('bmap').onclick = () => { play('tap'); map(); }; $('bmenu').onclick = () => { play('tap'); menu(); }; $('bdaily').onclick = () => { play('tap'); dailySheet(); }; $('bbadges').onclick = () => { play('tap'); badgeSheet(); }; $('bbuild').onclick = () => { play('tap'); build(); };
 $('goal').onclick = () => { if (!$('panel').hidden) return; play('tap'); if (trail?.now.sign) sign(trail.now.sign).then(hud); else big($('goaltext').textContent); };
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 function move(dt) {
   if (player.step(dt, controls.read(), world.yaw, trail ? (x, z) => trail.near(z) : (x, z) => world.boxes(x, z))) play('jump');
-  if (trail) { trail.update(dt, player); if (!st().seen.includes('moved') && player.moving && -player.z > 4) { st().seen.push('moved'); hud(); }
+  if (trail) { if (st().run) st().run.secs = (st().run.secs || 0) + dt; trail.update(dt, player); if (!st().seen.includes('moved') && player.moving && -player.z > 4) { st().seen.push('moved'); hud(); }
     // The camera drifts back behind the player.
     if (player.moving) world.yaw += (.08 - world.yaw) * dt * .5; return; }
   if (player.ground && player.y === 0 && !world.blocked.has(Math.round(player.x) + ',' + Math.round(player.z))) safe = [Math.round(player.x), Math.round(player.z)];
@@ -256,9 +306,10 @@ function tick(dt) {
   const h = world.people.hero; if (h) { h.g.position.x = player.x; h.g.position.z = player.z; h.base = player.y; h.turn = player.turn; h.move = !frozen() && player.moving; h.jumping = !player.ground && !frozen() && !trail?.wet; h.ride = player.riding && !!trail; h.g.scale.y += ((player.crouch && trail ? .62 : 1) - h.g.scale.y) * .3; h.g.visible = !(trail?.wet);
     let top = -9; for (const b of trail ? trail.near(player.z) : world.boxes(player.x, player.z)) if (player.x > b.x0 - .1 && player.x < b.x1 + .1 && player.z > b.z0 - .1 && player.z < b.z1 + .1 && b.y1 <= player.y + .1 && b.y1 > top) top = b.y1;
     world.blob.visible = top > player.y - 4 && h.g.visible; world.blob.position.set(player.x, top + .04, player.z); }
+  if (badges.length && !frozen() && $('prize').hidden && !trail?.wet) popBadge();
   world.step(dt);
 }
-const game = window.game = { world, player, controls, talkers: CHAT, paused: false, get state() { return st(); }, get busy() { return busy; }, get trail() { return trail; }, get frozen() { return frozen(); }, get fading() { return fading; }, tick, get quiz() { return P.current; }, get site() { return B.site; }, plans: B.PLANS, create: P.create, render: () => world.render() };
+const game = window.game = { world, player, controls, talkers: CHAT, paused: false, get state() { return st(); }, get busy() { return busy; }, get trail() { return trail; }, get frozen() { return frozen(); }, get fading() { return fading; }, tick, get quiz() { return P.current; }, get site() { return B.site; }, plans: B.PLANS, day: d => walk('main-0', true, newDay(d)), create: P.create, render: () => world.render() };
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!game.paused) { for (let left = dt; left > 0; left -= 1 / 60) tick(Math.min(left, 1 / 60)); game.render(); } }
 dress(); camp(); title(); requestAnimationFrame(loop);
 

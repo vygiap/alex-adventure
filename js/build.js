@@ -3,9 +3,10 @@ import { el, open, close, play, speak, storyText, world } from './ui.js';
 import { note, state } from './save.js';
 import { PALETTE } from './world.js';
 import { learned, hooks } from './puzzles.js';
+import { blocks } from './badges.js';
+import { pick, int, shuffle } from './chance.js';
 
-const pick = a => a[Math.floor(Math.random() * a.length)], int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = int(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
 const levelNow = hard => Math.min(4, (state.learn.levels.maths || 1) + (hard ? 1 : 0));
 
 // Plans for each kind of building. `need` is the answer, and `why` shows how to work it out.
@@ -57,7 +58,7 @@ function count(title, text, ask, tip) {
 function place(s, bag) {
   return new Promise(done => {
     const view = world.canvas, left = el('b'), help = el('button', { textContent: 'Moss, help me!', onclick: () => { stop(); let i = 0; help.disabled = true; timer = setInterval(() => { const q = s.empty()[0]; if (q && bag) put(q); else end(); if (++i > 99) end(); }, 45); } });
-    const colours = el('div', { className: 'colours' }), paint = () => colours.replaceChildren(...PALETTE.map(([name, c], i) => { const b = el('button', { className: i === colour ? 'on' : '', onclick: () => { colour = i; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
+    const colours = el('div', { className: 'colours' }), paint = () => colours.replaceChildren(...blocks().map(([i, name, c]) => { const b = el('button', { className: i === colour ? 'on' : '', onclick: () => { colour = i; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
     let timer, at = null, over = false;
     const show = () => left.textContent = `${bag} block${bag === 1 ? '' : 's'} to place`;
     const put = q => { s.put(q, PALETTE[colour]); bag--; play('place'); show(); };
