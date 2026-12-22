@@ -22,7 +22,7 @@ const robot = routes => {
     for (let t = 0; t < limit; t += T) {
       if (game.frozen || C.over) { c.reset(); return C.over ? 'over' : 'panel'; }
       const w = C.list[C.bot]; if (!w) return 'no way on'; const x = w.wx, z = -w.f, d = Math.hypot(x - p.x, z - p.z);
-      if (C.wet) { c.reset(); C.log = (C.log || []).concat(`${C.now.id} at ${(-p.z).toFixed(1)}`); while (C.wet) game.tick(T); behind(); continue; }
+      if (C.wet) { c.reset(); C.log = (C.log || []).concat(`${C.now.id} at ${(-p.z).toFixed(1)}`); while (C.wet && !game.frozen) game.tick(T); behind(); continue; }
       if (p.riding) { game.tick(T); continue; }
       if (w.zip ? w.zip.u >= 1 : w.bag ? Math.abs(w.f + p.z) < .4 : d < .45 && p.ground && Math.abs(p.y - w.top) < .9) { if (w.bag) { const b = w.bag; if (!(Math.abs(b.x) > 1.1 && Math.sign(b.x) === Math.sign(b.v))) { c.reset(); game.tick(T); continue; } } C.bot++; C.stuck = 0; continue; }
       if (!w.raft && !w.row && -p.z > w.f + .8 && p.ground) { C.bot++; continue; }
@@ -54,6 +54,7 @@ let page;
   // Answer whatever is on the panel, making one mistake at each kind of puzzle first.
   const answer = async () => {
     const t = await text();
+    if (t.includes('Out of lives')) throw new Error('the robot ran out of lives');
     if (t.includes('Prove it')) { await p.locator('.s', { hasText: 'One was full' }).click(); await p.locator('.s', { hasText: 'Two mugs' }).click(); await p.locator('.s', { hasText: 'Beside it' }).click(); await shot('proof'); return click('Carry on'); }
     if (t.includes('One more clue')) { await click('It was a warm'); return click('Somebody small'); }
     if (t.includes('Open the chest')) { await more('Raise dial 1', 2); await more('Lower dial 2', 4); await more('Raise dial 3', 2); await click('Try the lock'); await p.locator('#panel', { hasText: '2 of the dials' }).waitFor(); await p.locator('#panel button', { hasText: 'Notebook' }).click(); assert((await p.textContent('#notes')).includes('three times'), 'notebook'); await click('Close'); await more('Raise dial 3', 1); await click('Try the lock'); return click('Carry on'); }
@@ -72,12 +73,20 @@ let page;
   const z0 = await p.evaluate(() => game.player.z), h = portrait ? 1180 : 820; await p.mouse.move(130, h - 130); await p.mouse.down(); await p.mouse.move(130, h - 180); await p.evaluate(() => { for (let i = 0; i < 12; i++) game.tick(1 / 60); }); await p.mouse.up(); assert(await p.evaluate(z => game.player.z < z - .3, z0), 'stick runs forward');
   await p.keyboard.press('Space'); await p.evaluate(() => { for (let i = 0; i < 12; i++) game.tick(1 / 60); }); assert(await p.evaluate(() => game.player.y > .8), 'space jumps');
   await walk(60); await p.evaluate(() => { game.player.put(400, -2, -40); for (let i = 0; i < 90; i++) game.tick(1 / 60); }); assert(await p.evaluate(() => game.trail.splashes >= 1 && game.player.y > -.5), 'splash and back');
-  await p.evaluate(() => { delete game.trail.bot; });
+  assert(await p.evaluate(() => game.state.run.lives === 2 && document.querySelectorAll('#lives .gone').length === 1), 'a splash costs a life'); await p.evaluate(() => { delete game.trail.bot; });
+  // Two more splashes end the play, which starts again from the first step.
+  if (plan === 'b') {
+    await walk(100); while (await text()) await answer(); await p.evaluate(() => { for (let n = 0; n < 2; n++) { game.player.put(game.player.x, -9, game.player.z); for (let i = 0; i < 90 && !game.frozen; i++) game.tick(1 / 60); } });
+    await p.locator('#panel', { hasText: 'Out of lives' }).waitFor(); await shot('lives'); await p.reload(); await p.waitForFunction(() => window.game); await boot(); await click('Start'); await p.waitForFunction(() => game.trail && !game.fading);
+    assert(await p.evaluate(() => game.trail.now.id === 'main-0' && game.state.run.lives === 3), 'starts again after a reload');
+    await p.evaluate(() => { for (let n = 0; n < 3; n++) { game.player.put(game.player.x, -9, game.player.z); for (let i = 0; i < 90 && !game.frozen; i++) game.tick(1 / 60); } });
+    await p.locator('#panel', { hasText: 'Out of lives' }).waitFor(); await p.waitForTimeout(500); await click('Start again'); await p.waitForFunction(() => game.trail && !game.fading && !game.busy); assert(await p.evaluate(() => game.trail.now.id === 'main-0' && game.state.run.lives === 3), 'starts again from the beginning');
+  }
   // A wrong stone sinks and comes back with new numbers.
   if (plan === 'a') { await walk(84); while (await text()) await answer(); const r = await p.evaluate(() => { const C = game.trail, q = game.player, w = C.list.find(w => w.row && w.lane === 'stream'), bad = w.row.cells.find(c => c.n % w.table), n = C.splashes; game.controls.reset(); q.put(C.now.wx + bad.x, .3, -w.f); for (let i = 0; i < 200; i++) game.tick(1 / 60); delete C.bot; return { more: C.splashes - n, back: w.row.cells.every(c => !c.gone), one: w.row.cells.filter(c => c.n % w.table === 0).length }; }); assert(r.more === 1 && r.back && r.one === 1, 'wrong stone ' + JSON.stringify(r)); }
   await walk(200); const at = await p.evaluate(() => game.state.run.id); await boot(); await click('Keep playing'); await p.waitForFunction(() => game.trail && !game.fading); assert(await p.evaluate(() => game.state.run.id) === at, 'comes back to the same place');
   await walk(); await shot('900-camp');
-  const s = await p.evaluate(() => ({ best: game.state.best, log: game.state.log, gear: game.state.gear, blocks: game.state.blocks })); console.log(plan, JSON.stringify(s)); for (const r of ROUTES) assert(s.best[r] >= 1, 'finished ' + r); assert(s.gear.length === 2, 'gear');
+  const s = await p.evaluate(() => ({ best: game.state.best, log: game.state.log, gear: game.state.gear, blocks: game.state.blocks })); console.log(plan, JSON.stringify(s), 'animals', await p.evaluate(() => game.state.met.length)); assert(await p.evaluate(() => game.state.met.length) > 3, 'animals'); for (const r of ROUTES) assert(s.best[r] >= 1, 'finished ' + r); assert(s.gear.length === 2, 'gear');
   await p.click('#bmap'); await shot('901-map');
   // The hard trail, from the first fork.
   await click('Trail: normal'); await p.locator('.route button').first().click(); await p.waitForFunction(() => game.trail?.hard && !game.fading); await walk();

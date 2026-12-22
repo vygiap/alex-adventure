@@ -2,7 +2,7 @@
 import { World, PLOT, PALETTE } from './world.js';
 import { Player, Controls } from './player.js';
 import { Trail } from './trail.js';
-import { PAGES, TALK, SKILLS, FORKS } from './story.js';
+import { PAGES, TALK, SKILLS, FORKS, ANIMALS } from './story.js';
 import { $, el, open, close, page, talk, sign, play, toast, storyText, hideWord, useWorld, hush, music, wakeSound, setMusic } from './ui.js';
 import * as P from './puzzles.js';
 import * as S from './save.js';
@@ -12,7 +12,7 @@ const world = new World($('view')); useWorld(world);
 const player = new Player(), st = () => S.state, wait = ms => new Promise(r => setTimeout(r, ms));
 let busy = false, mode = 'title', pickBlock = 0, trail = null, fading = false, safe = [18, 19], lastChat = 0;
 
-const REWARD = 5;
+const REWARD = 5, LIVES = 3;
 const LOOK = {
   hazel: { shirt: 0x5c7a45, scarf: 0xd9480f, legs: 0x5b4a36, hair: 0x9a5a2c, size: 1.18 },
   wren: { shirt: 0x7a68b8, scarf: 0xffc247, hair: 0x1f1a17, skin: 0xb9805a, size: .82, dust: true },
@@ -35,12 +35,13 @@ function camp() {
 }
 
 // --- what is on screen ----------------------------------------------------------------
+const AGAIN = { hut: 'Follow the silver dust past the hut', chest: 'The chest is open. Keep going!' };
 let bigTimer, bigText = '';
 function big(t, ms = 3000) { $('big').textContent = t; $('big').hidden = true; void $('big').offsetWidth; $('big').hidden = false; clearTimeout(bigTimer); bigTimer = setTimeout(() => $('big').hidden = true, ms); }
 function hud() {
-  const g = trail ? trail.now.goal : 'You made it to camp! Open the map to explore the other routes.';
+  const e = trail?.now.event, g = trail ? (st().seen.includes(e) && AGAIN[e]) || trail.now.goal : 'You made it to camp! Open the map to explore the other routes.';
   $('goaltext').textContent = g; $('tally').hidden = !trail; $('bbuild').hidden = !!trail; $('bmap').hidden = false; $('blockcount').textContent = st().blocks;
-  if (trail) { const s = trail.sparks.filter(q => q.lane === trail.on), lv = trail.now.level; $('level').textContent = `Level ${lv}`; $('sparks').textContent = `★ ${s.filter(q => q.got).length} of ${s.length}`; $('sparks').hidden = !s.length; }
+  if (trail) { const n = st().run?.lives ?? LIVES; $('lives').replaceChildren(...[1, 2, 3].map(i => el('i', { className: i > n ? 'gone' : '' }))); $('lives').setAttribute('aria-label', `${n} lives left`); const s = trail.sparks.filter(q => q.lane === trail.on), lv = trail.now.level; $('level').textContent = `Level ${lv}`; $('sparks').textContent = `★ ${s.filter(q => q.got).length} of ${s.length}`; $('sparks').hidden = !s.length; }
   $('sticktip').hidden = !trail || st().seen.includes('moved'); $('jump').classList.toggle('pulse', !!trail && trail.now.goal.startsWith('Jump over the fallen') && !st().done);
   if (mode !== 'title' && !busy && g !== bigText) { bigText = g; big(g); }
   music.play(!trail ? (mode === 'title' && !st().done ? 'camp' : 'night') : trail.now.level === 1 && !st().seen.includes('dark') ? 'course' : 'nightrun');
@@ -58,29 +59,46 @@ const EVENTS = {
 };
 const nightAt = c => c.level === 1 ? (st().seen.includes('dark') || st().done ? .75 : .3) : 1;
 // Build the trail and set the player down at a checkpoint.
-async function walk(id, hard = false) {
+// Every play has three lives. `run` is a play that is being continued after a break.
+async function walk(id, hard = false, run = null) {
+  st().run = run?.lives > 0 ? run : { id, hard, from: id, lives: LIVES };
   controls.reset(); mode = 'trail';
   await fade(() => {
     leave(); trail = new Trail(world, hard); world.course = trail; world.mossTo = null; world.yaw = .08; world.cut = true; document.body.classList.add('wild');
     const i = trail.index(id); trail.start(player, i); trail.fire.visible = !st().seen.includes('dark') || st().done; world.setNight(nightAt(trail.cps[i]), true);
-    trail.onReach = reached; trail.onSpark = hud; trail.onSplash = () => { $('helpme').hidden = trail.tries < 4; }; trail.onEnd = arrive;
+    trail.onReach = reached; trail.onSpark = hud; trail.onSplash = splashed; trail.onAnimal = greet; if (st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive;
   });
-  $('toast').hidden = true; reached(trail.now, false, null);
+  hello.clear(); $('toast').hidden = true; reached(trail.now, false, null);
 }
 function leave() { if (!trail) return; trail.remove(); trail = null; world.course = null; world.mothAt = null; document.body.classList.remove('wild'); $('helpme').hidden = true; }
 async function reached(c, quiet, was) {
   $('helpme').hidden = true; if (quiet) return; bigText = '';
-  st().run = { id: c.id, hard: trail.hard }; S.save(); world.setNight(nightAt(c));
+  st().run.id = c.id; S.save(); world.setNight(nightAt(c));
   if (c.merge) { finishRoute(was); return hud(); }
   const ev = c.event; if (ev && story() && !st().seen.includes(ev)) { busy = true; controls.reset(); hud(); await EVENTS[ev](); close(); st().seen.push(ev); S.save(); busy = false; if (!trail) return; }
   if (c.sign) { controls.reset(); await sign(c.sign); if (!trail) return; }
   hud();
 }
+// A splash costs one life. With none left, the play starts again from its beginning.
+async function splashed() {
+  const r = st().run; r.lives--; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || r.lives < 1;
+  if (r.lives > 0) return toast(r.lives === 1 ? 'Careful! This is your last life.' : `Splash! You have ${r.lives} lives left.`, 3000);
+  busy = true; controls.reset(); const { from, hard } = r, level = trail.now.level; await wait(1300); st().run = null; S.save();
+  await new Promise(done => open(el('h2', { textContent: 'Out of lives!' }), storyText({ text: [`You made it to level ${level}. "Every scout falls in sometimes," says Moss, shaking off the water. "Now we know what is ahead. Let's try again!"`] }),
+    el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Start again', onclick: () => { play('tap'); done(); } }))));
+  close(); busy = false; await walk(from, hard);
+}
+// Say hello to an animal. The first time, its fact goes in the notebook.
+const NOISE = { cow: 'moo', chicken: 'cluck', kangaroo: 'thump', wombat: 'grunt' }, hello = new Set();
+function greet(a) {
+  play(NOISE[a.kind]); if (hello.has(a.id)) return; hello.add(a.id); const [kind, i] = a.id.split('-'), fresh = !st().met.includes(a.id), g = a.g.position;
+  if (fresh) { st().met.push(a.id); st().blocks += 1; S.save(); world.burst(g.x, g.y + 1.2, g.z, [0xff7a90, 0xffc247], 10); } toast(`${ANIMALS[kind].name}: ${ANIMALS[kind].facts[i]}`, 6500);
+}
 // Stars for the route that was just walked.
 function finishRoute(id) {
   if (!id) return; const stars = trail.stars(id), n = stars.filter(Boolean).length, k = bestKey(id, trail.hard), old = st().best[k] || 0, gain = old ? Math.max(0, n - old) * REWARD : 5 + n * REWARD;
   st().best[k] = Math.max(n, old); st().blocks += gain; S.save(); play('badge'); world.burst(player.x, player.y + 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 30);
-  const b = $('prize'); b.innerHTML = `<div class="stars">${stars.map(star).join('')}</div>`; b.append(el('b', { textContent: `${NAMES[id]} path finished!` }), el('span', { textContent: !stars[1] ? `You had ${trail.splashes} splashes. 3 or fewer earns another star.` : !stars[2] ? 'Find every spark for the last star.' : 'Every star on this path!' }), gain ? el('span', { textContent: `You earned ${gain} building blocks.` }) : '');
+  const b = $('prize'); b.innerHTML = `<div class="stars">${stars.map(star).join('')}</div>`; b.append(el('b', { textContent: `${NAMES[id]} path finished!` }), el('span', { textContent: !stars[1] ? `You had ${trail.splashes} splashes. Only 1 or none earns another star.` : !stars[2] ? 'Find every spark for the last star.' : 'Every star on this path!' }), gain ? el('span', { textContent: `You earned ${gain} building blocks.` }) : '');
   b.hidden = false; clearTimeout(prizeTimer); prizeTimer = setTimeout(() => b.hidden = true, 5500);
 }
 let prizeTimer; const NAMES = Object.fromEntries(FORKS.flatMap(f => f[1]));
@@ -106,7 +124,8 @@ const shut = () => { $('notes').hidden = true; hideWord(); hush(); };
 function sheet(title, ...kids) { controls.reset(); hush(); hideWord(); const n = $('notes'); n.replaceChildren(el('div', { className: 'row', style: 'margin:0 0 6px' }, el('h2', { textContent: title }), el('button', { className: 'main', textContent: 'Close', onclick: shut })), ...kids.filter(Boolean)); n.hidden = false; n.scrollTop = 0; }
 function notebook() {
   sheet('Notebook', ...(st().guess ? [el('h3', { textContent: 'My guess about the note' }), el('p', { textContent: st().guess })] : []),
-    ...(st().read.length ? st().read.flatMap(id => PAGES[id] ? [el('h3', { textContent: PAGES[id].title }), storyText(PAGES[id])] : []) : [el('p', { textContent: 'Clues you find will be kept here. You haven\'t found any yet.' })]));
+    ...(st().read.length ? st().read.flatMap(id => PAGES[id] ? [el('h3', { textContent: PAGES[id].title }), storyText(PAGES[id])] : []) : [el('p', { textContent: 'Clues you find will be kept here. You haven\'t found any yet.' })]),
+    el('h3', { textContent: `Animals I met: ${st().met.length} of ${Object.values(ANIMALS).flatMap(a => a.facts).length}` }), st().met.length ? el('div', { className: 'met' }, ...Object.entries(ANIMALS).flatMap(([k, a]) => a.facts.map((f, i) => st().met.includes(`${k}-${i}`) ? el('div', {}, el('b', { textContent: a.name }), storyText({ text: [f] })) : null).filter(Boolean))) : el('p', { textContent: 'Run up to an animal to say hello.' }));
 }
 // The map shows every fork. Once camp is found, any part of the trail can be walked again.
 function map() {
@@ -129,7 +148,7 @@ function grownups() {
   const row = (...c) => el('tr', {}, ...c.map(t => el('td', { textContent: t }))), L = st().log, rows = Object.entries(SKILLS).filter(([k]) => L[k]).map(([k, [area, name]]) => row(area, name, L[k].right, L[k].wrong, L[k].hints || 0));
   sheet('For grown-ups', el('p', { textContent: rows.length ? 'This shows how each skill is going. Wrong tries are normal and part of learning.' : 'Nothing here yet. Results appear after the first puzzle.' }),
     rows.length ? el('table', {}, el('thead', {}, el('tr', {}, ...['Area', 'Skill', 'Right', 'Wrong tries', 'Hints used'].map(t => el('th', { textContent: t })))), el('tbody', {}, ...rows)) : null,
-    el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. After four splashes in one place, Moss offers to carry them past it.' }),
+    el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. Each play has three lives, and every splash costs one. After two splashes in one place, Moss offers to carry them past it.' }),
     el('p', { textContent: 'Progress is saved only in this browser on this device. Nothing is sent anywhere.' }));
 }
 
@@ -179,7 +198,8 @@ function start() {
   document.activeElement?.blur(); dress(); world.title = false; $('title').hidden = true; $('hud').hidden = $('pad').hidden = false; bigText = '';
   if (trail) { mode = 'trail'; return hud(); }
   if (st().done && !st().run) { mode = 'camp'; camp(); return hud(); }
-  walk(st().run?.id ?? 'main-0', st().run?.hard);
+  const r = st().run; if (r && !r.from) Object.assign(r, { from: 'main-0', lives: LIVES });
+  walk((r?.lives > 0 ? r.id : r?.from) ?? 'main-0', r?.hard, r);
 }
 
 // --- buttons and touch ------------------------------------------------------------------

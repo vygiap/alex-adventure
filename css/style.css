@@ -112,3 +112,5 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 #prize{position:fixed;left:50%;top:calc(96px + var(--safe-t));transform:translateX(-50%);background:var(--paper);border-radius:24px;padding:14px 26px;text-align:center;box-shadow:0 8px 0 #0003;pointer-events:none;width:max-content;max-width:88vw}#prize b{font-size:24px;color:var(--forest)}#prize span{display:block}
 .paths{display:flex;gap:10px;flex-wrap:wrap}.paths>div{background:#fff;border-radius:14px;padding:10px 14px;flex:1 1 150px;border:4px solid transparent}.paths .now{border-color:var(--ember)}
 #tally{flex-shrink:0;white-space:nowrap}#tally span{width:auto;min-width:max-content}
+#lives{display:flex;gap:5px;align-items:center}#lives i{width:22px;height:20px;background:#ff5a5f;clip-path:path('M11 20C4 14 0 11 0 6A5.6 5.6 0 0 1 11 4A5.6 5.6 0 0 1 22 6C22 11 18 14 11 20Z')}#lives i.gone{background:#ffffff3d}
+.met{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.met>div{background:#fff;border-radius:14px;padding:10px 14px}.met p{margin:4px 0}

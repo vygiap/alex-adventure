@@ -1,6 +1,7 @@
 // The forest trail to camp. Everything is laid out along f, the distance walked, and x, left or right of the path.
 import * as THREE from '../vendor/three.module.min.js';
-import { SIGNS } from './story.js';
+import { SIGNS, ANIMALS } from './story.js';
+import { Animal } from './animals.js';
 import { note } from './save.js';
 import { play, toast } from './ui.js';
 
@@ -16,9 +17,9 @@ const LAND = {
 
 export class Trail {
   constructor(world, hard) {
-    Object.assign(this, { world, hard, rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
+    Object.assign(this, { world, hard, rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
-    this.build(); this.forest(); this.mountains(); this.cull(0);
+    this.build(); this.herd(); this.forest(); this.mountains(); this.cull(0);
   }
   remove() { this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
 
@@ -70,13 +71,14 @@ export class Trail {
   // --- the ground ------------------------------------------------------------------
   row(o) { const k = this.f, r = { f: k, cx: this.cx, hw: 3, top: this.top, land: this.land, lane: this.lane, ...o }; if (!this.rows.has(k)) this.rows.set(k, []); this.rows.get(k).push(r); this.f++; return r; }
   // Forest path. `to` bends it sideways, `climb` changes its height.
-  path(len, { hw = 3, to = this.cx, climb = 0, cliff = 0 } = {}) {
+  path(len, { hw = 3, to = this.cx, climb = 0, cliff = 0, quiet = false } = {}) {
     const from = this.cx, t0 = this.top, f0 = this.f; len = Math.max(len, Math.ceil(Math.abs(to - from) * 1.35));
     for (let i = 0; i < len; i++) {
       const u = (i + 1) / len, e = u * u * (3 - 2 * u); this.cx = Math.round(from + (to - from) * e); this.top = t0 + Math.round(climb * u * 2) / 2;
       this.row({ hw, cliff }); this.f--; const f = this.f + .5; this.solid(0, f, hw * 2, 1, this.top, 3); for (const s of [-1, 1]) this.solid(s * (hw + .5), f, 1, 1, this.top + 7, 9); this.f++;
       if (i % 3 === 1) this.way(0, f);
     }
+    if (hw >= 3 && hw < 5 && !climb && !cliff && !quiet) for (let i = 4; i <= len - 3; i += 9) this.spots.push({ f: f0 + i, lane: this.lane, land: this.land });
     return f0;
   }
   // Water or a deep drop, crossed by whatever the obstacle builds.
@@ -85,7 +87,7 @@ export class Trail {
 
   // --- obstacles ----------------------------------------------------------------------
   hops(spots) { const f = this.gap(spots.length * 3 + 1); spots.forEach(([x, y = 0], i) => { this.step(x, f + 2 + i * 3, 2.3, 2, this.top + y, STONE); this.way(x, f + 2 + i * 3, this.top + y); if (i % 2) this.spark(x, f + 2 + i * 3, y + 1.1); }); }
-  hurdles(n) { const f = this.path(n * 5 + 3); for (let i = 0; i < n; i++) { const ff = f + 4 + i * 5; for (let k = -3; k < 3; k++) this.mesh(k + .5, ff, 1, .8, .8, this.top + .4, WOOD[k & 1]); this.solid(0, ff, 6, .8, this.top + .8, .8); if (i % 2 === 0) this.spark(0, ff, 1.8); } }
+  hurdles(n) { const f = this.path(n * 5 + 3, { quiet: true }); for (let i = 0; i < n; i++) { const ff = f + 4 + i * 5; for (let k = -3; k < 3; k++) this.mesh(k + .5, ff, 1, .8, .8, this.top + .4, WOOD[k & 1]); this.solid(0, ff, 6, .8, this.top + .8, .8); if (i % 2 === 0) this.spark(0, ff, 1.8); } }
   // Rows of three stones. Only the numbers in the times table hold.
   stones(table, ks, size = 1.8) {
     const f0 = this.gap(Math.ceil(ks.length * 2.7 + 1)), X = this.X, T = this.top;
@@ -220,6 +222,14 @@ export class Trail {
     for (let i = 0; i < d.length; i += 20) this.boxes3(d.slice(i, i + 20), d[i][2], this.dustMat ??= new THREE.MeshBasicMaterial(), false);
   }
 
+  // Animals live on the open parts of the path. Each one has its own fact to find.
+  herd() {
+    const who = { edge: ['cow', 'chicken', 'kangaroo'], deep: ['wombat', 'kangaroo', 'chicken', 'cow'], mount: ['kangaroo', 'wombat', 'cow', 'chicken'] }, n = {}, turn = {};
+    for (const s of this.spots.filter(s => s.f < this.end && !this.cps.some(c => c.lane === s.lane && Math.abs(c.f - s.f) < 2.5))) {
+      const r = this.rows.get(s.f).find(r => r.lane === s.lane), list = who[s.land]; turn[s.land] = (turn[s.land] ?? -1) + 1; const kind = list[turn[s.land] % list.length], i = n[kind] = (n[kind] ?? -1) + 1;
+      for (let k = 0; k < (kind === 'chicken' ? 3 : 1); k++) { const a = new Animal(kind, X0 + r.cx, r.top, -(s.f + .5) - (k ? (k - 1.5) * 1.6 : 0), { id: `${kind}-${i % ANIMALS[kind].facts.length}`, size: k ? .8 : 1 }); a.g.position.x += (rnd(s.f, k) - .5) * 3.4; this.add(a.g, s.f); this.animals.push(a); }
+    }
+  }
   // Trees, banks and water, filled in around whatever trail was built.
   forest() {
     const max = Math.max(...this.rows.keys());
@@ -274,7 +284,7 @@ export class Trail {
     const n = this.cps[c.fork ? i : this.next()] ?? { wx: c.wx, f: this.end + 2, top: 0 }, m = this.world.people.moss; if (m) { m.g.position.set(n.wx - 1.5, n.top, -(n.f + (c.fork ? 3 : .8))); m.base = n.top; m.turn = c.fork ? Math.PI : 0; }
     this.onReach?.(c, quiet, was);
   }
-  stars(lane) { const s = this.sparks.filter(s => s.lane === lane); return [true, this.splashes <= 3, s.every(q => q.got)]; }
+  stars(lane) { const s = this.sparks.filter(s => s.lane === lane); return [true, this.splashes <= 1, s.every(q => q.got)]; }
   splash(p) { this.wet = .75; this.splashes++; this.tries++; play('splash'); this.world.burst(p.x, p.y, p.z, 0xbfe6f5); this.onSplash?.(); }
   update(dt, p) {
     const f = -p.z; for (const m of [...this.moving]) m.move(dt, p);
@@ -295,6 +305,7 @@ export class Trail {
   live(dt, p) {
     this.clock += dt; const f = -p.z; if (Math.abs(f - (this.culled ?? -99)) > 3) { this.culled = f; this.cull(f); }
     this.sparks.forEach((s, i) => { if (!s.got && s.m.visible) { s.m.rotation.y = this.clock * 2 + i; s.m.position.y = s.y + Math.sin(this.clock * 3 + i) * .1; } });
+    for (const a of this.animals) if (a.g.visible && Math.abs(a.g.position.z - p.z) < 45) { const d = a.move(dt, p); if (d < 1.9 && a.cool <= 0 && !this.wet && Math.abs(p.y - a.y) < 1.5) { a.cool = 9; a.hop(); this.onAnimal?.(a); } }
     for (const { e, k } of this.eyes) { const s = Math.sin(this.clock * .9 + k) > -.75 && (this.clock + k) % 4 > .16 ? .2 : .01; e[0].scale.y = e[1].scale.y = s; }
     for (const z of this.foxes) if (z.done && Math.abs(f - z.f1) > 6 && f < z.f0) { z.done = false; z.u = -1; z.grip.position.set(z.wx, z.y0 + 1.75, -z.f0); }
 this.mark.visible = f < this.summit - 6; this.mark.position.set(X0 + 8 + (p.x - X0) * .8, 0, p.z - 205);

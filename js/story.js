@@ -31,6 +31,14 @@ export const PAGES = {
     'Nobody had.'] }
 };
 
+// Animals on the trail. Running up to one shows its fact, and the notebook keeps it.
+export const ANIMALS = {
+  cow: { name: 'Cow', facts: ['No two spotted cows have the same pattern.', 'A cow has one big stomach with four parts.', 'Cows feel calmer when a friend is close by.', 'A cow chews its food, swallows it, then brings it back up to chew again!'] },
+  chicken: { name: 'Chicken', facts: ['Chickens roll in dust to keep their feathers clean.', 'Chickens are distant relatives of Tyrannosaurus rex.', 'A hen clucks to her chicks while they are still inside their eggs.', 'Chickens have one alarm for danger in the sky and another for danger on the ground.'] },
+  kangaroo: { name: 'Kangaroo', facts: ['A group of kangaroos is called a mob.', 'A newborn joey is about as big as a jellybean.', 'A kangaroo uses its tail like an extra leg when it walks slowly.', 'Kangaroos are very good swimmers.'] },
+  wombat: { name: 'Wombat', facts: ['Wombats do poos shaped like cubes!', 'A mother wombat\'s pouch faces backwards, so dirt stays out when she digs.', 'A wombat can run faster than most people.', 'A wombat\'s front teeth never stop growing.'] }
+};
+
 // Signs on the trail. The way forward is in the words.
 export const SIGNS = {
   stones: { title: 'Stepping stones', text: ['The old scouts left numbers here.', 'Jump on the {t} times table. The others sink!'] },

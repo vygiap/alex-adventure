@@ -26,6 +26,8 @@ const FX = {
   tap: () => tone(420, 0, .07), jump: () => tone(300, 0, .16, 'triangle', .13, 620), place: () => tone(190, 0, .1, 'square', .05), spark: () => { tone(988, 0, .09, 'square', .05); tone(1319, .08, .2, 'square', .05); },
   good: () => [523, 659, 784].forEach((f, i) => tone(f, i * .1, .28)), check: () => [659, 880].forEach((f, i) => tone(f, i * .09, .22)), no: () => { tone(220, 0, .18, 'sine', .16); tone(175, .12, .24, 'sine', .16); },
   bump: () => tone(160, 0, .22, 'square', .1, 60), splash: () => { tone(700, 0, .3, 'sine', .16, 120); tone(420, .08, .3, 'sine', .12, 90); }, zip: () => tone(300, 0, 1.6, 'sawtooth', .035, 1100),
+  moo: () => { tone(175, 0, .35, 'sawtooth', .05, 150); tone(150, .3, .6, 'sawtooth', .05, 105); }, cluck: () => [0, .12, .24].forEach((t, i) => tone(i === 2 ? 760 : 520, t, .08, 'square', .04, i === 2 ? 900 : 430)),
+  thump: () => { tone(120, 0, .12, 'sine', .2, 60); tone(120, .18, .12, 'sine', .2, 60); }, grunt: () => { tone(110, 0, .14, 'sawtooth', .06, 80); tone(125, .18, .2, 'sawtooth', .06, 75); }, heart: () => [440, 349, 262].forEach((f, i) => tone(f, .25 + i * .14, .22, 'triangle', .13)),
   dark: () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * .3, .6, 'sine', .16)), whistle: () => [0, .5, 1].forEach(t => tone(1500, t, .32, 'sine', .08)), badge: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .5))
 };
 export function play(name) { if (!state.sound || !ac) return; try { FX[name](); } catch {} }

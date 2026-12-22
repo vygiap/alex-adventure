@@ -16,6 +16,7 @@ Progress is saved only in the browser on that device. There are no accounts, ads
 |---|---|
 | `js/story.js` | All story text, word meanings, clues and questions |
 | `js/trail.js` | The forest trail: its forks, routes, obstacles and scenery |
+| `js/animals.js` | The animals beside the trail |
 | `js/player.js` | Running, jumping, touch controls and keyboard |
 | `js/puzzles.js` | The hut clues, the chest lock and the campfire questions |
 | `js/music.js` | Original music, played by the code |

@@ -1,0 +1,53 @@
+// Animals that live beside the trail. Each kind is drawn as one body and one head, so a whole mob stays quick to draw.
+import * as THREE from '../vendor/three.module.min.js';
+
+// Boxes: [width, height, depth, colour, x, y, z]. Every animal faces +z. The head turns around `neck`.
+const EYE = 0x15191b, W = 0xf4f1e8, B = 0x2b2a2c, ROO = 0xb5774a, ROO2 = 0xd9b08a, WOM = 0x7b6656, WOM2 = 0x8b7565;
+const KINDS = {
+  cow: { neck: [0, 1.15, .75], speed: .7, shy: 1.1, body: [[.95, .8, 1.6, W, 0, .95, 0], [.97, .5, .5, B, 0, 1.12, -.3], [.5, .82, .4, B, .24, .96, .45], [.4, .2, .4, 0xe9a5a0, 0, .5, -.35], [.1, .7, .1, W, 0, .95, -.85], [.14, .2, .14, B, 0, .58, -.85], ...[[-.3, .55], [.3, .55], [-.3, -.55], [.3, -.55]].flatMap(([x, z]) => [[.24, .5, .24, W, x, .35, z], [.26, .14, .26, B, x, .07, z]])],
+    head: [[.52, .52, .5, W, 0, .1, .25], [.2, .3, .52, B, -.17, .16, .25], [.46, .24, .2, 0xe9a5a0, 0, -.08, .56], [.08, .08, .02, 0x8a4f4c, -.1, -.06, .67], [.08, .08, .02, 0x8a4f4c, .1, -.06, .67], [.24, .13, .1, B, -.38, .25, .12], [.24, .13, .1, B, .38, .25, .12], [.09, .2, .09, 0xd8c79c, -.18, .44, .15], [.09, .2, .09, 0xd8c79c, .18, .44, .15], [.08, .1, .02, EYE, .16, .2, .51], [.08, .1, .02, 0xffffff, -.16, .2, .52]] },
+  wombat: { neck: [0, .5, .4], speed: .9, shy: 1, body: [[.72, .58, 1, WOM, 0, .47, -.08], [.6, .1, .8, WOM2, 0, .78, -.08], ...[[-.22, .28], [.22, .28], [-.22, -.4], [.22, -.4]].map(([x, z]) => [.2, .24, .24, 0x5f4d41, x, .12, z])],
+    head: [[.56, .48, .42, WOM2, 0, 0, .16], [.24, .16, .08, B, 0, -.02, .4], [.16, .16, .08, 0x5f4d41, -.21, .29, .1], [.16, .16, .08, 0x5f4d41, .21, .29, .1], [.07, .09, .02, EYE, -.17, .1, .38], [.07, .09, .02, EYE, .17, .1, .38]] },
+  kangaroo: { neck: [0, 1.42, .18], speed: 2.6, shy: 1.7, hop: .55, body: [[.56, .7, .56, ROO, 0, .62, -.1], [.44, .56, .4, ROO, 0, 1.1, .04], [.3, .62, .08, ROO2, 0, .78, .2], [.22, .22, .5, ROO, 0, .36, -.55], [.17, .16, .6, ROO, 0, .2, -1], ...[-.27, .27].flatMap(x => [[.18, .46, .42, 0xa3683f, x, .42, -.06], [.17, .12, .72, 0x6b4630, x, .06, .14]]), ...[-.22, .22].flatMap(x => [[.11, .4, .12, ROO, x, 1, .26], [.11, .12, .12, 0x6b4630, x, .8, .3]])],
+    head: [[.32, .34, .36, ROO, 0, .08, .06], [.22, .2, .24, ROO2, 0, .02, .32], [.12, .08, .04, B, 0, .08, .45], [.12, .36, .08, ROO, -.12, .4, 0], [.12, .36, .08, ROO, .12, .4, 0], [.05, .24, .02, 0xe3b9a0, -.12, .4, .05], [.05, .24, .02, 0xe3b9a0, .12, .4, .05], [.06, .08, .02, EYE, -.12, .13, .25], [.06, .08, .02, EYE, .12, .13, .25]] },
+  chicken: { neck: [0, .5, .16], speed: 2.4, shy: 2.1, body: [[.36, .32, .46, W, 0, .36, 0], [.08, .2, .34, 0xe3dccb, -.2, .38, -.02], [.08, .2, .34, 0xe3dccb, .2, .38, -.02], [.2, .28, .12, W, 0, .56, -.24], [.05, .2, .05, 0xf0a12e, -.09, .1, .02], [.05, .2, .05, 0xf0a12e, .09, .1, .02], [.1, .03, .16, 0xf0a12e, -.09, .02, .06], [.1, .03, .16, 0xf0a12e, .09, .02, .06]],
+    head: [[.22, .32, .22, W, 0, .1, .04], [.1, .08, .12, 0xf0a12e, 0, .12, .2], [.06, .12, .2, 0xd6382f, 0, .3, .04], [.08, .1, .05, 0xd6382f, 0, .02, .17], [.02, .05, .05, EYE, -.115, .17, .08], [.02, .05, .05, EYE, .115, .17, .08]] }
+};
+// Join coloured boxes into one shape.
+function shape(boxes) {
+  const pos = [], nor = [], col = [], c = new THREE.Color();
+  for (const [w, h, d, hex, x, y, z] of boxes) {
+    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal; c.set(hex);
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(c.r, c.g, c.b); }
+  }
+  const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); return g;
+}
+const made = {}, skin = () => made.skin ??= new THREE.MeshLambertMaterial({ vertexColors: true });
+
+export class Animal {
+  // home: the middle of the patch it wanders in. room: how far it may go sideways.
+  constructor(kind, x, y, z, { size = 1, room = 1.9, id = null } = {}) {
+    const k = this.k = KINDS[kind]; made[kind] ??= [shape(k.body), shape(k.head)]; Object.assign(this, { kind, id, home: [x, z], room, y, size, to: null, wait: Math.random() * 2, run: 0, up: 0, vy: 0, step: Math.random() * 6, cool: 0 });
+    this.g = new THREE.Group(); this.body = new THREE.Mesh(made[kind][0], skin()); this.head = new THREE.Mesh(made[kind][1], skin()); this.head.position.set(...k.neck); this.body.castShadow = this.head.castShadow = true;
+    this.g.add(this.body, this.head); this.g.scale.setScalar(size); this.g.position.set(x, y, z); this.g.rotation.y = this.turn = Math.random() * 6;
+  }
+  hop(v = 4) { if (this.up <= 0) { this.vy = v; this.up = .001; } }
+  move(dt, p) {
+    const g = this.g.position, k = this.k, dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz) || 1; this.cool -= dt;
+    // Step out of the way instead of blocking the path.
+    if (d < k.shy && Math.abs(p.y - this.y) < 1.5) { const side = dx >= 0 ? 1 : -1; this.to = [this.home[0] + side * this.room, g.z + dz / d * .8]; this.run = 1; this.wait = 0; }
+    this.run = Math.max(0, this.run - dt); let going = false;
+    if (this.to) {
+      const tx = this.to[0] - g.x, tz = Math.max(this.home[1] - 2.2, Math.min(this.home[1] + 2.2, this.to[1])) - g.z, l = Math.hypot(tx, tz);
+      if (l < .15) { this.to = null; this.wait = 1.5 + Math.random() * 3.5; } else { going = true; const s = Math.min(l, dt * k.speed * (this.run ? 2.2 : 1)); g.x += tx / l * s; g.z += tz / l * s; this.turn = Math.atan2(tx, tz); if (k.hop && this.up <= 0) this.hop(3.6); }
+    } else if ((this.wait -= dt) < 0) this.to = [this.home[0] + (Math.random() * 2 - 1) * this.room, this.home[1] + (Math.random() * 2 - 1) * 2];
+    if (!going && d < 5) this.turn = Math.atan2(-dx, -dz);
+    if (this.up > 0) { this.vy -= dt * 14; this.up += this.vy * dt; if (this.up <= 0) this.up = 0; }
+    this.step += dt * (going ? 13 : 1.6); g.y = this.y + this.up + (going && !k.hop ? Math.abs(Math.sin(this.step)) * .07 * this.size : 0);
+    let a = this.turn - this.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); this.g.rotation.y += a * (1 - Math.exp(-dt * 8));
+    this.g.rotation.x = this.up > 0 && k.hop ? -this.vy * .05 : 0;
+    // Heads go down to eat or peck, and up when a scout comes near.
+    const eat = !going && d > 5 && Math.sin(this.step * .5) > 0; this.head.rotation.x += ((eat ? (this.kind === 'chicken' ? 1 + Math.sin(this.step * 9) * .5 : .75) : 0) - this.head.rotation.x) * (1 - Math.exp(-dt * 7));
+    return d;
+  }
+}
