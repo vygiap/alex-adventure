@@ -1,5 +1,5 @@
-// Running, jumping and bumping into things. Works the same in camp and on the courses.
-const R = 0.28, TALL = 1.5, GRAVITY = 25, JUMP = 9.2, STEP_UP = 0.36;
+// Running, jumping and bumping into things. Works the same in camp and on the trail.
+const R = 0.28, TALL = 1.5, GRAVITY = 25, JUMP = 9.2, STEP_UP = 0.52;
 export const SPEED = 5;
 
 export class Player {

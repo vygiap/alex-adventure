@@ -71,8 +71,8 @@ export function order() {
   return frame({ skill: 'order', title: 'Tell the story', ask: 'Tap what happened first, then next, until all four are in order.', action: 'Check my story', extra: notesBtn(), body: box,
     check: () => { if (chosen.length < 4) return [false, 'Tap all four parts of the story first.'];
       const bad = chosen.findIndex((x, i) => x !== i); if (bad < 0) return [true, 'That is just how it happened. You would make a fine storyteller.'];
-      chosen = chosen.slice(0, bad); draw(); return [false, bad ? `The first ${bad === 1 ? 'one is' : bad + ' are'} right. What came after that?` : 'Something else happened before that one. What did you do before supper?']; },
-    hints: ['<p>Which of these happened while it was still light?</p>', '<p>Your notebook has the pages in the order you read them.</p>'] });
+      chosen = chosen.slice(0, bad); draw(); return [false, bad ? `The first ${bad === 1 ? 'one is' : bad + ' are'} right. What came after that?` : 'Something else happened before that one. What happened first of all?']; },
+    hints: ['<p>What made you and Moss start to worry?</p>', '<p>Your notebook has the pages in the order you read them.</p>'] });
 }
 export function guess() {
   return new Promise(done => {

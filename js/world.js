@@ -239,7 +239,7 @@ export class World {
     g.position.set(14, 0, 20); this.scene.add(g); this.people.moss = { g, legs: L, moss: true, bob: 0 };
   }
 
-  setNight(v, now) { this.nightTo = v; if (now) this.night = v; document.body.classList.toggle('night', !!v); }
+  setNight(v, now) { this.nightTo = v; if (now) this.night = v; document.body.classList.toggle('night', v > .4); }
 
   // --- walking -------------------------------------------------------------
   cell(id) { const g = this.people[id].g.position; return [Math.round(g.x), Math.round(g.z)]; }
@@ -337,23 +337,29 @@ export class World {
     this.flames.scale.set(1, 1 + Math.sin(t * 12) * .14, 1); this.water.position.y = Math.sin(t * 1.3) * .04;
     this.embers.visible = !this.beaconOff; this.beaconLight.intensity = this.beaconOff ? (this.groups.ember1 ? 14 : 0) : 40;
     this.mothMesh.visible = n > .5;
-    if (n > .5) { const m = new THREE.Matrix4(); for (let i = 0; i < 26; i++) { const a = t * (.4 + rnd(i, 1) * .5) + i, r = 1 + rnd(i, 2) * 3.4, s = .1 + Math.abs(Math.sin(t * 9 + i)) * .1; m.makeScale(s, .05, .11).setPosition((this.mothAt?.[0] ?? 35) + Math.cos(a) * r, 1.2 + rnd(i, 3) * 2.4 + Math.sin(t + i) * .3, (this.mothAt?.[1] ?? 13) + Math.sin(a) * r); this.mothMesh.setMatrixAt(i, m); } this.mothMesh.instanceMatrix.needsUpdate = true; }
+    if (n > .5) { const m = new THREE.Matrix4(); for (let i = 0; i < 26; i++) { const a = t * (.4 + rnd(i, 1) * .5) + i, r = 1 + rnd(i, 2) * 3.4, s = .1 + Math.abs(Math.sin(t * 9 + i)) * .1; m.makeScale(s, .05, .11).setPosition((this.mothAt?.[0] ?? 35) + Math.cos(a) * r, 1.2 + (this.mothAt?.[2] ?? 0) + rnd(i, 3) * 2.4 + Math.sin(t + i) * .3, (this.mothAt?.[1] ?? 13) + Math.sin(a) * r); this.mothMesh.setMatrixAt(i, m); } this.mothMesh.instanceMatrix.needsUpdate = true; }
     // Marker over the current goal.
     this.mark.visible = !!this.targetId && !this.building;
     if (this.targetId) { const [x, z] = this.where(this.targetId); this.mark.position.set(x, (this.targetY ?? 2.7) + Math.sin(t * 3) * .15, z); this.mark.rotation.y = t * 2; }
     if (this.tapRing.visible) { this.tapRing.material.opacity -= dt * 1.6; this.tapRing.scale.addScalar(dt); if (this.tapRing.material.opacity <= 0) this.tapRing.visible = false; }
     // Camera follows the hero, shifted so panels never cover them.
     const hp = hero?.g.position, crs = this.course;
-    const f = this.building ? [PLOT.x + 2.5, 1.5, PLOT.z + 2.5] : this.look ?? (this.title ? [15, 3, 11] : hp ? (crs ? [hp.x * .6 + crs.X * .4, Math.max(0, hp.y) + .8, hp.z - 2.6] : [hp.x, .8 + hp.y * .6, hp.z]) : [18, 1, 15]);
+    const f = this.building ? [PLOT.x + 2.5, 1.5, PLOT.z + 2.5] : this.look ?? (this.title && !crs ? [15, 3, 11] : hp ? (crs ? [hp.x, hp.y * .9 + (crs.floorY = (crs.floorY ?? hp.y) + (hp.y - (crs.floorY ?? hp.y)) * .1) * .1 + 1.5, hp.z - 3] : [hp.x, .8 + hp.y * .6, hp.z]) : [18, 1, 15]);
     const goal = new THREE.Vector3(...f); if (this.cut || goal.distanceTo(this.focus) > 60) { this.focus.copy(goal); this.cut = false; } else this.focus.lerp(goal, crs ? 1 - Math.exp(-dt * 7) : ease * .7);
-    const d = (this.building ? 14 : this.title ? 25 : crs ? 14.5 : 17) * (this.cam.aspect < 1 ? 1.25 : 1), up = crs ? .6 : .72, out = crs ? .8 : .72;
+    const d = (this.building ? 14 : this.title && !crs ? 25 : crs ? 11.5 : 17) * (this.cam.aspect < 1 ? 1.2 : 1), a = crs ? crs.pitch : .785, up = crs ? Math.sin(a) : .72, out = crs ? Math.cos(a) : .72, fov = crs ? 54 : 38;
+    if (this.cam.fov !== fov) { this.cam.fov = fov; this.cam.far = crs ? 340 : 120; }
     this.cam.position.set(this.focus.x + Math.sin(this.yaw) * d * out, this.focus.y + d * up, this.focus.z + Math.cos(this.yaw) * d * out);
-    this.cam.lookAt(this.focus);
+    // Rise above the trees to look at the beacon on its mountain.
+    this.rise = crs ? (this.rise || 0) + ((this.vista ? 1 : 0) - (this.rise || 0)) * (1 - Math.exp(-dt * 1.8)) : 0; const peak = crs?.mark.position, high = this.rise;
+    if (high > .002) { this.cam.position.lerp(new THREE.Vector3(peak.x - 14, peak.y + 30, this.focus.z - 4), high); this.cam.lookAt(this.focus.clone().lerp(new THREE.Vector3(peak.x, peak.y + 20, peak.z), high)); } else this.cam.lookAt(this.focus);
     this.insetNow = this.insetNow.map((v, i) => v + (this.inset[i] - v) * ease);
     this.cam.setViewOffset(innerWidth, innerHeight, this.insetNow[0] / 2, this.insetNow[1] / 2, innerWidth, innerHeight);
     this.sun.position.set(this.focus.x - 14, 26, this.focus.z + 10); this.sun.target.position.copy(this.focus);
     this.lampLight.position.set((hp?.x ?? 0) + .3, (hp?.y ?? 0) + 2.1, (hp?.z ?? 0) - (crs ? .8 : -.5));
     this.cam.updateMatrixWorld();
+    // Fog closes in as night falls, and the trees in front of the player fade.
+    if (crs && hp) { this.fog ??= new THREE.Fog(0, 1, 2); this.scene.fog = this.fog; this.fog.color.setRGB(.52 - n * .44, .50 - n * .33, .50 - n * .2); this.fog.near = 34 - n * 12; this.fog.far = 92 - n * 14;
+      const v = new THREE.Vector3(hp.x, hp.y + .9, hp.z), depth = -v.clone().applyMatrix4(this.cam.matrixWorldInverse.copy(this.cam.matrixWorld).invert()).z; v.project(this.cam); const b = this.renderer.getDrawingBufferSize(new THREE.Vector2()); crs.hole.value.set((v.x + 1) / 2 * b.x, (v.y + 1) / 2 * b.y, depth, b.y * .2); } else this.scene.fog = null;
   }
   render() { this.renderer.render(this.scene, this.cam); }
   ping([x, z]) { this.tapRing.position.set(x, .06, z); this.tapRing.scale.setScalar(1); this.tapRing.material.opacity = 1; this.tapRing.visible = true; }

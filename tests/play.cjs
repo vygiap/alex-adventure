@@ -1,88 +1,92 @@
-// Plays the whole chapter in a browser at iPad size: node tests/play.cjs [portrait] [day|night] [shots folder]
-// A small robot runs and jumps with the same controls a player has. "night" starts at the night course.
+// Plays the whole chapter in a browser at iPad size: node tests/play.cjs [a|b|c] [portrait] [shots folder/]
+// A small robot runs and jumps with the same controls a player has. Between them, a, b and c walk all seven routes.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const args = process.argv.slice(2), portrait = args.includes('portrait'), part = args.find(a => a === 'day' || a === 'night'), shots = args.find(a => a.includes('/'));
+const args = process.argv.slice(2), portrait = args.includes('portrait'), shots = args.find(a => a.includes('/')), plan = args.find(a => /^[abc]$/.test(a)) || 'a';
+const ROUTES = { a: ['stream', 'falls', 'cliff'], b: ['giants', 'tunnels', 'ravine'], c: ['giants', 'trees', 'cliff'] }[plan];
 const root = path.join(__dirname, '..'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': types[path.extname(f)] || 'text/plain' }); r.end(d); }); });
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
 
 // Runs inside the page: steer to each point on the route and jump when the ground ends or rises.
-const robot = () => {
+const robot = routes => {
   const T = 1 / 60, p = game.player, c = game.controls;
-  window.steer = (x, z) => { const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz) || 1, y = game.world.yaw, k = Math.min(1, l * 2.5) / l; c.stick.x = (dx * Math.cos(y) - dz * Math.sin(y)) * k; c.stick.y = (-dx * Math.sin(y) - dz * Math.cos(y)) * k; return l; };
-  const under = (x, z) => game.course.boxes.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= p.y + .1 && b.y1 > p.y - .6);
-  // Plays until a panel opens, the course ends or time runs out. Returns what stopped it.
-  window.botCourse = (limit = 90) => {
-    const C = game.course; for (let t = 0; t < limit; t += T) {
-      if (game.frozen || !game.course || C.over) { c.reset(); for (let i = 0; i < 30; i++) game.tick(T); return C.over ? 'over' : 'panel'; }
-      const f = -p.z, r = C.route.find((w, i) => i >= (C.bot || 0)); if (!r) return 'end of route';
-      const [x, z] = C.pos(r.x, r.f), d = Math.hypot(x - p.x, z - p.z);
-      if (C.wet) { c.reset(); C.bot = C.route.findIndex(w => w.f > -(C.hold ? -C.hold.f : -C.now.f) - .5 + 0); C.bot = C.route.findIndex(w => w.f > (C.hold || C.now).f + .3); game.tick(T); continue; }
-      if (d < .3 && p.ground || (r.zip && C.fox.u >= 1)) { C.bot = (C.bot || 0) + 1; continue; }
-      if (r.bag && Math.abs(r.f - f) < .4) { const b = r.bag; if (!(Math.abs(b.x) > 1.1 && Math.sign(b.x) === Math.sign(b.v))) { c.reset(); game.tick(T); continue; } }
-      if (r.bag) { C.bot++; continue; }
+  const steer = (x, z) => { const dx = x - p.x, dz = z - p.z, l = Math.hypot(dx, dz) || 1, y = game.world.yaw, k = Math.min(1, l * 2.5) / l; c.stick.x = (dx * Math.cos(y) - dz * Math.sin(y)) * k; c.stick.y = (-dx * Math.sin(y) - dz * Math.cos(y)) * k; };
+  const at = (x, z, lo, hi) => game.trail.near(z).some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= p.y + hi && b.y1 > p.y + lo);
+  // Plays until a panel opens, the trail ends or time runs out. Returns what stopped it.
+  window.bot = (limit = 25) => {
+    const C = game.trail; if (!C) return 'over';
+    C.list ??= C.ways.filter(w => !w.lane || routes.includes(w.lane)).sort((a, b) => a.f - b.f);
+    const behind = () => { const h = C.hold || C.now; C.bot = C.list.findIndex(w => w.f > h.f + .3); C.stuck = 0; };
+    if (C.bot === undefined) behind();
+    for (let t = 0; t < limit; t += T) {
+      if (game.frozen || C.over) { c.reset(); return C.over ? 'over' : 'panel'; }
+      const w = C.list[C.bot]; if (!w) return 'no way on'; const x = w.wx, z = -w.f, d = Math.hypot(x - p.x, z - p.z);
+      if (C.wet) { c.reset(); C.log = (C.log || []).concat(`${C.now.id} at ${(-p.z).toFixed(1)}`); while (C.wet) game.tick(T); behind(); continue; }
+      if (p.riding) { game.tick(T); continue; }
+      if (w.zip ? w.zip.u >= 1 : w.bag ? Math.abs(w.f + p.z) < .4 : d < .45 && p.ground && Math.abs(p.y - w.top) < .9) { if (w.bag) { const b = w.bag; if (!(Math.abs(b.x) > 1.1 && Math.sign(b.x) === Math.sign(b.v))) { c.reset(); game.tick(T); continue; } } C.bot++; C.stuck = 0; continue; }
+      if (!w.raft && !w.row && -p.z > w.f + .8 && p.ground) { C.bot++; continue; }
+      if ((C.stuck = (C.stuck || 0) + T) > 12) return `stuck at ${(-p.z).toFixed(1)}, ${(p.x - 400).toFixed(1)}, ${p.y.toFixed(1)} aiming ${w.f.toFixed(1)}, ${(x - 400).toFixed(1)}, ${w.top} after ${C.now.id}`;
       steer(x, z); const ux = (x - p.x) / d, uz = (z - p.z) / d;
-      if (p.ground && !p.crouch) { const gap = !under(p.x + ux * .3, p.z + uz * .3); if (r.raft && gap && Math.abs(x - p.x) > .8) { c.reset(); game.tick(T); continue; } if (gap || (r.top > p.y + .4 && d < 2.3)) c.onJump(); }
+      if (p.ground && !p.crouch && !w.zip) {
+        const gap = !at(p.x + ux * .3, p.z + uz * .3, -1.2, .6), wall = at(p.x + ux * .8, p.z + uz * .8, .55, 1.5) && !at(p.x + ux * .8, p.z + uz * .8, 1.8, 9), roll = C.moving.some(m => m.roll && routes.includes(m.lane) && m.f + p.z > .5 && m.f + p.z < 2.1);
+        if (w.raft && gap && Math.abs(x - p.x) > .8) { c.reset(); game.tick(T); continue; }
+        if (gap || wall || roll) c.onJump();
+      }
       game.tick(T);
-    } return 'time ran out at ' + (-p.z).toFixed(1) + ' x ' + (p.x - C.X).toFixed(1) + ' y ' + p.y.toFixed(1) + ' cp ' + C.at + ' bot ' + C.bot;
+    } return 'time';
   };
-  window.botCamp = (limit = 40) => { for (let t = 0; t < limit; t += T) { if (game.busy || game.frozen) { c.reset(); return 'reached'; } const s = game.STEPS[game.state.step]; let [x, z] = game.world.where(s.at);
-      if (s.high) { if (p.y < .5 && p.x < 13.2) { x = 14; z = 21; } else { x = p.y < .5 ? 12 : 11; z = 21; if (p.ground && Math.hypot(x - p.x, z - p.z) < 1.75) c.onJump(); } } else { const r = game.world.route([Math.round(x), Math.round(z)]).path; if (r.length) [x, z] = r[0]; }
-      steer(x, z); game.tick(T); } return 'lost at ' + p.x.toFixed(1) + ',' + p.z.toFixed(1); };
 };
+let page;
 (async () => {
   await new Promise(r => server.listen(0, r));
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: portrait ? { width: 820, height: 1180 } : { width: 1180, height: 820 }, hasTouch: true });
-  const errors = []; p.on('pageerror', e => errors.push(e.stack)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); p.setDefaultTimeout(8000);
+  page = p; const errors = []; p.on('pageerror', e => errors.push(e.stack)); p.on('console', m => m.type() === 'error' && errors.push(m.text())); p.setDefaultTimeout(8000);
   const url = `http://localhost:${server.address().port}/`;
   // Drawing is paused so the test runs fast without a graphics card; time is stepped by hand.
-  const boot = async () => { await p.goto(url); await p.waitForFunction(() => window.game); await p.evaluate(() => { game.paused = true; }); await p.evaluate(robot); };
-  const shot = async name => { if (!shots) return; await p.evaluate(() => { for (let i = 0; i < 40; i++) game.world.step(.03); game.render(); }); await p.screenshot({ path: `${shots}/${name}.png` }); };
+  const boot = async () => { await p.goto(url); await p.waitForFunction(() => window.game); await p.evaluate(() => { game.paused = true; }); await p.evaluate(robot, ROUTES); };
+  const shot = async name => { if (!shots) return; await p.evaluate(() => { for (let i = 0; i < 30; i++) game.world.step(.03); game.render(); }); await p.screenshot({ path: `${shots}${plan}-${name}.png` }); };
   const click = t => p.locator('button:visible', { hasText: t }).first().click();
-  const seen = t => p.locator('#panel', { hasText: t }).waitFor();
-  const camp = async () => { await p.waitForFunction(() => !game.busy && !game.fading); const r = await p.evaluate(() => botCamp()); assert(r === 'reached', r); };
-  const next = async n => { for (let i = 0; i < n; i++) { await seen('Next'); await click('Next'); } };
-  const ready = () => p.waitForFunction(() => game.course && !game.fading);
   const more = async (label, n) => { for (let i = 0; i < n; i++) await p.click(`[aria-label="${label}"]`); };
-  // Run a course, reading each sign, until the results appear.
-  const course = async name => { await ready(); for (let i = 0; i < 16; i++) { if (shots && i === 0) await p.waitForTimeout(400); const r = await p.evaluate(() => botCourse()); if (r === 'over') break; assert(r === 'panel', name + ': ' + r); await shot(`${name}-sign-${i}`); await click('Got it'); await shot(`${name}-${i}`); }
-    await p.locator('#panel .stars').waitFor(); const s = await p.evaluate(() => ({ splashes: game.course.splashes, got: game.course.got, all: game.course.sparks.length, time: Math.round(game.course.time) })); console.log(name, JSON.stringify(s)); assert(s.splashes <= 3, name + ' too many splashes'); await shot(name + '-stars'); };
+  const text = () => p.evaluate(() => document.querySelector('#panel').hidden ? '' : document.querySelector('#panel').innerText);
+  const wrongs = new Set();
+  // Answer whatever is on the panel, making one mistake at each kind of puzzle first.
+  const answer = async () => {
+    const t = await text();
+    if (t.includes('Prove it')) { await p.locator('.s', { hasText: 'One was full' }).click(); await p.locator('.s', { hasText: 'Two mugs' }).click(); await p.locator('.s', { hasText: 'Beside it' }).click(); await shot('proof'); return click('Carry on'); }
+    if (t.includes('One more clue')) { await click('It was a warm'); return click('Somebody small'); }
+    if (t.includes('Open the chest')) { await more('Raise dial 1', 2); await more('Lower dial 2', 4); await more('Raise dial 3', 2); await click('Try the lock'); await p.locator('#panel', { hasText: '2 of the dials' }).waitFor(); await p.locator('#panel button', { hasText: 'Notebook' }).click(); assert((await p.textContent('#notes')).includes('three times'), 'notebook'); await click('Close'); await more('Raise dial 3', 1); await click('Try the lock'); return click('Carry on'); }
+    if (t.includes('Tell the story')) { for (const q of ['beacon went dark', 'Two mugs', 'An ember', 'last flying fox']) await p.locator('.cards button', { hasText: q }).click(); await click('Check my story'); await p.locator('#panel', { hasText: 'fine storyteller' }).waitFor(); return click('Carry on'); }
+    if (t.includes('What do you think?')) return click("Somebody we haven't met");
+    if (t.includes('Trail Finder')) { await shot('badge'); return click('Finish'); }
+    if (/path|ways|towers|bridges|mountain/i.test(t.split('\n')[0])) await shot('sign-' + t.split('\n')[0].replace(/\W/g, ''));
+    const was = await p.evaluate(() => document.querySelector('#panel').innerText); await p.locator('#panel .main').last().click(); await p.waitForFunction(w => document.querySelector('#panel').hidden || document.querySelector('#panel').innerText !== w, was);
+  };
+  const walk = async limit => { for (let i = 0; i < 400; i++) { if (await text()) { await answer(); continue; } const s = await p.evaluate(() => ({ mode: !!game.trail, busy: game.busy, fading: game.fading, done: game.state.done && !game.state.run }));
+      if (s.done && !s.mode && !s.busy) return; if (s.busy || s.fading) { await p.waitForTimeout(120); await p.evaluate(() => { for (let i = 0; i < 8; i++) game.tick(1 / 60); }); continue; }
+      assert(!errors.length, errors[0]); const r = await p.evaluate(() => bot(4)); assert(['time', 'panel', 'over'].includes(r), r); const f = await p.evaluate(() => Math.round(-game.player.z)); if (shots && r === 'time') await shot(String(i).padStart(3, '0') + '-f' + f); if (limit && f > limit) return; } throw new Error('never got to camp'); };
 
-  await boot(); await shot('01-title');
-  if (part !== 'night') {
-    await click('Make your scout'); await p.fill('#heroname', 'Ziggy'); await click('Ready'); await shot('02-start');
-    // The real stick and keyboard both move the scout.
-    const x0 = await p.evaluate(() => [game.player.x, game.player.z]); await p.mouse.move(130, (portrait ? 1180 : 820) - 130); await p.mouse.down(); await p.mouse.move(180, (portrait ? 1180 : 820) - 130); await p.evaluate(() => { for (let i = 0; i < 20; i++) game.tick(1 / 60); }); await shot('03-stick'); await p.mouse.up();
-    assert(await p.evaluate(([x, z]) => Math.hypot(game.player.x - x, game.player.z - z) > .5, x0), 'stick moves the scout'); assert(await p.evaluate(() => game.controls.stick.x === 0), 'stick lets go');
-    await p.keyboard.press('Space'); await p.evaluate(() => { for (let i = 0; i < 12; i++) game.tick(1 / 60); }); assert(await p.evaluate(() => game.player.y > .8), 'space jumps');
-    await camp(); await shot('04-moss'); await next(1); await camp(); await next(1); await p.waitForFunction(() => !game.busy); await shot('05-trail');
-    await camp(); await next(3); await ready(); await p.waitForTimeout(500); await shot('06-course');
-    // A wrong stone sinks, costs a splash and puts the scout back.
-    const wrong = await p.evaluate(() => { const C = game.course, q = game.player, r = C.route.find(w => w.row).row; C.reach(1, true); const bad = r.cells.find(c => c.n % 4); C.start(q); for (let i = 0; i < 30; i++) game.tick(1 / 60); q.put(C.X + bad.x, .3, bad.box.z0 + .9); for (let i = 0; i < 150; i++) game.tick(1 / 60); return { s: C.splashes, z: -q.z, back: !bad.gone || r.cells.some(c => !c.gone) }; });
-    assert(wrong.s === 1 && wrong.z < 19 && wrong.back, 'wrong stone: ' + JSON.stringify(wrong)); await p.evaluate(() => { const C = game.course; C.reach(0, true); C.start(game.player); C.bot = 0; for (let i = 0; i < 120; i++) game.tick(1 / 60); });
-    // Four splashes bring out the help button, which moves the scout on.
-    await p.evaluate(() => { for (let k = 0; k < 4; k++) { game.player.put(game.course.X, -1.5, -5); for (let i = 0; i < 60; i++) game.tick(1 / 60); } }); await p.click('#helpme'); assert(await p.evaluate(() => game.course.at) === 1, 'help moves on'); if (!await p.locator('#panel').isHidden()) await click('Got it');
-    await p.evaluate(() => { const C = game.course; C.splashes = 0; C.reach(0, true); C.start(game.player); C.bot = 0; });
-    await course('day'); await click('Carry on'); await next(1); await p.waitForFunction(() => !game.busy); assert(await p.evaluate(() => game.state.gear.includes('torch')), 'torch');
-    await camp(); await p.waitForTimeout(4700); await shot('07-dark'); await next(2); await camp(); await seen('kettle was still warm'); await shot('08-hut'); await click('Look for clues');
-    await p.locator('.s', { hasText: 'One was full' }).click(); await p.locator('.s', { hasText: 'Two mugs' }).click(); await p.locator('.s', { hasText: 'Beside it' }).click(); await seen('Case proved'); await click('Carry on'); await click('It was a warm'); await click('Somebody small'); await next(1); await p.waitForFunction(() => !game.busy);
-  } else { await p.evaluate(() => { localStorage.setItem('ember-trail-1', JSON.stringify({ v: 2, hero: { name: 'Ziggy', shirt: 0x3f7fc4, hat: 0x1c5a4e, skin: 0xe0ac7e, hair: 0x1f1a17 }, step: 5, gear: ['torch'], read: ['beacon', 'hut'], blocks: 40, best: { day: { stars: 2, time: 90 } } })); }); }
-  if (part !== 'day') {
-    await boot(); await click('Keep playing'); assert(await p.evaluate(() => game.state.step) === 5, 'progress saved'); await shot('09-dust');
-    await camp(); await next(1); await course('night'); await click('Carry on'); await seen('wooden chest'); await shot('10-chest'); await click('Try to open it'); await more('Raise dial 1', 2); await more('Lower dial 2', 4); await more('Raise dial 3', 2); await click('Try the lock'); await seen('2 of the dials');
-    await p.locator('#panel button', { hasText: 'Notebook' }).click(); assert((await p.textContent('#notes')).includes('three times'), 'notebook'); await click('Close');
-    await more('Raise dial 3', 1); await click('Try the lock'); await click('Carry on'); await seen('wobbly writing'); await click('Take the ember'); await next(1); await camp(); await seen('Has anybody seen Wren'); await click('Next');
-    for (const t of ['scout course', 'beacon went dark', 'Two mugs', 'An ember']) await p.locator('.cards button', { hasText: t }).click();
-    await click('Check my story'); await seen('fine storyteller'); await click('Carry on'); await click("Somebody we haven't met"); await seen('Camp Builder'); await click('Finish'); await p.waitForFunction(() => !game.busy);
-    // The hard routes, played again from the map.
-    await p.click('#bmap'); await click('Stopwatch'); await shot('11-map');
-    for (const [i, id] of [[0, 'day'], [1, 'night']]) { await p.locator('.route').nth(i).locator('button').nth(1).click(); await course(id + '-hard'); await click('Carry on'); await p.waitForFunction(() => !game.busy); if (!i) await p.click('#bmap'); }
-    await p.click('#bbuild'); await p.evaluate(() => { for (let i = 0; i < 200; i++) game.tick(1 / 30); }); const at = await p.evaluate(() => { const w = game.world, v = w.focus.clone().set(24, 0, 8).project(w.cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; });
-    await p.mouse.click(at.x, at.y); await p.mouse.click(at.x, at.y - 20); assert(await p.evaluate(() => game.state.placed.length) === 2, 'blocks placed'); await click('Done');
-    await p.click('#bmenu'); await click('Music: on'); assert(await p.evaluate(() => !game.state.music), 'music off'); await click('For grown-ups'); await shot('12-grownups');
-  }
+  await boot(); await shot('000-title'); await click('Make your scout'); await p.fill('#heroname', 'Ziggy'); await click('Ready'); await p.waitForFunction(() => game.trail && !game.fading);
+  await walk(20); // The first talk, then the real stick, keyboard and falling in.
+  const z0 = await p.evaluate(() => game.player.z), h = portrait ? 1180 : 820; await p.mouse.move(130, h - 130); await p.mouse.down(); await p.mouse.move(130, h - 180); await p.evaluate(() => { for (let i = 0; i < 12; i++) game.tick(1 / 60); }); await p.mouse.up(); assert(await p.evaluate(z => game.player.z < z - .3, z0), 'stick runs forward');
+  await p.keyboard.press('Space'); await p.evaluate(() => { for (let i = 0; i < 12; i++) game.tick(1 / 60); }); assert(await p.evaluate(() => game.player.y > .8), 'space jumps');
+  await walk(60); await p.evaluate(() => { game.player.put(400, -2, -40); for (let i = 0; i < 90; i++) game.tick(1 / 60); }); assert(await p.evaluate(() => game.trail.splashes >= 1 && game.player.y > -.5), 'splash and back');
+  await p.evaluate(() => { delete game.trail.bot; });
+  // A wrong stone sinks and comes back with new numbers.
+  if (plan === 'a') { await walk(84); while (await text()) await answer(); const r = await p.evaluate(() => { const C = game.trail, q = game.player, w = C.list.find(w => w.row && w.lane === 'stream'), bad = w.row.cells.find(c => c.n % w.table), n = C.splashes; game.controls.reset(); q.put(C.now.wx + bad.x, .3, -w.f); for (let i = 0; i < 200; i++) game.tick(1 / 60); delete C.bot; return { more: C.splashes - n, back: w.row.cells.every(c => !c.gone), one: w.row.cells.filter(c => c.n % w.table === 0).length }; }); assert(r.more === 1 && r.back && r.one === 1, 'wrong stone ' + JSON.stringify(r)); }
+  await walk(200); const at = await p.evaluate(() => game.state.run.id); await boot(); await click('Keep playing'); await p.waitForFunction(() => game.trail && !game.fading); assert(await p.evaluate(() => game.state.run.id) === at, 'comes back to the same place');
+  await walk(); await shot('900-camp');
+  const s = await p.evaluate(() => ({ best: game.state.best, log: game.state.log, gear: game.state.gear, blocks: game.state.blocks })); console.log(plan, JSON.stringify(s)); for (const r of ROUTES) assert(s.best[r] >= 1, 'finished ' + r); assert(s.gear.length === 2, 'gear');
+  await p.click('#bmap'); await shot('901-map');
+  // The hard trail, from the first fork.
+  await click('Trail: normal'); await p.locator('.route button').first().click(); await p.waitForFunction(() => game.trail?.hard && !game.fading); await walk();
+  const hard = await p.evaluate(() => game.state.best); console.log(plan, 'hard', ROUTES.map(r => hard[r + '-hard']).join(' ')); for (const r of ROUTES) assert(hard[r + '-hard'] >= 1, 'hard ' + r);
+  await click('Build'); await p.evaluate(() => { for (let i = 0; i < 200; i++) game.tick(1 / 30); }); const q = await p.evaluate(() => { const w = game.world, v = w.focus.clone().set(24, 0, 8).project(w.cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; });
+  await p.mouse.click(q.x, q.y); await p.mouse.click(q.x, q.y - 20); assert(await p.evaluate(() => game.state.placed.length) === 2, 'blocks placed'); await click('Done');
+  // A save from the previous version keeps the scout and the buildings.
+  await p.evaluate(() => localStorage.setItem('ember-trail-1', JSON.stringify({ v: 2, hero: { name: 'Old', shirt: 0x3f7fc4, hat: 0x1c5a4e, skin: 0xe0ac7e, hair: 0x1f1a17 }, step: 5, blocks: 12, placed: [], music: false })));
+  await boot(); assert(await p.evaluate(() => game.state.v === 3 && game.state.hero.name === 'Old' && game.state.blocks === 12 && !game.state.music && !game.state.done), 'old save');
   assert(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), 'no sideways scroll'); assert(!errors.length, errors.join('\n'));
-  console.log('Passed', portrait ? '(portrait)' : '(landscape)', part || 'whole chapter'); await b.close(); server.close();
-})().catch(e => { console.error('FAILED', e.message); process.exit(1); });
+  console.log('Passed', plan, ROUTES.join(', '), portrait ? '(portrait)' : '(landscape)'); await b.close(); server.close();
+})().catch(async e => { console.error('FAILED', plan, e.message, (e.stack.match(/play.cjs:\d+:\d+/g) || []).join(' '), '\nOn the panel:', await page?.innerText('#panel').catch(() => '')); process.exit(1); });

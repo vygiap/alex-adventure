@@ -1,6 +1,6 @@
 # The Ember Trail
 
-A reading and maths adventure for iPad, set in a camp made of blocks. Six embers vanish from the camp beacon, and a young scout and a wombat called Moss follow the clues. Chapter 1, The Dark Beacon, is playable from start to finish. It has two obstacle courses, a mystery to solve, hard routes to unlock and a plot for free building.
+A reading and maths adventure for iPad, set in a mysterious forest made of blocks. Six embers vanish from the mountain beacon, and a young scout and a wombat called Moss must find their own way to camp. Chapter 1, The Dark Beacon, is playable from start to finish. The trail forks three times, so there are seven routes to try, and it gets harder on the way: the edge of the forest, the deep forest, the mountain and the summit.
 
 ## Play it
 
@@ -15,17 +15,17 @@ Progress is saved only in the browser on that device. There are no accounts, ads
 | File | What it holds |
 |---|---|
 | `js/story.js` | All story text, word meanings, clues and questions |
-| `js/course.js` | The obstacle courses, with the maths and reading inside them |
+| `js/trail.js` | The forest trail: its forks, routes, obstacles and scenery |
 | `js/player.js` | Running, jumping, touch controls and keyboard |
 | `js/puzzles.js` | The hut clues, the chest lock and the campfire questions |
 | `js/music.js` | Original music, played by the code |
 | `js/main.js` | The order of the chapter, menus and free building |
-| `js/world.js` | The 3D camp, people and camera |
+| `js/world.js` | The camp, people, light and camera |
 | `js/ui.js` | Panels, tap-a-word help, speech and sounds |
 | `js/save.js` | Saving, and the results shown under "For grown-ups" |
 
 ## Test it
 
-`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot runs both courses with the same controls a player has, including wrong answers, falls and the hard routes. Add `day` or `night` to test one half, `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
+`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
 
 The 3D library is [three.js](https://threejs.org) 0.170.0 (MIT licence, in `vendor/`). All the art and music is original and made by the code.

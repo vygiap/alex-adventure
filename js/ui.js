@@ -91,7 +91,7 @@ export function page(id, PAGES, last = 'Next') {
   });
 }
 
-// A course sign: short, and it can be read again at any time.
+// A trail sign: short, and it can be read again at any time.
 export function sign(s) {
   return new Promise(done => { open(el('h2', { textContent: s.title }), storyText(s), el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(fill(s.text.join(' '))) }),
     el('button', { className: 'main', textContent: 'Got it', onclick: () => { play('tap'); close(); done(); } }))); });
