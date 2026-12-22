@@ -36,6 +36,13 @@ const MAKE = {
     const a = int(3, level < 3 ? 5 : 8), b = a + int(1, 4), round = level > 1 && Math.random() < .5, r = round ? 2 * (a + b) : a * b, what = `A cave floor is ${b} metres long and ${a} metres wide.`;
     return round ? { clue: what, ask: 'How far is it all the way around?', options: [r, ...near(r, [a + b, a * b, r + 2, r - 2])], why: `${b} + ${a} + ${b} + ${a} = ${r}` } : { clue: `${what} One tile covers 1 square metre.`, ask: 'How many tiles cover the floor?', options: [r, ...near(r, [2 * (a + b), r + a, r - b, a + b])], why: `${b} × ${a} = ${r}` };
   },
+  // Tenths and hundredths, as temperatures.
+  decimal(level) {
+    const a = int(2, 8), t = int(3, 8), hot = Math.random() < .5, kind = level < 2 ? 0 : level < 3 ? int(0, 1) : int(1, 2);
+    if (kind === 0) { const [x, y, z] = shuffle([t, t - 1, t - 2]).map(n => `${a}.${n}`), l = [x, y, z].sort((p, q) => hot ? q - p : p - q); return { ask: `Which is the ${hot ? 'biggest' : 'smallest'} number?`, options: l, why: `All have ${a} ones, and ${l[0]} has the ${hot ? 'most' : 'fewest'} tenths` }; }
+    if (kind === 1) { const h = int(1, 9), r = `${a}.${t}`; return { clue: `The rock is ${a} metres and ${t} tenths of a metre wide.`, ask: 'Which number is that?', options: [r, `${a}.0${t}`, `${a + 1}.${t === h ? h - 1 : h}`], why: `${t} tenths goes straight after the point, so it is ${r}` }; }
+    const h = int(1, 9), r = `${a}.${t}`, w = `${a}.${t - 1}${h}`; return { ask: 'Which is the biggest number?', options: [r, w, `${a}.0${h}`], why: `${r} has the most tenths, even though ${w} is longer` };
+  },
   fraction(level) {
     if (level === 3) { const n = int(1, 9); return { ask: `Which is the same as ${n}/10?`, bar: [n, 10], options: [`0.${n}`, `${n}.0`, `0.0${n}`], why: `${n}/10 is ${n} tenths, and we write that 0.${n}` }; }
     if (level === 4) { const n = int(3, 8), m = int(1, n - 1), h = int(n + 1, 9); return { ask: 'Which number is the biggest?', options: [`0.${n}`, `0.${m}`, `0.0${h}`], why: `0.${n} has the most tenths` }; }

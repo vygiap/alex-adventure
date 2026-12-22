@@ -9,6 +9,11 @@ export const TALK = {
   dark: [['Moss', 'Oh no! The beacon went dark. The embers are gone!'], ['Moss', 'Did you hear that? Three whistles. Somebody is lost out there.']],
   torch: [['Moss', 'Look, a head torch! Now we can see in the dark. Three doors ahead hide three keys. Let\'s find them.']],
   build: [['Moss', 'The bridge is gone! Let\'s use your blocks to build a new one.'], ['Moss', 'Work out how many blocks we need. If you get it exactly right, I will give them all back!']],
+  // Chapter 3.
+  fire: [['Moss', 'It is so hot here! Wren\'s map says a moth dropped an ember near the great volcano.'], ['Moss', 'When you see a red mark on the ground, move! A rock is about to land there.']],
+  birds: [['Moss', 'Look up! Those are pterosaurs. They flew here in the time of the dinosaurs.'], ['Moss', 'When a shadow follows you, hide under an arch. Or blow your scout whistle to scare them off!'], ['Moss', 'The whistle works 2 times. After that, answer a question to fill it up again.']],
+  nest: [['Moss', 'She is not attacking now. She only wanted to keep her egg safe and warm.'], ['Moss', 'The hot rock is working. You can take the ember!']],
+  erupt: [['Moss', 'The ground is shaking! The volcano is erupting. RUN, and don\'t look back!']],
   // Chapter 2.
   cave: [['Moss', 'Look! Small footprints, shiny with silver dust. They go into the Crystal Caves.'], ['Moss', 'These crystals fade in and out. Jump when they shine!']],
   dark2: [['Moss', 'It is so dark in here. Your torch is all we have. Go slowly.']],
@@ -19,6 +24,10 @@ export const TALK = {
 
 // Short pages. They also go in the notebook.
 export const PAGES = {
+  fnote1: { title: 'Ranger Hazel\'s old notebook', text: ['"I came here when I was a young scout. The flyers let me walk past every day. Then, in winter, they suddenly started to swoop at me."', '"They only do it near the top of the great volcano. If I turn back, they stop at once and fly up to the same rock."'] },
+  fnote2: { title: 'A page from this week', text: ['"The great volcano has gone quiet, and the top is cold at night. The biggest flyer is worried. She will not leave her rock to eat."', '"Last night a moth flew over and dropped something bright. She carried it up to her rock, and now she looks calm again."'] },
+  nest: { title: 'The nest', text: ['The biggest flyer spreads her wings over a nest of sticks. Under them lies one huge egg.', 'The third ember glows beside it. The rocks around the nest are cold, but the air near the egg is warm.'] },
+  home3: { title: 'Three embers home', text: ['The great flyer lands softly by the campfire. The scouts stare. Nobody says a word for a whole minute.', 'Then Ranger Hazel laughs and puts the third ember in the beacon. The flyer calls once, and turns back to her nest.'] },
   beacon: { title: 'The beacon', text: ['Six embers burned inside the beacon. Tonight they vanished. Then a whistle blew three times.'] },
   hut: { title: 'The ranger\'s hut', text: ['The hut is empty, but the kettle is still warm.', 'Two mugs sit on the table. One big coat hangs by the door. Next to it is a small, empty hook.'] },
   chest: { title: 'The locked chest', text: ['A wooden chest! Silver moths fly around it.', 'It has three locks, and you have three keys. Click, click, click!'] },
@@ -42,6 +51,11 @@ export const ASK = {
   note1: [H('Read the last part of the note again', Q('infer', '"They forget to eat. By morning they are too tired to fly home."', 'Why did Wren take the embers?', ['To help the moths', 'To cook dinner', 'To scare the scouts'], 'With no bright light, the moths flew away to feed')),
     H('Think about what Wren did for the moths', Q('infer', 'Wren saw tired moths and tried to fix the problem.', 'What is Wren like?', ['Caring', 'Lazy', 'Greedy'], 'Wren saw that the moths were in trouble and wanted to help'))],
   note2: [H('Who is small, and would be missed very much?', Q('predict', '"I think she has lost something small."', 'What could the giant moth be looking for?', ['Her baby', 'A bigger cave', 'The scouts'], 'She will not leave, because somebody small needs her'))],
+  fnote1: [H('Why might an animal guard one place in one season?', Q('predict', '"They fly up to the same rock."', 'What might be up there?', ['Something they are guarding', 'A shop', 'The beacon'], 'They only swoop when someone comes close to that rock'))],
+  fnote2: [H('A moth dropped it, and it glows', Q('infer', '"A moth dropped something bright."', 'What did the moth drop?', ['An ember', 'A feather', 'A snowball'], 'The moths carried the embers away, and embers are bright')),
+    H('Think about what the whole page is about, not one small part', Q('main', '', 'What is this page mostly about?', ['The biggest flyer needed warmth', 'Moths fly at night', 'Volcanoes are tall'], 'It was cold, she was worried, and the bright thing made her calm'))],
+  nest: [H('What was the ember doing for the egg?', Q('infer', 'If you take the ember, the egg will get cold.', 'What could you give her instead?', ['A hot rock', 'A cold drink', 'A scout badge'], 'The egg needs something else that stays warm')),
+    H('Look for the smallest difference from 36.5', Q('decimal', 'The egg must stay at about 36.5 degrees.', 'Which rock is the closest?', ['36.4 degrees', '35.6 degrees', '38.5 degrees'], '36.4 is only one tenth away from 36.5'))],
   notes: [H('Moths that never eat get tired. What did they need?', Q('recall', '', 'What happened when the sky went dark?', ['The moths flew away to feed', 'The moths fell asleep', 'The moths found the cave'], 'With no bright light, the moths went to find food'))],
   calm: [H('She circles the light. What does the light stop her doing?', Q('infer', 'The light is so bright that she can\'t see into the dark corners.', 'What will help her most?', ['Less light', 'More light', 'Loud music'], 'With less light, she can see what she is looking for'))],
   ember: [H('What was flying around the chest?', Q('infer', '"Too bright! They fly round and round and never get home."', 'Who is the note talking about?', ['The moths', 'The cows', 'The scouts'], 'Moths fly round and round a bright light'))]
@@ -98,6 +112,7 @@ export const SIGNS = {
   fork3: { title: 'Choose a path', text: ['Cliff: rolling logs and falling planks.', 'Ravine: a tricky bridge and jumping on numbers.'] },
   towers: { title: 'Only one tower is safe', text: ['The safe tower has no flag. It is not blue.'], goal: 'Safe tower: no flag, not blue',
     kinds: [{ cols: [0xa8713f], flag: true, why: 'CRACK! The safe tower has no flag.' }, { cols: [0x3f7fc4], why: 'Splash! The safe tower is not blue.' }, { cols: [0x8f8a80, 0x857f74], safe: true }] },
+  fire: { title: 'Two ways up', text: ['High ridge: watch out for flyers and run over falling planks.', 'Lava tunnel: jump on numbers and wait for flames.'], goal: 'Choose a path' },
   cave: { title: 'Two ways down', text: ['The river path has crystals that fade. The old mine has a fast cart.'], goal: 'Choose a path' },
   bridges: { title: 'Only one bridge is safe', text: ['The safe bridge has no lanterns and no flowers.'], goal: 'Safe bridge: no lanterns, no flowers',
     kinds: [{ lamps: true, why: 'SNAP! The safe bridge has no lanterns.' }, { flowers: true, why: 'SNAP! The safe bridge has no flowers.' }, { gap: true, safe: true }] }
@@ -106,9 +121,11 @@ export const SIGNS = {
 export const FORKS = [['The edge of the forest', [['stream', 'Stream'], ['giants', 'Giants']]], ['The deep forest', [['falls', 'Waterfall'], ['tunnels', 'Tunnels'], ['trees', 'Treetops']]], ['The mountain', [['cliff', 'Cliff'], ['ravine', 'Ravine']]]];
 
 // Chapter 2.
+export const FIRE = ['The Fire Fields', [['ridge', 'High ridge'], ['tube', 'Lava tunnel']]]; // Chapter 3
 export const CAVES = ['The Crystal Caves', [['river', 'River'], ['mine', 'Old mine']]];
 
 export const WORDS = {
+  magma: 'Rock so hot that it has melted.', pterosaurs: 'Flying reptiles from the time of the dinosaurs.', erupting: 'Throwing out hot rock and ash.', swoop: 'Fly down very fast.',
   enormous: 'Very, very big.', shade: 'Something that blocks light.', shaded: 'Covered, so that less light gets out.', circles: 'Goes round and round something.',
   beacon: 'A bright light on a high place that helps people find their way.',
   embers: 'Small glowing pieces left from a fire.', ember: 'A small glowing piece left from a fire.',
@@ -120,6 +137,7 @@ export const WORDS = {
 export const SKILLS = {
   stones: ['Maths', 'Times tables on the stepping stones'],
   divide: ['Maths', 'Division'],
+  decimal: ['Maths', 'Tenths and hundredths'],
   shape: ['Maths', 'Area and distance around a shape'],
   build: ['Maths', 'Working out how many blocks to build with'],
   table: ['Maths', 'Times tables'],

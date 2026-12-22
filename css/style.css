@@ -148,3 +148,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 /* The Crystal Caves */
 .cave #sky,.cave #skynight{background:linear-gradient(#0b0a1c,#15122c 60%,#1b1738)}
 #toast.sum{font-size:28px;font-weight:800;background:#fff;color:var(--ink)}
+/* The Fire Fields */
+.cave.fire #sky,.cave.fire #skynight{background:linear-gradient(#1c0b14,#4a1a18 38%,#a8411c 58%)}
+#whistle{position:absolute;right:calc(56px + env(safe-area-inset-right,0px));bottom:calc(196px + var(--safe-b));width:104px;height:104px;border-radius:50%;background:var(--gold);color:var(--ink);font-size:18px;font-weight:800;line-height:1.1;padding:0;pointer-events:auto;touch-action:manipulation}#whistle b{display:block;font-size:28px}
+#whistle.empty{background:#fff}

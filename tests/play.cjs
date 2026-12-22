@@ -1,9 +1,9 @@
-// Plays the whole chapter in a browser at iPad size: node tests/play.cjs [a|b|c|d|e|f] [portrait] [shots folder/]
-// A small robot runs and jumps with the same controls a player has. Between them, a, b and c walk all seven routes. d plays a week of Daily Trails, e and f go through the Crystal Caves. A number picks which week.
+// Plays the whole chapter in a browser at iPad size: node tests/play.cjs [a|b|c|d|e|f|g|h] [portrait] [shots folder/]
+// A small robot runs and jumps with the same controls a player has. Between them, a, b and c walk all seven routes. d plays a week of Daily Trails, e and f go through the Crystal Caves, g and h through the Fire Fields. A number picks which week.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const args = process.argv.slice(2), portrait = args.includes('portrait'), shots = args.find(a => a.includes('/')), plan = args.find(a => /^[a-f]$/.test(a)) || 'a';
-const ROUTES = { a: ['stream', 'falls', 'cliff'], b: ['giants', 'tunnels', 'ravine'], c: ['giants', 'trees', 'cliff'], d: [], e: ['river'], f: ['mine'] }[plan], week = +args.find(a => /^\d+$/.test(a)) || 0;
+const args = process.argv.slice(2), portrait = args.includes('portrait'), shots = args.find(a => a.includes('/')), plan = args.find(a => /^[a-h]$/.test(a)) || 'a';
+const ROUTES = { a: ['stream', 'falls', 'cliff'], b: ['giants', 'tunnels', 'ravine'], c: ['giants', 'trees', 'cliff'], d: [], e: ['river'], f: ['mine'], g: ['ridge'], h: ['tube'] }[plan], week = +args.find(a => /^\d+$/.test(a)) || 0;
 const root = path.join(__dirname, '..'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': types[path.extname(f)] || 'text/plain' }); r.end(d); }); });
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
@@ -24,8 +24,14 @@ const robot = routes => {
       const w = C.list[C.bot]; if (!w) return 'no way on'; const x = w.wx, z = -w.f, d = Math.hypot(x - p.x, z - p.z);
       if (C.wet) { c.reset(); (window.falls ??= []).push(`${C.now.id} at ${(-p.z).toFixed(1)}`); while (C.wet && !game.frozen) game.tick(T); behind(); continue; }
       // In the mine cart: steer to the free lane and jump over logs.
-      if (p.inCart) { const k = C.carts.find(k => k.u >= 0), b = k.bars.find(b => !b.past), lane = b ? b.lanes.indexOf(true) : -1; c.stick.y = 0; c.stick.x = lane < 0 || Math.abs((lane - 1) * 2 - k.x) < .15 ? 0 : Math.sign((lane - 1) * 2 - k.x); if (b?.jump && b.f - k.f < k.v * .3) c.onJump(); game.tick(T); continue; }
+      const k = C.carts.find(k => k.u >= 0); if (k) { const b = k.bars.find(b => !b.past), lane = b ? b.lanes.indexOf(true) : -1; c.stick.y = 0; c.stick.x = lane < 0 || Math.abs((lane - 1) * 2 - k.x) < .15 ? 0 : Math.sign((lane - 1) * 2 - k.x); if (b?.jump && b.f - k.f < k.v * .3) c.onJump(); game.tick(T); continue; }
       if (p.riding) { game.tick(T); continue; }
+      // The Fire Fields. Plan h blows the whistle at the flyers, and plan g only dodges and hides.
+      const fly = C.flyers?.find(o => o.here && -p.z > o.f0 && -p.z < o.f1 && /stalk|lock/.test(o.mode)); if (fly && routes.includes('tube')) { c.reset(); game.whistle(); continue; }
+      const hot = [...C.moving.filter(m => m.bomb && m.live), ...(fly?.mode === 'lock' ? [fly] : [])].map(m => ({ dx: m.x - p.x, df: m.f + p.z })).find(m => Math.abs(m.dx) < 1.9 && m.df > -1.7 && m.df < 3.4);
+      if (hot && p.ground) { const cx = C.rows.get(Math.floor(-p.z))[0]; if (hot.df < 1.8) steer(p.x - (hot.dx || .1) / Math.abs(hot.dx || .1) * (w.lane ? 1 : Math.abs(p.x - 400 - cx.cx) > 2.6 ? -1 : 1), p.z - (hot.df < 0 ? 2 : 0)); else if (C.now.chase) steer(p.x - (hot.dx || .1) / Math.abs(hot.dx || .1), p.z - 1.5); else c.reset(); game.tick(T); continue; }
+      if (w.flame && d < .5 && w.flame.left < 1.1 || w.lift && d > 1.6 && p.ground && !(w.lift.k < .9) || w.lift && d < .7 && p.ground && w.lift.up < .98) { C.stuck = 0; c.reset(); game.tick(T); continue; }
+      if (w.lift && d < .7 && w.lift.up >= .98) { C.bot++; C.stuck = 0; continue; }
       if (w.cart?.done || w.moth?.done || w.bounce && d < 1.5 && p.vy > 9) { C.bot++; C.stuck = 0; continue; }
       // The giant moth: step off the red strip, jump the rings, then stand on the glowing stone.
       if (w.moth && d < 12) { const m = w.moth, dive = m.mode === 'aim' || m.mode === 'swoop', side = m.lane > m.X ? -1 : 1, away = Math.hypot(p.x - m.X, -p.z - m.home[2] + 3) - m.go; C.stuck = 0; if (dive && Math.abs(p.x - m.lane) > 2.4) c.reset(); else steer(dive ? m.lane + side * 3 : x, z); if (m.mode === 'ring' && away > 0 && away < 1.6 && p.ground) c.onJump(); game.tick(T); continue; }
@@ -81,7 +87,7 @@ let page;
     if (await p.evaluate(() => document.querySelector('#panel').classList.contains('quiz'))) {
       await p.evaluate(() => { if (game.quiz.back) window.sawBack = true; });
       const right = await p.evaluate(() => game.quiz.right), kind = t.split('\n')[0], b = p.locator('.answers button'), n = await b.evaluateAll((l, r) => l.findIndex(x => x.textContent === r), right); assert(n >= 0, 'right answer is on a button: ' + t);
-      if (!wrongs.has(kind) && wrongs.size < 3) { wrongs.add(kind); await b.nth((n + 1) % 3).click(); await p.locator('.result.no').waitFor(); assert(await p.locator('.answers .right').count() === (/^Hut|^Wren|^What does she/.test(kind) ? 0 : 1), 'a gate shows the right answer, the story gives a hint'); assert(await p.locator('.result .main').isDisabled(), 'time to look'); await shot('wrong-' + wrongs.size); return p.locator('.result .main').click(); }
+      if (!wrongs.has(kind) && wrongs.size < 3) { wrongs.add(kind); await b.nth((n + 1) % 3).click(); await p.locator('.result.no').waitFor(); assert(await p.locator('.answers .right').count() === (/^Hut|^Wren|^What does she|^The old notebook|^The egg/.test(kind) ? 0 : 1), 'a gate shows the right answer, the story gives a hint'); assert(await p.locator('.result .main').isDisabled(), 'time to look'); await shot('wrong-' + wrongs.size); return p.locator('.result .main').click(); }
       if (!asked.has(kind)) { asked.add(kind); await shot('ask-' + kind.replace(/\W/g, '')); }
       await b.nth(n).click(); await p.locator('.result.yes').waitFor(); return p.locator('.result .main').click();
     }
@@ -95,7 +101,7 @@ let page;
 
   await boot();
   // Every kind of question, at every level, has three different answers.
-  const odd = await p.evaluate(() => { for (const [t, n] of Object.entries({ table: 4, word: 4, fraction: 4, divide: 4, shape: 4, read: 4 })) for (let l = 1; l <= n; l++) for (let i = 0; i < 400; i++) { const q = game.create(t, l); if (new Set(q.options.map(String)).size !== 3 || !q.ask || !q.why) return `${t} ${l}: ${JSON.stringify(q)}`; } }); assert(!odd, 'question ' + odd);
+  const odd = await p.evaluate(() => { for (const [t, n] of Object.entries({ table: 4, word: 4, fraction: 4, divide: 4, shape: 4, decimal: 4, read: 4 })) for (let l = 1; l <= n; l++) for (let i = 0; i < 400; i++) { const q = game.create(t, l); if (new Set(q.options.map(String)).size !== 3 || !q.ask || !q.why) return `${t} ${l}: ${JSON.stringify(q)}`; } }); assert(!odd, 'question ' + odd);
   // Every building plan needs the blocks that are missing from it, and can't be jumped over or answered with three digits.
   const bad = await p.evaluate(() => { for (const k in game.plans) for (let l = 1; l <= 4; l++) for (let i = 0; i < 300; i++) { const q = game.plans[k](l), all = k === 'steps' ? q.high * (q.high + 1) / 2 * q.w : k === 'wall' ? q.w * q.high : q.w * q.len; if (q.need !== all - q.left.length || q.need < 1 || q.need > 99 || q.w > (k === 'wall' ? 7 : 6) || q.len < 5 || !q.why.endsWith(`= ${q.need}`)) return `${k} ${l}: ${JSON.stringify(q)}`; } }); assert(!bad, 'plan ' + bad);
   if (plan === 'd') {
@@ -116,20 +122,20 @@ let page;
     assert(!errors.length, errors.join('\n')); console.log('Passed d week', week, portrait ? '(portrait)' : '(landscape)', [...kinds].length, 'kinds'); await b.close(); server.close(); return;
   }
   // Chapter 2, on the normal trail and then the hard one.
-  if (plan === 'e' || plan === 'f') {
-    await p.evaluate(() => localStorage.setItem('ember-trail-1', JSON.stringify({ v: 3, hero: { name: 'Ziggy' }, done: true, blocks: 50, read: ['beacon', 'hut', 'chest', 'ember', 'back'], seen: ['moved', 'dark', 'build', 'hut', 'chest'], gear: ['torch', 'rope'] }))); await boot(); await click('Keep playing');
-    await p.click('#bmap'); await shot('map'); await click('Go to the caves'); await p.waitForFunction(() => game.trail?.caves && !game.fading);
+  const fire = plan === 'g' || plan === 'h'; if (plan === 'e' || plan === 'f' || fire) {
+    await p.evaluate(f => localStorage.setItem('ember-trail-1', JSON.stringify({ v: 3, hero: { name: 'Ziggy' }, done: true, caves: f, blocks: 50, read: ['beacon', 'hut', 'chest', 'ember', 'back'], seen: ['moved', 'dark', 'build', 'hut', 'chest'], gear: ['torch', 'rope'] })), fire); await boot(); await click('Keep playing');
+    await p.click('#bmap'); await shot('map'); await click(fire ? 'Go to the Fire Fields' : 'Go to the caves'); await p.waitForFunction(() => game.trail?.caves && !game.fading);
     for (const hard of [false, true]) {
-      if (hard) { await p.evaluate(() => { window.falls = []; game.caves(true); }); await p.waitForFunction(() => game.trail?.hard && !game.fading); }
+      if (hard) { await p.evaluate(f => { window.falls = []; f ? game.fire(true) : game.caves(true); }, fire); await p.waitForFunction(() => game.trail?.hard && !game.fading); }
       const len = await p.evaluate(() => game.trail.end);
       for (let i = 0; i < 400; i++) {
         if (await text()) { await answer(); continue; } const q = await p.evaluate(() => ({ mode: !!game.trail, wait: game.busy || game.fading, lives: game.state.run?.lives })); if (!q.mode && !q.wait) break;
         if (q.wait) { await p.waitForTimeout(100); await p.evaluate(() => { for (let i = 0; i < 8; i++) game.tick(1 / 60); }); continue; }
         assert(!errors.length, errors[0]); const r = await p.evaluate(() => bot(2.5)); assert(['time', 'panel', 'over'].includes(r), r); if (shots && !hard && r === 'time') await shot(String(i).padStart(3, '0') + '-f' + await p.evaluate(() => Math.round(-game.player.z)));
       }
-      const s = await p.evaluate(() => ({ best: game.state.best, caves: game.state.caves, badges: game.state.badges, falls: window.falls, stats: game.state.stats })); console.log(plan, hard ? 'hard' : 'normal', len + ' m', JSON.stringify(s), 'built', built.join()); assert(s.caves && s.best[ROUTES[0] + (hard ? '-hard' : '')] >= 1 && s.badges.includes('cave'), 'finished the caves');
+      const s = await p.evaluate(() => ({ best: game.state.best, caves: game.state[game.state.fire ? 'fire' : 'caves'], badges: game.state.badges, falls: window.falls, stats: game.state.stats })); console.log(plan, hard ? 'hard' : 'normal', len + ' m', JSON.stringify(s), 'built', built.join()); assert(s.caves && s.best[ROUTES[0] + (hard ? '-hard' : '')] >= 1 && s.badges.includes(fire ? 'fire' : 'cave'), 'finished the chapter');
     }
-    await shot('camp'); assert(built.includes('wall') && !errors.length, errors.join('\n')); console.log('Passed', plan, ROUTES[0], portrait ? '(portrait)' : '(landscape)'); await b.close(); server.close(); return;
+    await shot('camp'); assert(built.includes(fire ? 'bridge' : 'wall') && !errors.length, errors.join('\n')); console.log('Passed', plan, ROUTES[0], portrait ? '(portrait)' : '(landscape)'); await b.close(); server.close(); return;
   }
   await shot('000-title'); await click('Make your scout'); await p.fill('#heroname', 'Ziggy'); await click('Ready'); await p.waitForFunction(() => game.trail && !game.fading);
   await walk(20); // The first talk, then the real stick, keyboard and falling in.
