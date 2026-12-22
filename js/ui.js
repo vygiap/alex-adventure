@@ -27,7 +27,7 @@ const FX = {
   good: () => [523, 659, 784].forEach((f, i) => tone(f, i * .1, .28)), check: () => [659, 880].forEach((f, i) => tone(f, i * .09, .22)), no: () => { tone(220, 0, .18, 'sine', .16); tone(175, .12, .24, 'sine', .16); },
   bump: () => tone(160, 0, .22, 'square', .1, 60), splash: () => { tone(700, 0, .3, 'sine', .16, 120); tone(420, .08, .3, 'sine', .12, 90); }, zip: () => tone(300, 0, 1.6, 'sawtooth', .035, 1100),
   moo: () => { tone(175, 0, .35, 'sawtooth', .05, 150); tone(150, .3, .6, 'sawtooth', .05, 105); }, cluck: () => [0, .12, .24].forEach((t, i) => tone(i === 2 ? 760 : 520, t, .08, 'square', .04, i === 2 ? 900 : 430)),
-  thump: () => { tone(120, 0, .12, 'sine', .2, 60); tone(120, .18, .12, 'sine', .2, 60); }, grunt: () => { tone(110, 0, .14, 'sawtooth', .06, 80); tone(125, .18, .2, 'sawtooth', .06, 75); }, heart: () => [440, 349, 262].forEach((f, i) => tone(f, .25 + i * .14, .22, 'triangle', .13)),
+  thump: () => { tone(120, 0, .12, 'sine', .2, 60); tone(120, .18, .12, 'sine', .2, 60); }, screech: () => { tone(1500, 0, .1, 'square', .03, 900); tone(1700, .12, .14, 'square', .03, 800); }, grunt: () => { tone(110, 0, .14, 'sawtooth', .06, 80); tone(125, .18, .2, 'sawtooth', .06, 75); }, heart: () => [440, 349, 262].forEach((f, i) => tone(f, .25 + i * .14, .22, 'triangle', .13)),
   dark: () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * .3, .6, 'sine', .16)), whistle: () => [0, .5, 1].forEach(t => tone(1500, t, .32, 'sine', .08)), badge: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .5))
 };
 export function play(name) { if (!state.sound || !ac) return; try { FX[name](); } catch {} }
@@ -42,7 +42,8 @@ export const hush = () => { try { speechSynthesis.cancel(); } catch {} };
 
 // --- small messages --------------------------------------------------------
 let toastTimer, wordTimer;
-export function toast(t, ms = 4500) { $('toast').textContent = fill(t); $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, ms); }
+// mood: 'good' shows a green tick, 'bad' a red cross.
+export function toast(t, ms = 4500, mood = '') { $('toast').textContent = fill(t); $('toast').className = mood; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, ms); }
 function showWord(span) {
   const w = span.textContent.toLowerCase().replace(/[^a-z'-]/g, ''), b = $('word'), r = span.getBoundingClientRect();
   b.replaceChildren(el('b', { textContent: w }), WORDS[w] || ''); b.hidden = false;
@@ -73,13 +74,13 @@ export function storyText(page, onSentence) {
 }
 
 // --- the panel ----------------------------------------------------------------
-let world; export const useWorld = w => { world = w; };
+export let world; export const useWorld = w => { world = w; };
 export function open(...kids) {
-  const p = $('panel'); hideWord(); p.replaceChildren(...kids); p.hidden = false; p.scrollTop = 0;
+  const p = $('panel'); hideWord(); p.replaceChildren(...kids.filter(k => k != null)); p.hidden = false; p.scrollTop = 0;
   // A thumb still tapping Jump must not press the panel's buttons by mistake.
-  p.inert = true; clearTimeout(p.wake); p.wake = setTimeout(() => p.inert = false, 450); $('toast').hidden = true; p.classList.remove('talk'); document.body.classList.add('reading'); music.fade(.55);
+  p.inert = true; clearTimeout(p.wake); p.wake = setTimeout(() => p.inert = false, 450); $('toast').hidden = true; p.classList.remove('talk', 'quiz'); document.body.classList.add('reading'); music.fade(.55);
   // Slide the 3D view out from behind the panel.
-  requestAnimationFrame(() => { if (p.classList.contains('talk') || p.hidden) return; const r = p.getBoundingClientRect(); world.inset = innerWidth > innerHeight ? [r.width, 0] : [0, r.height]; });
+  requestAnimationFrame(() => { if (p.classList.contains('talk') || p.classList.contains('quiz') || p.hidden) return; const r = p.getBoundingClientRect(); world.inset = innerWidth > innerHeight ? [r.width, 0] : [0, r.height]; });
   return p;
 }
 export function close() { $('panel').hidden = true; document.body.classList.remove('reading'); music.fade(1); world.inset = [0, 0]; hideWord(); hush(); }
@@ -108,17 +109,4 @@ export async function talk(lines) {
     p.classList.add('talk'); world.inset = [0, 0];
   });
   close();
-}
-
-// A line of feedback that sits inside a puzzle.
-export const sayBox = () => { const d = el('div', { className: 'say', hidden: true }); d.setAttribute('role', 'status');
-  d.say = (t, good) => { d.hidden = false; d.className = 'say' + (good ? ' good' : ''); d.replaceChildren(el('b', { textContent: 'Moss: ' }), t); d.scrollIntoView({ block: 'nearest' }); play(good ? 'good' : 'no'); };
-  return d; };
-
-// Hints get stronger with each tap: a nudge, a picture, then a worked example.
-export function hintButton(hints, onUse) {
-  const box = el('div', {}), b = el('button', { textContent: 'Hint' }); let n = 0;
-  b.onclick = () => { if (n >= hints.length) return; box.append(el('div', { className: 'hint', innerHTML: hints[n++] })); onUse(); play('tap');
-    b.textContent = n < hints.length ? 'Another hint' : 'No more hints'; b.disabled = n >= hints.length; box.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
-  return [b, box];
 }

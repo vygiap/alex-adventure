@@ -10,6 +10,9 @@ const KINDS = {
     head: [[.56, .48, .42, WOM2, 0, 0, .16], [.24, .16, .08, B, 0, -.02, .4], [.16, .16, .08, 0x5f4d41, -.21, .29, .1], [.16, .16, .08, 0x5f4d41, .21, .29, .1], [.07, .09, .02, EYE, -.17, .1, .38], [.07, .09, .02, EYE, .17, .1, .38]] },
   kangaroo: { neck: [0, 1.42, .18], speed: 2.6, shy: 1.7, hop: .55, body: [[.56, .7, .56, ROO, 0, .62, -.1], [.44, .56, .4, ROO, 0, 1.1, .04], [.3, .62, .08, ROO2, 0, .78, .2], [.22, .22, .5, ROO, 0, .36, -.55], [.17, .16, .6, ROO, 0, .2, -1], ...[-.27, .27].flatMap(x => [[.18, .46, .42, 0xa3683f, x, .42, -.06], [.17, .12, .72, 0x6b4630, x, .06, .14]]), ...[-.22, .22].flatMap(x => [[.11, .4, .12, ROO, x, 1, .26], [.11, .12, .12, 0x6b4630, x, .8, .3]])],
     head: [[.32, .34, .36, ROO, 0, .08, .06], [.22, .2, .24, ROO2, 0, .02, .32], [.12, .08, .04, B, 0, .08, .45], [.12, .36, .08, ROO, -.12, .4, 0], [.12, .36, .08, ROO, .12, .4, 0], [.05, .24, .02, 0xe3b9a0, -.12, .4, .05], [.05, .24, .02, 0xe3b9a0, .12, .4, .05], [.06, .08, .02, EYE, -.12, .13, .25], [.06, .08, .02, EYE, .12, .13, .25]] },
+  // The bat's wings are its second part, so they can flap.
+  bat: { neck: [0, .04, 0], body: [[.3, .3, .62, 0x4a3428, 0, 0, 0], [.34, .32, .2, 0xc9793a, 0, .02, .3], [.26, .24, .26, 0x4a3428, 0, .06, .5], [.14, .12, .12, 0x2a2226, 0, .02, .68], [.08, .14, .06, 0x2a2226, -.1, .23, .46], [.08, .14, .06, 0x2a2226, .1, .23, .46], [.05, .06, .02, 0xffd76a, -.08, .1, .64], [.05, .06, .02, 0xffd76a, .08, .1, .64]],
+    head: [-1, 1].flatMap(s => [[.4, .05, .56, 0x35282a, s * .33, .08, 0], [.4, .05, .5, 0x2a2226, s * .7, .26, -.04], [.34, .05, .36, 0x35282a, s * 1.03, .46, -.1]]) },
   chicken: { neck: [0, .5, .16], speed: 2.4, shy: 2.1, body: [[.36, .32, .46, W, 0, .36, 0], [.08, .2, .34, 0xe3dccb, -.2, .38, -.02], [.08, .2, .34, 0xe3dccb, .2, .38, -.02], [.2, .28, .12, W, 0, .56, -.24], [.05, .2, .05, 0xf0a12e, -.09, .1, .02], [.05, .2, .05, 0xf0a12e, .09, .1, .02], [.1, .03, .16, 0xf0a12e, -.09, .02, .06], [.1, .03, .16, 0xf0a12e, .09, .02, .06]],
     head: [[.22, .32, .22, W, 0, .1, .04], [.1, .08, .12, 0xf0a12e, 0, .12, .2], [.06, .12, .2, 0xd6382f, 0, .3, .04], [.08, .1, .05, 0xd6382f, 0, .02, .17], [.02, .05, .05, EYE, -.115, .17, .08], [.02, .05, .05, EYE, .115, .17, .08]] }
 };
@@ -22,17 +25,33 @@ function shape(boxes) {
   }
   const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); return g;
 }
+// A pink heart floats over friendly animals and a red ! over wild ones.
+const MARK = { heart: [[.16, .12, .1, 0xff7a90, -.11, .2, 0], [.16, .12, .1, 0xff7a90, .11, .2, 0], [.42, .12, .1, 0xff7a90, 0, .1, 0], [.26, .1, .1, 0xff7a90, 0, 0, 0], [.1, .1, .1, 0xff7a90, 0, -.1, 0]], danger: [[.2, .44, .2, 0xff3b30, 0, .3, 0], [.2, .17, .2, 0xff3b30, 0, -.1, 0]] };
+const TALL = { cow: 2.2, kangaroo: 2.75, wombat: 1.45, chicken: 1.3, bat: .9 }, glow = () => made.glow ??= new THREE.MeshBasicMaterial({ vertexColors: true });
 const made = {}, skin = () => made.skin ??= new THREE.MeshLambertMaterial({ vertexColors: true });
 
 export class Animal {
   // home: the middle of the patch it wanders in. room: how far it may go sideways.
-  constructor(kind, x, y, z, { size = 1, room = 1.9, id = null } = {}) {
+  constructor(kind, x, y, z, { size = 1, room = 1.9, id = null, wild = false, rate = 1.2, mark = true } = {}) {
     const k = this.k = KINDS[kind]; made[kind] ??= [shape(k.body), shape(k.head)]; Object.assign(this, { kind, id, home: [x, z], room, y, size, to: null, wait: Math.random() * 2, run: 0, up: 0, vy: 0, step: Math.random() * 6, cool: 0 });
     this.g = new THREE.Group(); this.body = new THREE.Mesh(made[kind][0], skin()); this.head = new THREE.Mesh(made[kind][1], skin()); this.head.position.set(...k.neck); this.body.castShadow = this.head.castShadow = true;
-    this.g.add(this.body, this.head); this.g.scale.setScalar(size); this.g.position.set(x, y, z); this.g.rotation.y = this.turn = Math.random() * 6;
+    this.g.add(this.body, this.head); Object.assign(this, { wild, rate, t: Math.random() * 6 });
+    if (mark) { const m = wild ? 'danger' : 'heart'; this.sign = new THREE.Mesh(made[m] ??= shape(MARK[m]), glow()); this.sign.position.y = TALL[kind]; this.g.add(this.sign); } this.g.scale.setScalar(size); this.g.position.set(x, y, z); this.g.rotation.y = this.turn = Math.random() * 6;
   }
   hop(v = 4) { if (this.up <= 0) { this.vy = v; this.up = .001; } }
+  // Wild animals go back and forth across the path at a steady pace, so there is always a good moment to pass.
+  patrol(dt, p) {
+    const g = this.g.position, s = Math.sin(this.t * this.rate), v = Math.cos(this.t * this.rate); this.t += dt; this.x = s * 2.35; this.v = v; g.x = this.home[0] + this.x;
+    const up = this.kind === 'kangaroo' ? Math.abs(Math.sin(this.t * 5.5)) * .55 : this.kind === 'bat' ? 1.15 + Math.sin(this.t * 2.3) * .15 : Math.abs(Math.sin(this.t * 9)) * .06; g.y = this.y + up;
+    if (this.kind === 'bat') this.head.scale.y = Math.sin(this.t * 15) * 1.3;
+    const want = v > 0 ? Math.PI / 2 : -Math.PI / 2; let a = want - this.g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); this.g.rotation.y += a * (1 - Math.exp(-dt * 9)); this.float();
+    return Math.hypot(g.x - p.x, g.z - p.z);
+  }
+  // Is the player touching it? A wombat is low enough to jump over.
+  hits(p) { const g = this.g.position, tall = { kangaroo: 1.7, wombat: .7, bat: .3 }[this.kind]; return Math.hypot(g.x - p.x, g.z - p.z) < .7 && p.y < g.y + tall && p.y + 1.4 > g.y - .1; }
+  float() { if (this.sign) { this.sign.rotation.y = -this.g.rotation.y; this.sign.position.y = TALL[this.kind] + Math.sin(this.t * 3) * .07; } }
   move(dt, p) {
+    if (this.wild) return this.patrol(dt, p); this.t += dt; this.float();
     const g = this.g.position, k = this.k, dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz) || 1; this.cool -= dt;
     // Step out of the way instead of blocking the path.
     if (d < k.shy && Math.abs(p.y - this.y) < 1.5) { const side = dx >= 0 ? 1 : -1; this.to = [this.home[0] + side * this.room, g.z + dz / d * .8]; this.run = 1; this.wait = 0; }

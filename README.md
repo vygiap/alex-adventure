@@ -14,11 +14,11 @@ Progress is saved only in the browser on that device. There are no accounts, ads
 
 | File | What it holds |
 |---|---|
-| `js/story.js` | All story text, word meanings, clues and questions |
+| `js/story.js` | All story text, word meanings, signs, animal facts and reading questions |
 | `js/trail.js` | The forest trail: its forks, routes, obstacles and scenery |
 | `js/animals.js` | The animals beside the trail |
 | `js/player.js` | Running, jumping, touch controls and keyboard |
-| `js/puzzles.js` | The hut clues, the chest lock and the campfire questions |
+| `js/puzzles.js` | The quick questions that open gates and locks |
 | `js/music.js` | Original music, played by the code |
 | `js/main.js` | The order of the chapter, menus and free building |
 | `js/world.js` | The camp, people, light and camera |
@@ -27,6 +27,6 @@ Progress is saved only in the browser on that device. There are no accounts, ads
 
 ## Test it
 
-`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
+`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
 
 The 3D library is [three.js](https://threejs.org) 0.170.0 (MIT licence, in `vendor/`). All the art and music is original and made by the code.

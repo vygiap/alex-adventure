@@ -94,8 +94,8 @@ export class Trail {
     ks.forEach((k, r) => {
       const row = { k, miss: 0, cells: [] }, ff = f0 + 1.7 + r * 2.7;
       [-2.5, 0, 2.5].forEach(x => { const ref = { thin: true, x }; row.cells.push(ref); this.step(x, ff, size, size, T, STONE, ref);
-        ref.land = () => { if (ref.gone || this.wet) return; if (ref.n % table === 0) { if (row.done) return; row.done = true; play('place'); note('stones', 'right'); toast(`Yes! ${row.k} × ${table} = ${ref.n}`, 1500); this.hold = { wx: X + x, f: ff, top: T }; }
-          else { row.miss++; note('stones', 'wrong'); const lo = Math.floor(ref.n / table); toast(`${ref.n} is not in the ${table}s. ${lo} × ${table} = ${lo * table} and ${lo + 1} × ${table} = ${(lo + 1) * table}.`, 5000); this.sink(ref, .3, () => fill()); } }; });
+        ref.land = () => { if (ref.gone || this.wet) return; if (ref.n % table === 0) { if (row.done) return; row.done = true; play('place'); note('stones', 'right'); toast(`${row.k} × ${table} = ${ref.n}`, 1500, 'good'); this.hold = { wx: X + x, f: ff, top: T }; }
+          else { row.miss++; note('stones', 'wrong'); toast(`${ref.n} is not in the ${table}s.`, 4000, 'bad'); this.sink(ref, .3, () => fill()); } }; });
       const fill = () => { const keep = [this.cx, this.top]; this.cx = X - X0; this.top = T; const right = row.k * table, bad = shuffle([right - 2, right - 1, right + 1, right + 2, right + 3, right + 5].filter(n => n > 0 && n % table)), ns = shuffle([right, ...bad.slice(0, 2)]);
         row.cells.forEach((c, i) => { c.n = ns[i]; if (c.tag) this.g.remove(c.tag); c.tag = this.label(ns[i], c.x, ff, T + .03, { size: size * .78, bg: row.miss > 2 && c.n === right ? '#ffc247' : '#ffffff' }); }); [this.cx, this.top] = keep; };
       fill(); this.ways.push({ row, table, f: ff, top: T, lane: this.lane, get wx() { return X + row.cells.find(c => c.n % table === 0).x; } });
@@ -131,7 +131,7 @@ export class Trail {
     this.spark(0, f0 + len / 2, climb / 2 * 0 + 1.8 - climb / 2);
   }
   choice(kinds, build) { shuffle(kinds).forEach((k, i) => build(k, [-3.2, 0, 3.2][i])); }
-  loose(ref, why) { ref.land = () => { if (ref.gone) return; note('signs', 'wrong'); toast(why, 6000); this.sink(ref, .25); }; }
+  loose(ref, why) { ref.land = () => { if (ref.gone) return; note('signs', 'wrong'); toast(why, 6000, 'bad'); this.sink(ref, .25); }; }
   towers(kinds) {
     const f = this.gap(7), T = this.top;
     this.choice(kinds, (k, x) => { [1, 2, 3].forEach(n => { const ref = {}; this.step(x, f + 1.2 + (n - 1) * 2, 1.7, 1.7, T + n, k.cols, ref); if (n === 3) { if (k.safe) ref.land = () => note('signs', 'done'); else this.loose(ref, k.why); } if (k.safe) this.way(x, f + 1.2 + (n - 1) * 2, T + n); });
@@ -147,14 +147,15 @@ export class Trail {
       if (k.safe) this.way(x, f + g + .6), this.way(x, f + 8.4);
     });
   }
-  gates(q) {
-    const f = this.path(7, { hw: 5 }) + 4, T = this.top, X = this.X, ns = shuffle([q.answer, ...q.wrong]); let cool = 0; this.moving.push({ move: dt => { cool -= dt; } }); this.ways = this.ways.filter(w => !(w.lane === this.lane && w.f > f - 2.5 && w.f < f + 3));
-    for (const x of [-4.1, -1.35, 1.35, 4.1]) { this.mesh(x, f, 1, 2.8, .6, T + 1.4, 0x95a099); this.solid(x, f, 1, .6, T + 2.8, 2.8); }
-    this.mesh(0, f, 9.2, .5, .7, T + 3, 0x8a9690); this.solid(0, f, 9.2, .7, T + 6, 3.3);
-    [-2.7, 0, 2.7].forEach((x, i) => { const ref = {}, m = this.mesh(x, f, 1.75, 2.8, .4, T + 1.4, 0x8a5a33), tag = this.label(ns[i], x, f - .22, T + 1.7, { flat: false, size: 1.3 }); this.solid(x, f, 1.75, .4, T + 2.8, 2.8, ref);
-      ref.touch = () => { if (cool > 0 || ref.open) return; if (ns[i] === q.answer) { ref.open = true; note('gates', 'done'); play('good'); toast(q.yes, 3500); this.drop(ref.box); let t = 0; const o = { move: dt => { t += dt; m.position.y -= dt * 4; tag.position.y -= dt * 4; if (t > 1) { m.userData.off = tag.userData.off = true; m.visible = tag.visible = false; this.moving = this.moving.filter(z => z !== o); } } }; this.moving.push(o); }
-        else { cool = 1.2; note('gates', 'wrong'); play('no'); toast(q.no(ns[i]), 6000); } };
-      if (ns[i] === q.answer) this.way(x, f - 1.1), this.way(x, f + 1.1); });
+  // A stone gate across the path. It only opens when its questions are answered.
+  gate(title, topics) {
+    this.cp('Answer the questions to open the gate'); const f = this.path(5) + 4, T = this.top, ref = {}, g = { title, topics, parts: [] };
+    for (const x of [-2.4, 2.4]) this.solid(x, f, 1.7, .9, T + 9, 9);
+    this.boxes3([[this.X - 2.4, T + 3.4, f, 1.7, 3.4, .9, 0x95a099], [this.X + 2.4, T + 3.4, f, 1.7, 3.4, .9, 0x95a099], [this.X, T + 3.85, f, 6.6, .7, 1, 0x8a9690]], f, this.see);
+    g.parts = [this.mesh(0, f, 3.2, 3.2, .4, T + 1.6, 0x8a5a33), this.mesh(0, f - .22, 3.2, .25, .06, T + .6, 0x6b4426), this.mesh(0, f - .22, 3.2, .25, .06, T + 2.8, 0x6b4426), this.label('?', 0, f - .26, T + 1.7, { flat: false, size: 1.7, bg: '#ffc247' })]; this.solid(0, f, 3.2, .4, T + 9, 9, ref);
+    ref.touch = () => { if (!g.open && !g.asked) this.onGate?.(g); };
+    g.lift = () => { g.open = true; this.drop(ref.box); play('check'); let t = 0; const o = { move: dt => { t += dt; for (const m of g.parts) m.position.y += dt * 3.6; if (t > 1) { for (const m of g.parts) m.visible = !(m.userData.off = true); this.moving = this.moving.filter(z => z !== o); } } }; this.moving.push(o); };
+    this.path(4);
   }
   tunnel(len, to = this.cx) { const f = this.path(len, { hw: 1, cliff: 4, to }); const l = []; for (let i = 0; i < this.f - f; i += 2) { const r = this.rows.get(f + i).at(-1), x = X0 + r.cx; l.push([x - .85, r.top + 1.3, f + i + .5, .3, 1.3, .5, 0x7f8a86], [x + .85, r.top + 1.3, f + i + .5, .3, 1.3, .5, 0x7f8a86], [x, r.top + 1.6, f + i + .5, 2.3, .3, .5, 0x95a099]); if (i % 4 === 0) { this.cx = r.cx; this.mesh(.8, f + i + 1.4, .2, .3, .2, r.top + .15, 0x9ff5d8, true); this.mesh(.8, f + i + 1.4, .42, .14, .42, r.top + .36, 0x5fd6c4, true); } } this.cx = to; this.boxes3(l, f + len / 2); this.zones.push([f - .3, this.f + .3, this.lane]); this.spark(0, f + Math.floor(len / 2) + .5, .7); }
   zip(len, drop, more = {}) {
@@ -168,11 +169,11 @@ export class Trail {
   // Each route runs beside the others through the trees, and they all meet again.
   fork(sign, routes, { event } = {}) {
     const three = routes.length > 2, s0 = three ? [-8, 0, 8] : [-5, 5], away = three ? [-23, 0, 23] : [-16, 16], hw = three ? 11 : 8;
-    this.path(3, { hw: 5 }); const c = this.cp('Read the sign, then choose your path', { sign, event, fork: true }); this.path(8, { hw });
+    this.path(3, { hw: 5 }); const c = this.cp('Choose a path', { sign, event, fork: true }); this.path(8, { hw });
     const f0 = this.f, cx = this.cx, T = this.top, land = this.land, ends = [];
     routes.forEach((r, i) => {
       this.f = f0; this.cx = cx + s0[i]; this.top = T; this.lane = r.id; this.land = r.land || land; this.way(0, f0 - .45);
-      this.mesh(-2.4, f0 + .4, .2, 2, .2, T + 1, 0x7a5230); this.mesh(-1.4, f0 + .4, 2.9, .75, .16, T + 1.9, r.col); this.label(r.short, -1.4, f0 + .3, T + 1.9, { flat: false, size: .62, wide: 4, bg: '#0000', fg: '#ffffff' });
+      this.mesh(-2.4, f0 + .6, .2, 2, .2, T + 1, 0x7a5230); this.mesh(-1.4, f0 + .4, 3.3, 1.35, .16, T + 2.1, r.col); this.label(r.short, -1.4, f0 + .3, T + 2.4, { flat: false, size: .72, wide: 4, bg: '#0000', fg: '#ffffff' }); this.label(r.tip, -1.4, f0 + .3, T + 1.8, { flat: false, size: .46, wide: 7, bg: '#0000', fg: '#ffe7a8' });
       this.path(14, { to: cx + away[i] }); this.cp(r.goal, { route: r.id }); this.path(3); r.build(); ends.push({ f: this.f, cx: this.cx, top: this.top });
     });
     const back = ends.map((e, i) => Math.ceil(Math.abs(e.cx - cx - s0[i]) * 1.35)), topEnd = Math.max(...ends.map(e => e.top)), join = Math.max(...ends.map((e, i) => e.f + Math.abs(topEnd - e.top) * 3 + back[i]));
@@ -183,29 +184,31 @@ export class Trail {
 
   // --- the whole trail ------------------------------------------------------------------
   build() {
-    const h = this.hard, S = SIGNS, tbl = t => ({ title: S.stones.title, text: S.stones.text.map(s => s.replaceAll('{t}', t)) }), nums = n => shuffle([3, 4, 6, 7, 8, 9]).slice(0, n), [a, b, c] = h ? [6, 7, 8] : [4, 3, 6];
-    const table = (t, n, size) => { this.cp(`Jump only on the ${t} times table`, { sign: tbl(t) }); this.path(4); this.stones(t, nums(n), size); this.path(3); };
+    const h = this.hard, S = SIGNS, nums = n => shuffle([3, 4, 6, 7, 8, 9]).slice(0, n), [a, b, c] = h ? [6, 7, 8] : [4, 3, 6];
+    const table = (t, n, size) => { this.cp(`Jump on the ${t}s: ${t}, ${t * 2}, ${t * 3}, ${t * 4}...`); this.path(4); this.stones(t, nums(n), size); this.path(3); };
     // Level 1: the edge of the forest.
     this.level = 1; this.path(4); this.cp('Follow the trail into the forest', { event: 'start' }); this.path(7, { to: -3 }); this.path(8, { to: 2 }); this.cp('Jump over the fallen logs'); this.hurdles(2); this.cp('Hop across the stream'); this.path(3); this.hops([[0], [1, .2], [-.5, .3]]); this.path(8, { to: -2 });
     this.fork(S.fork1, [
-      { id: 'stream', short: 'Stream', col: 0x2f7fa8, goal: 'You chose the stream path', build: () => { table(a, 4); this.path(6, { to: this.cx - 3 }); this.cp('Ride the moving rafts'); this.path(3); this.rafts(2, .85); this.path(4); } },
-      { id: 'giants', short: 'Giants', col: 0x7a5230, goal: 'You chose the fallen giants', build: () => { this.hurdles(2); this.cp('Walk along the giant log. Watch the bag!'); this.path(3); this.beam(10, h ? .8 : 1.3, [5], 1.6); this.path(6, { to: this.cx + 3 }); this.cp('Quick! These planks fall when you step on them'); this.path(3); this.crumble([0, 1, 0], .85); this.path(4); } }
+      { id: 'stream', tip: 'Numbers and rafts', short: 'Stream', col: 0x2f7fa8, goal: 'Follow the stream', build: () => { table(a, 4); this.path(6, { to: this.cx - 3 }); this.cp('Ride the moving rafts'); this.path(3); this.rafts(2, .85); this.path(4); } },
+      { id: 'giants', tip: 'Logs and a big bag', short: 'Giants', col: 0x7a5230, goal: 'Jump over the giant logs', build: () => { this.hurdles(2); this.cp('Walk the log. Dodge the bag!'); this.path(3); this.beam(10, h ? .8 : 1.3, [5], 1.6); this.path(6, { to: this.cx + 3 }); this.cp('Run! The planks fall'); this.path(3); this.crumble([0, 1, 0], .85); this.path(4); } }
     ], { event: 'dark' });
+    this.gate('The forest gate', ['table', 'read1']);
     // Level 2: the deep forest.
-    this.level = 2; this.land = 'deep'; this.path(10, { to: 4 }); this.cp('Look inside the ranger\'s hut', { event: 'hut' }); this.hutAt = [this.X - 8, this.f + 5]; this.path(12, { hw: 4 }); this.path(8, { to: 0 });
+    this.level = 2; this.land = 'deep'; this.path(10, { to: 4 }); this.cp('Look inside the hut', { event: 'hut' }); this.hutAt = [this.X - 8, this.f + 5]; this.path(12, { hw: 4 }); this.path(8, { to: 0 });
     this.fork(S.fork2, [
-      { id: 'falls', short: 'Waterfall', col: 0x2f7fa8, goal: 'You chose the waterfall', build: () => { this.cp('Cross in front of the waterfall'); this.path(3); this.gapStyle = { falls: true, cliff: 9 }; const f = this.f; this.rafts(4, 1.1); this.fallsAt = [this.X + 6.6, f, this.f, this.top]; this.gapStyle = null; this.path(6, { to: this.cx - 3 }); table(b, 5, 1.7); } },
-      { id: 'tunnels', short: 'Tunnels', col: 0x6b5a4a, goal: 'You chose the wombat tunnels', build: () => { this.cp('Crawl through the wombat tunnel'); this.path(2); this.tunnel(9, this.cx + 3); this.path(3); const q = h ? S.gatesHard : S.gates; this.cp(q.goal, { sign: q }); this.path(4, { hw: 4 }); this.gates(q); this.tunnel(9, this.cx - 3); this.path(3); this.cp('Hop over the underground pool'); this.path(3); this.hops([[1], [-1, .4], [1, .6], [0, .3]]); this.path(3); } },
-      { id: 'trees', short: 'Treetops', col: 0x2f8a55, goal: 'You chose the treetops', build: () => { this.cp('Climb the safe tower', { sign: S.towers }); this.path(4, { hw: 5 }); this.towers(S.towers.kinds); this.path(5); this.cp('Balance high in the trees'); this.gapStyle = { deep: true }; this.path(2); this.beam(10, h ? .75 : 1.1, [3.4, 7.2], 1.9); this.gapStyle = null; this.path(5); this.cp('Grab the flying fox!'); this.path(3); this.zip(24, 3); this.path(6); } }
+      { id: 'falls', tip: 'Rafts and numbers', short: 'Waterfall', col: 0x2f7fa8, goal: 'Walk to the waterfall', build: () => { this.cp('Ride the rafts past the waterfall'); this.path(3); this.gapStyle = { falls: true, cliff: 9 }; const f = this.f; this.rafts(4, 1.1); this.fallsAt = [this.X + 6.6, f, this.f, this.top]; this.gapStyle = null; this.path(6, { to: this.cx - 3 }); table(b, 5, 1.7); } },
+      { id: 'tunnels', tip: 'Crawl in the dark', short: 'Tunnels', col: 0x6b5a4a, goal: 'Find the tunnel', build: () => { this.cp('Crawl through the wombat tunnel'); this.path(2); this.tunnel(9, this.cx + 3); this.path(3); this.gate('The tunnel gate', ['table']); this.path(2); this.tunnel(9, this.cx - 3); this.path(3); this.cp('Hop over the underground pool'); this.path(3); this.hops([[1], [-1, .4], [1, .6], [0, .3]]); this.path(3); } },
+      { id: 'trees', tip: 'Climb and zip line', short: 'Treetops', col: 0x2f8a55, goal: 'Find the towers', build: () => { this.cp(S.towers.goal, { sign: S.towers }); this.path(4, { hw: 5 }); this.towers(S.towers.kinds); this.path(5); this.cp('Walk the log. Dodge the bags!'); this.gapStyle = { deep: true }; this.path(2); this.beam(10, h ? .75 : 1.1, [3.4, 7.2], 1.9); this.gapStyle = null; this.path(5); this.cp('Ride the zip line!'); this.path(3); this.zip(24, 3); this.path(6); } }
     ]);
+    this.gate('The mountain gate', ['word', 'read2']);
     // Level 3: the mountain.
     this.level = 3; this.land = 'mount'; this.path(12, { climb: 2, to: -3 }); this.path(6, { to: 0 });
-    this.fork(h ? { ...S.fork3, text: S.fork3.hard } : S.fork3, [
-      { id: 'cliff', short: 'Cliff', col: 0x8a5a33, goal: 'You chose the cliff path', build: () => { this.cp('Jump over the rolling logs'); this.path(3); this.rollers(20, 3, 2, 4); this.path(3); this.gapStyle = { deep: true }; this.cp('Keep your balance. The bags swing faster here'); this.path(3); this.beam(14, h ? .7 : 1, [3.5, 7, 10.8], 2.4); this.path(4); this.cp('Run! The planks fall fast'); this.path(3); this.crumble([0, 1.3, 0, -1.3, 0], .5); this.gapStyle = null; this.path(3); } },
-      { id: 'ravine', short: 'Ravine', col: 0x4a5a78, goal: 'You chose the ravine', build: () => { this.gapStyle = { deep: true }; this.cp('Choose the safe bridge', { sign: S.bridges }); this.path(4, { hw: 5 }); this.bridges(S.bridges.kinds); this.gapStyle = null; this.path(5); table(c, 5, 1.6); this.cp('Climb out of the ravine'); this.path(3); this.climb(4); this.path(3); } }
+    this.fork(S.fork3, [
+      { id: 'cliff', tip: 'Rolling logs', short: 'Cliff', col: 0x8a5a33, goal: 'Climb the cliff path', build: () => { this.cp('Jump over the rolling logs'); this.path(3); this.rollers(20, 3, 2, 4); this.path(3); this.gapStyle = { deep: true }; this.cp('Walk the log. Dodge the bags!'); this.path(3); this.beam(14, h ? .7 : 1, [3.5, 7, 10.8], 2.4); this.path(4); this.cp('Run! The planks fall fast'); this.path(3); this.crumble([0, 1.3, 0, -1.3, 0], .5); this.gapStyle = null; this.path(3); } },
+      { id: 'ravine', tip: 'Tricky bridge', short: 'Ravine', col: 0x4a5a78, goal: 'Go down to the bridges', build: () => { this.gapStyle = { deep: true }; this.cp(S.bridges.goal, { sign: S.bridges }); this.path(4, { hw: 5 }); this.bridges(S.bridges.kinds); this.gapStyle = null; this.path(5); table(c, 5, 1.6); this.cp('Climb out of the ravine'); this.path(3); this.climb(4); this.path(3); } }
     ]);
-    // The summit, the chest and the last flying fox down to camp.
-    this.level = 4; this.path(12, { climb: 2 }); this.cp('Open the locked chest', { event: 'chest' }); this.chestAt = [this.X + 1.8, this.f + 4, this.top]; this.path(9, { hw: 5 }); const q = h ? S.foxHard : S.fox; this.cp(q.goal, { sign: q }); this.path(4, { hw: 5 }); this.gates(q); this.path(3); this.cp('Grab the last flying fox, all the way to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
+    // The summit, the chest and the last zip line down to camp.
+    this.gate('The summit gate', ['fraction', 'read2']); this.level = 4; this.path(12, { climb: 2 }); this.cp('Open the locked chest', { event: 'chest' }); this.chestAt = [this.X + 1.8, this.f + 4, this.top]; this.path(9, { hw: 5 }); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
   }
   props() {
     const at = (x, f) => { this.cx = x - X0; return f; };
@@ -224,10 +227,10 @@ export class Trail {
 
   // Animals live on the open parts of the path. Each one has its own fact to find.
   herd() {
-    const who = { edge: ['cow', 'chicken', 'kangaroo'], deep: ['wombat', 'kangaroo', 'chicken', 'cow'], mount: ['kangaroo', 'wombat', 'cow', 'chicken'] }, n = {}, turn = {};
-    for (const s of this.spots.filter(s => s.f < this.end && !this.cps.some(c => c.lane === s.lane && Math.abs(c.f - s.f) < 2.5))) {
-      const r = this.rows.get(s.f).find(r => r.lane === s.lane), list = who[s.land]; turn[s.land] = (turn[s.land] ?? -1) + 1; const kind = list[turn[s.land] % list.length], i = n[kind] = (n[kind] ?? -1) + 1;
-      for (let k = 0; k < (kind === 'chicken' ? 3 : 1); k++) { const a = new Animal(kind, X0 + r.cx, r.top, -(s.f + .5) - (k ? (k - 1.5) * 1.6 : 0), { id: `${kind}-${i % ANIMALS[kind].facts.length}`, size: k ? .8 : 1 }); a.g.position.x += (rnd(s.f, k) - .5) * 3.4; this.add(a.g, s.f); this.animals.push(a); }
+    const who = { edge: ['cow', 'chicken', 'kangaroo'], deep: ['wombat', 'chicken', 'bat', 'cow', 'kangaroo'], mount: ['kangaroo', 'bat', 'wombat', 'cow'] }, rate = { edge: 1.1, deep: 1.35, mount: 1.6 }, n = {}, turn = {}, last = {};
+    for (const s of this.spots.filter(s => s.f < this.end && (!s.lane || s.f > this.cps.find(c => c.route === s.lane).f) && !this.cps.some(c => c.lane === s.lane && Math.abs(c.f - s.f) < 2.5))) {
+      if (s.f - (last[s.lane] ?? -99) < 9) continue; last[s.lane] = s.f; const r = this.rows.get(s.f).find(r => r.lane === s.lane), list = who[s.land]; turn[s.land] = (turn[s.land] ?? -1) + 1; const kind = list[turn[s.land] % list.length], i = n[kind] = (n[kind] ?? -1) + 1;
+      for (let k = 0; k < (kind === 'chicken' ? 3 : 1); k++) { const a = new Animal(kind, X0 + r.cx, r.top, -(s.f + .5) - (k ? (k - 1.5) * 1.6 : 0), { id: `${kind}-${i % ANIMALS[kind].facts.length}`, size: k ? .8 : 1, mark: !k, wild: !!ANIMALS[kind].wild, rate: rate[s.land] * (this.hard ? 1.2 : 1) }); a.lane = s.lane; a.f = s.f + .5; if (!a.wild) a.g.position.x += (rnd(s.f, k) - .5) * 3.4; this.add(a.g, s.f); this.animals.push(a); }
     }
   }
   // Trees, banks and water, filled in around whatever trail was built.
@@ -285,12 +288,15 @@ export class Trail {
     this.onReach?.(c, quiet, was);
   }
   stars(lane) { const s = this.sparks.filter(s => s.lane === lane); return [true, this.splashes <= 1, s.every(q => q.got)]; }
-  splash(p) { this.wet = .75; this.splashes++; this.tries++; play('splash'); this.world.burst(p.x, p.y, p.z, 0xbfe6f5); this.onSplash?.(); }
+  // Lose a life, by falling in or by touching a wild animal.
+  splash(p, animal) { this.wet = .75; this.splashes++; this.tries++; play(animal ? 'bump' : 'splash'); this.world.burst(p.x, p.y + (animal ? .8 : 0), p.z, animal ? [0xff5a5f, 0xffc247] : 0xbfe6f5); this.onSplash?.(animal); }
   update(dt, p) {
     const f = -p.z; for (const m of [...this.moving]) m.move(dt, p);
     p.crouch = this.zones.some(([a, b, l]) => f > a && f < b && l === this.on);
     for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 1 && Math.hypot(p.x - s.x, p.z - s.z) < .95 && Math.abs(p.y + .8 - s.y) < 1.2) { s.got = true; s.m.visible = false; s.m.userData.off = true; play('spark'); this.world.burst(s.x, s.y, s.z, 0xffc247, 7); this.onSpark?.(); }
-    if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); } return; }
+    if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); this.calm = 1.5; } return; }
+    // A touch from a wild animal costs a life. There is a short safe time after coming back.
+    this.calm = Math.max(0, (this.calm || 0) - dt); if (!this.calm && !p.riding) { const a = this.animals.find(a => a.wild && a.hits(p)); if (a) return this.splash(p, a); }
     for (const z of this.foxes) {
       if (z.u < 0 && !z.done && Math.abs(f - z.f0) < .8 && Math.abs(p.x - z.wx) < 1.1 && Math.abs(p.y - z.y0) < 2) { z.u = 0; z.v = .05; play('zip'); }
       if (z.u >= 0 && z.u < 1) { const L = z.f1 - z.f0; z.v = Math.min(11 / L, z.v + dt * 4 / L); z.u = Math.min(1, z.u + z.v * dt); p.put(z.wx, z.y0 + (z.y1 - z.y0) * z.u + .2, -(z.f0 + L * z.u)); p.turn = Math.PI; p.riding = z.u < 1; z.grip.position.set(p.x, p.y + 1.6, p.z); if (z.u === 1) { p.vz = -4; z.done = true; } return; }
@@ -305,7 +311,7 @@ export class Trail {
   live(dt, p) {
     this.clock += dt; const f = -p.z; if (Math.abs(f - (this.culled ?? -99)) > 3) { this.culled = f; this.cull(f); }
     this.sparks.forEach((s, i) => { if (!s.got && s.m.visible) { s.m.rotation.y = this.clock * 2 + i; s.m.position.y = s.y + Math.sin(this.clock * 3 + i) * .1; } });
-    for (const a of this.animals) if (a.g.visible && Math.abs(a.g.position.z - p.z) < 45) { const d = a.move(dt, p); if (d < 1.9 && a.cool <= 0 && !this.wet && Math.abs(p.y - a.y) < 1.5) { a.cool = 9; a.hop(); this.onAnimal?.(a); } }
+    for (const a of this.animals) if (a.g.visible && Math.abs(a.g.position.z - p.z) < 45) { const d = a.move(dt, p); if (d < (a.wild ? 6.5 : 1.9) && (a.wild ? !a.seen : a.cool <= 0) && !this.wet && Math.abs(p.y - a.y) < 1.5) { a.cool = 9; a.seen = true; if (!a.wild) a.hop(); this.onAnimal?.(a); } }
     for (const { e, k } of this.eyes) { const s = Math.sin(this.clock * .9 + k) > -.75 && (this.clock + k) % 4 > .16 ? .2 : .01; e[0].scale.y = e[1].scale.y = s; }
     for (const z of this.foxes) if (z.done && Math.abs(f - z.f1) > 6 && f < z.f0) { z.done = false; z.u = -1; z.grip.position.set(z.wx, z.y0 + 1.75, -z.f0); }
 this.mark.visible = f < this.summit - 6; this.mark.position.set(X0 + 8 + (p.x - X0) * .8, 0, p.z - 205);
