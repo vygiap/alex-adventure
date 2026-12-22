@@ -27,6 +27,15 @@ const MAKE = {
     const x = level > 1 ? int(120, 180) : int(41, 90), y = level > 1 ? int(35, 95) : int(12, 38), d = x - y;
     return { clue: `Moss has ${x} sticks. The fire burns ${y} of them.`, ask: 'How many sticks are left?', options: [d, ...near(d, [d + 10, d - 10, x + y])], why: `${x} − ${y} = ${d}` };
   },
+  divide(level) {
+    const a = pick([[3, 4, 5], [4, 6, 8], [6, 7, 8], [7, 8, 9]][level - 1]), b = int(3, 9), n = a * b;
+    return { ask: `${n} ÷ ${a} = ?`, options: [b, ...near(b, shuffle([b + 1, b - 1, b + 2]))], why: `${a} × ${b} = ${n}, so ${n} ÷ ${a} = ${b}` };
+  },
+  // Rectangles: how many squares inside, or how far around.
+  shape(level) {
+    const a = int(3, level < 3 ? 5 : 8), b = a + int(1, 4), round = level > 1 && Math.random() < .5, r = round ? 2 * (a + b) : a * b, what = `A cave floor is ${b} metres long and ${a} metres wide.`;
+    return round ? { clue: what, ask: 'How far is it all the way around?', options: [r, ...near(r, [a + b, a * b, r + 2, r - 2])], why: `${b} + ${a} + ${b} + ${a} = ${r}` } : { clue: `${what} One tile covers 1 square metre.`, ask: 'How many tiles cover the floor?', options: [r, ...near(r, [2 * (a + b), r + a, r - b, a + b])], why: `${b} × ${a} = ${r}` };
+  },
   fraction(level) {
     if (level === 3) { const n = int(1, 9); return { ask: `Which is the same as ${n}/10?`, bar: [n, 10], options: [`0.${n}`, `${n}.0`, `0.0${n}`], why: `${n}/10 is ${n} tenths, and we write that 0.${n}` }; }
     if (level === 4) { const n = int(3, 8), m = int(1, n - 1), h = int(n + 1, 9); return { ask: 'Which number is the biggest?', options: [`0.${n}`, `0.${m}`, `0.0${h}`], why: `0.${n} has the most tenths` }; }
@@ -42,8 +51,8 @@ function reading(level) {
 
 // --- learning from the answers ----------------------------------------------------
 // Maths and reading each have a level. Two right in a row moves it up, and two wrong in a row moves it down.
-export const LEVELS = { maths: 4, read: 3 };
-const learn = () => state.learn, track = topic => topic === 'read' ? 'read' : 'maths', levelOf = (topic, hard) => Math.min(LEVELS[track(topic)], (learn().levels[track(topic)] || 1) + (hard ? 1 : 0));
+export const LEVELS = { maths: 4, read: 4 };
+const learn = () => state.learn, track = topic => topic === 'read' ? 'read' : 'maths'; export const levelOf = (topic, hard) => Math.min(LEVELS[track(topic)], (learn().levels[track(topic)] || 1) + (hard ? 1 : 0));
 const name = q => `${q.clue || ''}|${q.ask}`;
 export const create = (topic, level) => ({ ...(topic === 'read' ? reading(level) : { skill: topic, ...MAKE[topic](level) }), topic });
 // Missed questions wait in a list. One comes back at each later gate, until it is right the first time.
@@ -87,7 +96,7 @@ function one(title, q, at, of, end, go) {
       // After a mistake there is a moment to look at the right answer.
       if (!ok) setTimeout(() => more.disabled = false, 1800);
     };
-    const p = open(el('div', { className: 'top' }, el('b', { textContent: title }), dots, q.back ? el('em', { textContent: 'This one is back!' }) : '', el('button', { textContent: 'Read to me', onclick: () => speak([q.clue, q.ask.replace('×', 'times').replace('? =', 'what equals').replace('= ?', 'equals what?')].filter(Boolean).join(' ')) })),
+    const p = open(el('div', { className: 'top' }, el('b', { textContent: title }), dots, q.back ? el('em', { textContent: 'This one is back!' }) : '', el('button', { textContent: 'Read to me', onclick: () => speak([q.clue, q.ask.replace('×', 'times').replace('÷', 'divided by').replace('? =', 'what equals').replace('= ?', 'equals what?')].filter(Boolean).join(' ')) })),
       q.clue ? storyText({ text: [q.clue] }) : null, q.bar ? el('div', { className: 'pic', innerHTML: bar(...q.bar) }) : null, el('p', { className: 'ask', textContent: q.ask }), row, result);
     p.classList.add('quiz'); world.inset = [0, 0];
   });

@@ -29,6 +29,8 @@ export const PLANS = {
     return { kind: 'steps', w, high, left: [], need: one * w, goal: 'Build steps up the cliff', title: 'Build steps up the cliff', text: `The steps are ${list} blocks high.${w > 1 ? ' Each step is 2 blocks wide.' : ''}`, ask: 'How many blocks do you need?', why: l.join(' + ') + ` = ${one}${w > 1 ? `, then ${one} × 2 = ${one * w}` : ''}`, clue: 'Add the numbers on the steps.' + (w > 1 ? ' Then double it.' : '') };
   }
 };
+// Added after the others: a wall that shades a light.
+PLANS.wall = level => { const [w, high] = [[4, 3], [int(4, 5), 4], [6, 4], [int(6, 7), 5]][level - 1]; return { kind: 'wall', w, len: 5, high, left: [], need: w * high, goal: 'Build a shade', title: 'Build a shade', text: `The shade is ${w} blocks wide and ${high} blocks high.`, ask: 'How many blocks do you need?', why: `${high} × ${w} = ${w * high}`, clue: `There are ${high} rows, with ${w} in each row.` }; };
 export const plan = (kind, hard) => PLANS[kind](levelNow(hard));
 
 export let site = null; // The building work on screen. The play test reads this.
@@ -67,7 +69,7 @@ function place(s, bag) {
     const step = () => { if (!at || over) return; const q = bag && s.find(...at); if (q) put(q); if (!bag || !s.empty().length) end(); };
     const on = [['pointerdown', e => { if (help.disabled) return; try { view.setPointerCapture(e.pointerId); } catch {} at = [e.clientX, e.clientY]; step(); clearInterval(timer); if (!over) timer = setInterval(step, 80); }], ['pointermove', e => { if (at) { at = [e.clientX, e.clientY]; step(); } }], ['pointerup', () => { if (!help.disabled) stop(); }], ['pointercancel', () => { if (!help.disabled) stop(); }]];
     for (const [t, f] of on) view.addEventListener(t, f);
-    paint(); show(); panel(el('div', { className: 'top' }, left), el('p', { className: 'ask', textContent: s.plan.kind === 'steps' ? 'Tap the steps to stack your blocks.' : 'Slide your finger over the gap to build.' }), colours, el('div', { className: 'row' }, help));
+    paint(); show(); panel(el('div', { className: 'top' }, left), el('p', { className: 'ask', textContent: s.plan.kind === 'steps' ? 'Tap the steps to stack your blocks.' : s.plan.kind === 'wall' ? 'Slide your finger over the shade to build.' : 'Slide your finger over the gap to build.' }), colours, el('div', { className: 'row' }, help));
   });
 }
 

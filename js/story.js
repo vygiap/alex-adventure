@@ -9,6 +9,11 @@ export const TALK = {
   dark: [['Moss', 'Oh no! The beacon went dark. The embers are gone!'], ['Moss', 'Did you hear that? Three whistles. Somebody is lost out there.']],
   torch: [['Moss', 'Look, a head torch! Now we can see in the dark. Three doors ahead hide three keys. Let\'s find them.']],
   build: [['Moss', 'The bridge is gone! Let\'s use your blocks to build a new one.'], ['Moss', 'Work out how many blocks we need. If you get it exactly right, I will give them all back!']],
+  // Chapter 2.
+  cave: [['Moss', 'Look! Small footprints, shiny with silver dust. They go into the Crystal Caves.'], ['Moss', 'These crystals fade in and out. Jump when they shine!']],
+  dark2: [['Moss', 'It is so dark in here. Your torch is all we have. Go slowly.']],
+  moth: [['Moss', 'That is the biggest moth I have ever seen! Stay off the red strip, and jump over the dust rings.'], ['Moss', 'When a stone glows, stand on it. We will find a way to calm her.']],
+  wren: [['Wren', 'You followed my notes! I am Wren. I only wanted to help the moths.'], ['Moss', 'But without the beacon, nobody can find the way at night.'], ['Wren', 'Then the beacon needs a shade, like the one you built! Bright for scouts, and dark for moths.'], ['Wren', 'Four embers are still missing. The moths carried them far away. Let\'s ride home and make a plan!']],
   rope: [['Moss', 'I can see the campfire! But look behind you. The moths want the ember. RUN!']]
 };
 
@@ -18,6 +23,10 @@ export const PAGES = {
   hut: { title: 'The ranger\'s hut', text: ['The hut is empty, but the kettle is still warm.', 'Two mugs sit on the table. One big coat hangs by the door. Next to it is a small, empty hook.'] },
   chest: { title: 'The locked chest', text: ['A wooden chest! Silver moths fly around it.', 'It has three locks, and you have three keys. Click, click, click!'] },
   ember: { title: 'One ember, one note', text: ['Inside is a warm, glowing ember. Under it is a note in small, wobbly writing.', '"Too bright! They fly round and round and never get home. I am sorry."'] },
+  note1: { title: 'Wren\'s first note', text: ['"The beacon is so bright that the moths fly around it all night. They forget to eat. By morning they are too tired to fly home."', '"So I took the embers out, one by one. The sky went dark, and the moths flew away to feed. It worked!"'] },
+  note2: { title: 'Wren\'s second note', text: ['"I hid one ember deep in this cave, where no moth would ever find it. I was wrong. Something enormous found it first."', '"She circles the ember all night and will not leave. She does not look angry to me. I think she has lost something small."'] },
+  moth: { title: 'Under her wing', text: ['The giant moth folds her wings and grows quiet. Now that the light is shaded, she can see.', 'Behind the stone, something moves. A tiny moth, no bigger than your hand, crawls out and climbs onto her back.'] },
+  home: { title: 'Two embers home', text: ['Ranger Hazel hugs Wren for a long time. Then she puts the second ember in the beacon, behind a new shade.', 'The path glows softly. High above, two moths fly past the light, one big and one small. They do not stop.'] },
   back: { title: 'Back at the campfire', text: ['"You made it!" says Ranger Hazel. She looks around the campfire, and her smile fades.', '"Has anybody seen Wren?" Nobody has.'] }
 };
 
@@ -30,6 +39,11 @@ export const ASK = {
   keys: [H('Think of the table in the hut. Two people had a drink', Q('recall', '', 'How many mugs were in the hut?', ['2', '4', '1'], 'Two mugs sat on the table')),
     H('Remember the whistle: peep, peep, peep', Q('recall', '', 'How many times did the whistle blow?', ['3', '1', '6'], 'The whistle blew three times')),
     H('It is more than five', Q('recall', '', 'How many embers burned in the beacon?', ['6', '3', '10'], 'Moss told you: six embers burned in the beacon'))],
+  note1: [H('Read the last part of the note again', Q('infer', '"They forget to eat. By morning they are too tired to fly home."', 'Why did Wren take the embers?', ['To help the moths', 'To cook dinner', 'To scare the scouts'], 'With no bright light, the moths flew away to feed')),
+    H('Think about what Wren did for the moths', Q('infer', 'Wren saw tired moths and tried to fix the problem.', 'What is Wren like?', ['Caring', 'Lazy', 'Greedy'], 'Wren saw that the moths were in trouble and wanted to help'))],
+  note2: [H('Who is small, and would be missed very much?', Q('predict', '"I think she has lost something small."', 'What could the giant moth be looking for?', ['Her baby', 'A bigger cave', 'The scouts'], 'She will not leave, because somebody small needs her'))],
+  notes: [H('Moths that never eat get tired. What did they need?', Q('recall', '', 'What happened when the sky went dark?', ['The moths flew away to feed', 'The moths fell asleep', 'The moths found the cave'], 'With no bright light, the moths went to find food'))],
+  calm: [H('She circles the light. What does the light stop her doing?', Q('infer', 'The light is so bright that she can\'t see into the dark corners.', 'What will help her most?', ['Less light', 'More light', 'Loud music'], 'With less light, she can see what she is looking for'))],
   ember: [H('What was flying around the chest?', Q('infer', '"Too bright! They fly round and round and never get home."', 'Who is the note talking about?', ['The moths', 'The cows', 'The scouts'], 'Moths fly round and round a bright light'))]
 };
 // Short reading questions for the gates, from level 1 (easiest) to level 3.
@@ -59,6 +73,12 @@ export const READING = [
   Q('predict', 'Moss dug under the fence last night, and the night before. Tonight there is a carrot on the other side.', 'What will Moss probably do?', ['Dig under the fence', 'Jump over the moon', 'Paint the fence'], 'He has done it twice, and now there is a carrot too', 3),
   Q('infer', 'Sam looked at the last sandwich. He looked at Tilly, who had dropped hers. He slid the plate across to her.', 'What is Sam like?', ['Kind', 'Greedy', 'Angry'], 'He gave away the last sandwich', 3),
   Q('infer', '"I am not scared," said Tilly. Her torch shook in her hand, and she moved closer to Hazel.', 'How does Tilly really feel?', ['Scared', 'Brave', 'Bored'], 'Her words say one thing, but her shaking hand shows another', 3),
+  Q('main', 'Wombats are busy at night. They dig long tunnels with strong claws. Other animals shelter in the tunnels when there is a bushfire. A wombat hole can save many lives.', 'What is the best title?', ['How wombats help others', 'Why wombats sleep', 'The biggest bushfire'], 'The last two sentences show how the tunnels help other animals', 4),
+  Q('infer', 'Ana checked the map again. She looked left, then right, then back at the map. The sun was low, and nobody had spoken for a while.', 'What is the problem?', ['They are lost', 'They are hungry', 'They are early'], 'She keeps checking the map, and everyone has gone quiet', 4),
+  Q('predict', 'Sam put the ice blocks in his bag at breakfast. It was a hot day, and the walk was long. At lunch he opened his bag.', 'What did he probably find?', ['A wet bag', 'Ice blocks', 'A sandwich'], 'Ice melts on a hot day, so the water got into the bag', 4),
+  Q('words', 'Tilly hesitated at the edge of the creek. She put one foot out, then pulled it back. At last she jumped.', 'What does "hesitated" mean?', ['Waited because she was not sure', 'Ran very quickly', 'Shouted for help'], 'She put her foot out and pulled it back before she jumped', 4),
+  Q('main', 'Bats sleep in caves by day. At night they fly out to eat insects. One small bat can eat hundreds of mosquitoes in an hour. Farmers like having bats close by.', 'What is this mostly about?', ['Why bats are useful', 'Why bats are scary', 'How caves are made'], 'Bats eat insects that people and farmers don\'t want', 4),
+  Q('infer', '"Great, more rain," said Sam. He tipped the water out of his boots and looked at his wet sleeping bag.', 'How does Sam really feel?', ['Fed up', 'Delighted', 'Proud'], 'He says "great", but everything he owns is wet, so he does not mean it', 4),
   Q('words', 'The tent was enormous. All twenty scouts fitted inside, and there was still room for their bags.', 'What does "enormous" mean?', ['Very big', 'Very old', 'Very wet'], 'Twenty scouts and their bags only fit in a very big tent', 3)
 ];
 
@@ -78,13 +98,18 @@ export const SIGNS = {
   fork3: { title: 'Choose a path', text: ['Cliff: rolling logs and falling planks.', 'Ravine: a tricky bridge and jumping on numbers.'] },
   towers: { title: 'Only one tower is safe', text: ['The safe tower has no flag. It is not blue.'], goal: 'Safe tower: no flag, not blue',
     kinds: [{ cols: [0xa8713f], flag: true, why: 'CRACK! The safe tower has no flag.' }, { cols: [0x3f7fc4], why: 'Splash! The safe tower is not blue.' }, { cols: [0x8f8a80, 0x857f74], safe: true }] },
+  cave: { title: 'Two ways down', text: ['The river path has crystals that fade. The old mine has a fast cart.'], goal: 'Choose a path' },
   bridges: { title: 'Only one bridge is safe', text: ['The safe bridge has no lanterns and no flowers.'], goal: 'Safe bridge: no lanterns, no flowers',
     kinds: [{ lamps: true, why: 'SNAP! The safe bridge has no lanterns.' }, { flowers: true, why: 'SNAP! The safe bridge has no flowers.' }, { gap: true, safe: true }] }
 };
 // The seven routes, in the order the forks appear.
 export const FORKS = [['The edge of the forest', [['stream', 'Stream'], ['giants', 'Giants']]], ['The deep forest', [['falls', 'Waterfall'], ['tunnels', 'Tunnels'], ['trees', 'Treetops']]], ['The mountain', [['cliff', 'Cliff'], ['ravine', 'Ravine']]]];
 
+// Chapter 2.
+export const CAVES = ['The Crystal Caves', [['river', 'River'], ['mine', 'Old mine']]];
+
 export const WORDS = {
+  enormous: 'Very, very big.', shade: 'Something that blocks light.', shaded: 'Covered, so that less light gets out.', circles: 'Goes round and round something.',
   beacon: 'A bright light on a high place that helps people find their way.',
   embers: 'Small glowing pieces left from a fire.', ember: 'A small glowing piece left from a fire.',
   vanished: 'Disappeared suddenly.', moths: 'Insects like butterflies that fly at night.', wobbly: 'Shaky and not straight.', fades: 'Slowly goes away.',
@@ -94,6 +119,8 @@ export const WORDS = {
 
 export const SKILLS = {
   stones: ['Maths', 'Times tables on the stepping stones'],
+  divide: ['Maths', 'Division'],
+  shape: ['Maths', 'Area and distance around a shape'],
   build: ['Maths', 'Working out how many blocks to build with'],
   table: ['Maths', 'Times tables'],
   word: ['Maths', 'Word problems'],

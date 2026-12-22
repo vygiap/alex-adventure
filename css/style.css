@@ -145,3 +145,6 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .points td{font-size:20px}.points td:last-child{text-align:right;font-weight:800}.total{font-size:34px;font-weight:800;color:var(--ember);margin:10px 0 4px}
 .week{display:flex;gap:12px;align-items:flex-end;margin:12px 0}.week div{display:grid;justify-items:center;gap:4px;width:56px}.week i{width:38px;min-height:4px;background:var(--gold);border-radius:8px 8px 0 0}
 .wear .main{margin-left:0}.wear b{width:52px}
+/* The Crystal Caves */
+.cave #sky,.cave #skynight{background:linear-gradient(#0b0a1c,#15122c 60%,#1b1738)}
+#toast.sum{font-size:28px;font-weight:800;background:#fff;color:var(--ink)}
