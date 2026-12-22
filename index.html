@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>The Ember Trail</title>
+<meta name="claude:search" content="A children's reading and maths adventure game set in a 3D world made of blocks. The player makes a scout, walks around a camp with a wombat, reads story pages for clues, solves times-table building puzzles and builds freely with earned blocks. Cosy dusk and night colours. Also: educational game, block-building game, mystery story.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ember Trail">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#173a3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="sky"></div><div id="skynight"></div>
+<canvas id="view" aria-label="The camp at Blockwood. Tap the ground to walk."></canvas>
+
+<div id="hud" hidden>
+  <button id="goal"><small>Your goal</small><span id="goaltext"></span></button>
+  <nav>
+    <button id="bnotes">Notebook</button>
+    <button id="bbuild" hidden>Build <b id="blockcount">0</b></button>
+    <button id="bsound">Sound on</button>
+    <button id="bhome">Home</button>
+  </nav>
+  <div id="arrow" hidden><i></i></div>
+</div>
+
+<div id="buildbar" hidden>
+  <div id="palette"></div>
+  <button id="bremove">Take away</button>
+  <button id="bdone" class="main">Done</button>
+</div>
+
+<section id="panel" hidden aria-live="polite"></section>
+<section id="notes" hidden></section>
+<div id="toast" hidden></div>
+<div id="word" hidden></div>
+
+<main id="title">
+  <div class="card">
+    <h1>The Ember Trail</h1>
+    <p>Chapter 1: The Dark Beacon</p>
+    <div id="titlebuttons"><p>Getting camp ready…</p></div>
+  </div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
