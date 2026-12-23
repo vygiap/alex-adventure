@@ -20,7 +20,7 @@ export const BADGES = [
   { id: 'moth', name: 'Moth Dodger', goal: 'Escape the moths on the hard trail. Don\'t get caught!', of: 1, have: () => stat('dodge'), look: 0x5a6f9a, prize: 'Moth wings' },
   { id: 'fast', name: 'Lightning Legs', goal: `Run a whole walk in under ${FAST / 60} minutes. The clock stops while you read.`, of: 1, have: () => stat('fast'), look: 0xc9527a, prize: 'Gold block' },
   { id: 'daily', name: 'Daily Hero', goal: 'Finish 3 Daily Trails on 3 different days.', of: 3, have: () => Object.values(state.daily.days).filter(d => d.home).length, look: 0x1c5a4e, prize: 'Star cape' },
-  { id: 'cave', name: 'Cave Explorer', goal: 'Finish Chapter 2: The Crystal Caves.', of: 1, have: () => +!!state.caves, look: 0x5a4a8a, prize: 'Miner\'s helmet' },
+  { id: 'cave', name: 'Cave Explorer', goal: 'Finish Chapter 2: The Crystal Caves.', of: 1, have: () => +(!!state.caves && !state.skipped.includes(2)), look: 0x5a4a8a, prize: 'Miner\'s helmet' },
   { id: 'friend', name: 'Moth Friend', goal: 'Calm the giant moth without getting hit.', of: 1, have: () => stat('friend'), look: 0x8f7fd0, prize: 'Crystal cape' },
   { id: 'cart', name: 'Cart Champion', goal: 'Finish 5 cart rides without a bump.', of: 5, have: () => stat('cart'), look: 0x7a5230, prize: 'Mushroom hat' },
   { id: 'fire', name: 'Fire Walker', goal: 'Finish Chapter 3: The Fire Fields.', of: 1, have: () => +!!state.fire, look: 0xa8350a, prize: 'Flyer wings' },

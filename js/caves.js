@@ -60,6 +60,8 @@ function cart(t, plan) {
   }
   t.carts.push(c); t.way(0, f0, T, { cart: c }); t.path(3);
 }
+// The sum that is waiting for an answer on this ride.
+export const asking = c => c.u < 0 ? null : c.bars.find(b => b.q && b.told && !b.past)?.q;
 export function ride(t, c, dt, p) {
   if (c.u < 0) { if (c.done || Math.abs(-p.z - c.f0) > .8 || Math.abs(p.x - c.wx) > 5 || Math.abs(p.y - c.T) > 3) return false; Object.assign(c, { u: 0, x: 0, y: 0, vy: 0, v: 1, f: c.f0, bumps: 0 }); c.bars.forEach(b => b.past = b.told = false); play('zip'); }
   pace(c, dt, t.hard ? 9.5 : 8); c.f += c.v * dt; c.x = Math.max(-2.3, Math.min(2.3, c.x + t.stick().x * 7 * dt));
