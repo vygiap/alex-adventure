@@ -81,7 +81,7 @@ function glide(t, plan, { flyer = false, drop = 5 } = {}) {
 }
 // Riding a cable swings from one cable to the next. Riding the flyer steers freely.
 function soar(t, c, dt, p) {
-  if (c.u < 0) { if (c.done || Math.abs(-p.z - c.f0) > .8 || Math.abs(p.x - c.wx) > (c.flyer ? 2 : 3) || Math.abs(p.y - c.T) > 1) return false; Object.assign(c, { u: 0, x: 0, lane: 1, v: 1, f: c.f0, bumps: 0 }); c.bars.forEach(b => b.past = b.told = false); play('zip'); }
+  if (c.u < 0) { if (c.done || Math.abs(-p.z - c.f0) > .8 || Math.abs(p.x - c.wx) > 3.2 || Math.abs(p.y - c.T) > 3) return false; Object.assign(c, { u: 0, x: 0, lane: 1, v: 1, f: c.f0, bumps: 0 }); c.bars.forEach(b => b.past = b.told = false); play('zip'); }
   pace(c, dt, (t.hard ? 9.5 : 8) + (c.flyer ? 1 : 0)); c.f += c.v * dt; const s = t.stick().x;
   if (c.flyer) c.x = Math.max(-2.6, Math.min(2.6, c.x + s * 7 * dt));
   else { const to = LANES[c.lane], d = to - c.x; c.x = Math.abs(d) < 8 * dt ? to : c.x + Math.sign(d) * 8 * dt; if (c.x === to && Math.abs(s) > .45) { const n = Math.max(0, Math.min(2, c.lane + Math.sign(s))); if (n !== c.lane) { c.lane = n; play('jump'); } } }
@@ -144,7 +144,7 @@ export function volcanoes(t) {
   t.erupt = p => {
     const near = tops.filter(o => Math.abs(o[2] + p.z) < 130), big = t.now.chase ? 2.2 : 1;
     for (let i = 0; i < n; i++) {
-      const u = (t.clock * (.35 + i % 5 * .04) + i * .618) % 1, a = i * 2.4, great = i < 45 && t.mark.visible, o = great ? null : near[i % Math.max(1, near.length)]; if (!great && !o) { M.makeScale(0, 0, 0); m.setMatrixAt(i, M); continue; }
+      const u = (t.time * (.35 + i % 5 * .04) + i * .618) % 1, a = i * 2.4, great = i < 45 && t.mark.visible, o = great ? null : near[i % Math.max(1, near.length)]; if (!great && !o) { M.makeScale(0, 0, 0); m.setMatrixAt(i, M); continue; }
       const s = great ? 1.6 * big : o[3], up = (u * 34 - u * u * 30) * s, r = u * 11 * s * (.4 + i % 4 * .2), q = 1.4 * s * (1 - u * .5), [x, y, z] = great ? [t.mark.position.x, 37, t.mark.position.z] : [o[0], o[1], -o[2]]; M.makeScale(q, q, q).setPosition(x + Math.cos(a) * r, y + up, z + Math.sin(a) * r); m.setMatrixAt(i, M);
     } m.instanceMatrix.needsUpdate = true;
   };
@@ -178,6 +178,6 @@ export function burn(t) {
   // Level 4: the nest, the eruption and the ride home.
   t.level = 4; t.gate('The nest gate', ['maths', 'maths']); t.cp('Climb to the nest'); t.path(3); t.climb(3); t.path(3, { quiet: true }); t.cp('She guards her nest. Hide or whistle!'); valley(t, 22, 1, 11, true);
   t.cp('Look inside the nest', { event: 'nest' }); nest(t); t.path(12, { hw: 5, quiet: true });
-  t.cp('RUN! The volcano is erupting!', { chase: true, event: 'erupt' }); t.path(9, { to: 3, quiet: true }); t.hurdles(2); t.crumble([0, 1, 0], .7); { const f = t.f; t.path(16, { to: -1, hw: 4, quiet: true }); bombs(t, f + 1, t.f - 2, 1); } t.hops([[0], [1, .2], [-.4, .2]]); t.path(6, { to: 0, quiet: true });
+  t.cp('RUN! The volcano is erupting!', { chase: true, event: 'erupt' }); t.path(9, { to: 3, quiet: true }); t.hurdles(2); t.crumble([0, 1, 0], .7); { const f = t.f; t.path(16, { to: -1, hw: 4, quiet: true }); bombs(t, f + 6, t.f - 2, 1); /* The rocks start after the planks, because nobody can wait on a falling plank. */ } t.hops([[0], [1, .2], [-.4, .2]]); t.path(6, { to: 0, quiet: true });
   t.cp('Jump on her back!'); glide(t, h ? 'RSRRSR' : 'RSRRS', { flyer: true, drop: 6 }); t.summit = t.f; t.cp('You are nearly home!'); t.path(6, { quiet: true }); t.end = t.f - 1; t.path(34, { hw: 6, quiet: true }); noteStones(t);
 }

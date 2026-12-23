@@ -1,9 +1,9 @@
-// Plays the whole chapter in a browser at iPad size: node tests/play.cjs [a|b|c|d|e|f|g|h|i] [portrait] [shots folder/]
-// A small robot runs and jumps with the same controls a player has. Between them, a, b and c walk all seven routes. d plays a week of Daily Trails, e and f go through the Crystal Caves, g and h through the Fire Fields. i tries to get past sums and signs by guessing. A number picks which week.
+// Plays the whole chapter in a browser at iPad size: node tests/play.cjs [a|b|c|d|e|f|g|h|i|j] [portrait] [shots folder/]
+// A small robot runs and jumps with the same controls a player has. Between them, a, b and c walk all seven routes. d plays a week of Daily Trails, e and f go through the Crystal Caves, g and h through the Fire Fields. i tries to get past sums and signs by guessing. j does awkward things: pausing on a ride, turning back, skipping chapters and closing the game half way. A number picks which week.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const args = process.argv.slice(2), portrait = args.includes('portrait'), shots = args.find(a => a.includes('/')), plan = args.find(a => /^[a-i]$/.test(a)) || 'a';
-const ROUTES = { a: ['stream', 'falls', 'cliff'], b: ['giants', 'tunnels', 'ravine'], c: ['giants', 'trees', 'cliff'], d: [], e: ['river'], f: ['mine'], g: ['ridge'], h: ['tube'], i: ['stream'] }[plan], week = +args.find(a => /^\d+$/.test(a)) || 0;
+const args = process.argv.slice(2), portrait = args.includes('portrait'), shots = args.find(a => a.includes('/')), plan = args.find(a => /^[a-j]$/.test(a)) || 'a';
+const ROUTES = { a: ['stream', 'falls', 'cliff'], b: ['giants', 'tunnels', 'ravine'], c: ['giants', 'trees', 'cliff'], d: [], e: ['river'], f: ['mine'], g: ['ridge'], h: ['tube'], i: ['stream'], j: [] }[plan], week = +args.find(a => /^\d+$/.test(a)) || 0;
 const root = path.join(__dirname, '..'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const server = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'Content-Type': types[path.extname(f)] || 'text/plain' }); r.end(d); }); });
 const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
@@ -135,6 +135,54 @@ let page;
         game.controls.reset(); if (sums < 3) out.push('sums ' + sums); if (slow / 3 < 6) out.push('only ' + slow / 3 + ' seconds'); return out; }); assert(!r.length, (fire ? 'cable: ' : 'cart: ') + r);
     }
     assert(!errors.length, errors.join('\n')); console.log('Passed i, guessing', portrait ? '(portrait)' : '(landscape)'); await b.close(); server.close(); return;
+  }
+  // Plan j: things a player can do that the robot never does by itself. Every one is tried, and then all the problems are listed.
+  if (plan === 'j') {
+    const wrong = [], check = (ok, msg) => { if (!ok) wrong.push(msg); }, SEEN = ['moved', 'start', 'dark', 'build', 'hut', 'chest', 'cave', 'note1', 'dark2', 'note2', 'moth', 'wren', 'fire', 'birds', 'fnote1', 'fnote2', 'nest', 'erupt'];
+    const load = async (more = {}) => { await p.evaluate(s => localStorage.setItem('ember-trail-1', JSON.stringify(s)), { v: 3, hero: { name: 'Ziggy' }, done: true, caves: true, fire: true, blocks: 50, read: ['beacon'], seen: SEEN, gear: ['torch', 'rope'], ...more }); await boot(); await click(/Keep playing|Start$/); await p.waitForFunction(() => !game.fading && !game.busy); };
+    const go = async (f, arg) => { await p.evaluate(f, arg); await p.waitForFunction(() => game.trail && !game.fading && !game.busy); if (await text()) await answer(); };
+    await load();
+    // Every ride can be reached from the whole width of the path, on foot or in the air, and is there again after a fall.
+    for (const fire of [false, true]) {
+      await go(f => f ? game.fire(false) : game.caves(false), fire);
+      const r = await p.evaluate(() => { const C = game.trail, q = game.player, out = [], reset = k => { game.state.run.lives = 3; C.start(q, C.cps.findLastIndex(c => c.f < k.f0)); C.wet = 0; };
+        for (const [i, k] of C.carts.entries()) {
+          for (const x of [-2.7, 2.7]) { reset(k); k.done = false; q.put(k.wx + x, k.T + .1, -k.f0 + 2.2); for (let n = 0; n < 90 && k.u < 0 && !C.wet; n++) { game.controls.stick.y = 1; game.tick(1 / 60); } if (k.u < 0) out.push(`ride ${i} missed from the side`); }
+          for (const back of [1.2, 1.5, 1.8, 2.1]) { reset(k); k.done = false; q.put(k.wx, k.T + .01, -k.f0 + back); game.tick(1 / 60); game.controls.stick.y = 1; q.vz = -5; game.controls.onJump(); for (let n = 0; n < 90 && k.u < 0 && !C.wet; n++) game.tick(1 / 60); if (k.u < 0) out.push(`ride ${i} missed with a jump`); }
+          game.controls.reset(); reset(k); k.done = true; for (let n = 0; n < 30; n++) game.tick(1 / 60); if (k.done) out.push(`ride ${i} is gone after a fall`);
+        } return [...new Set(out)]; });
+      check(!r.length, (fire ? 'fire: ' : 'caves: ') + r);
+      // A pause on a ride doesn't lose the sum.
+      await p.evaluate(() => { const C = game.trail, q = game.player, k = C.carts.find(k => k.bars.some(b => b.q)); C.start(q, C.cps.findLastIndex(c => c.f < k.f0)); k.done = false; q.put(k.wx, k.T + .1, -k.f0); for (let n = 0; n < 3000; n++) { game.state.run.lives = 3; C.safe = 9; const b = k.bars.find(b => !b.past); if (b?.q && b.told) break; game.tick(1 / 60); } });
+      const sum = () => p.evaluate(() => { game.tick(1 / 60); const t = document.querySelector('#toast'); return !t.hidden && t.textContent.includes('Steer to the answer'); });
+      check(await sum(), 'the sum shows'); await p.click('#bmap'); await p.waitForTimeout(9300); await click('Close'); check(await sum(), (fire ? 'fire' : 'caves') + ': the sum is gone after a pause'); if (fire) { await p.evaluate(() => game.whistle()); check(await sum(), 'the whistle hides the sum'); }
+      if (await text()) await answer();
+    }
+    // In the eruption, no rock lands on the bank just after the falling planks, where nobody can wait.
+    check(await p.evaluate(() => { const C = game.trail, q = game.player, i = C.cps.findIndex(c => c.chase), gaps = [...C.rows.keys()].filter(f => f > C.cps[i].f && C.rows.get(f)[0].gap), bank = gaps.find(f => !C.rows.get(f + 1)[0].gap) + 1; C.start(q, i); let hit = false; for (let n = 0; n < 1200; n++) { q.put(C.cps[i].wx, C.cps[i].top + .3, -bank + 1.5); for (const m of C.moving) if (m.bomb) { m.move(1 / 60, q); if (m.live && m.f > bank && m.f < bank + 4) hit = true; } } return !hit; }), 'a rock lands where the planks end');
+    // A zip line can be caught from the whole width of the path.
+    await go(() => game.day('2027-01-01')); check(await p.evaluate(() => { const C = game.trail, q = game.player, z = C.foxes.at(-1); C.start(q, C.cps.findLastIndex(c => c.f < z.f0)); q.put(z.wx + 2.5, z.y0 + .1, -z.f0 + 2); for (let n = 0; n < 90 && z.u < 0 && !C.wet; n++) { game.controls.stick.y = 1; game.tick(1 / 60); } game.controls.reset(); return z.u >= 0; }), 'the zip line is missed from the side');
+    // Time stands still on the trail while the map is open, so crystals and fire don't change under the player.
+    await go(() => game.caves(false)); { const t = () => p.evaluate(() => game.trail.clock), was = await t(); await p.click('#bmap'); await p.evaluate(() => { for (let i = 0; i < 120; i++) game.tick(1 / 60); }); check(await t() === was, 'the trail moves on while the map is open'); await click('Close'); }
+    // Moss can carry the player past the last ride, and out of a route, and the route still counts.
+    await p.evaluate(() => { const C = game.trail; C.start(game.player, C.cps.length - 1); C.help(game.player); for (let i = 0; i < 60; i++) game.tick(1 / 60); }); check(await p.evaluate(() => -game.player.z > game.trail.carts.at(-1).f1 || game.trail.over), 'Moss does not carry past the last ride');
+    await load({ best: {} }); await p.evaluate(() => { document.querySelector('#bmap').click(); }); await p.locator('.route', { hasText: 'Level 1' }).locator('button').click(); await p.waitForFunction(() => game.trail && !game.fading && !game.busy); if (await text()) await answer();
+    await p.evaluate(() => { const C = game.trail, i = C.cps.findLastIndex(c => c.lane === 'stream'); C.start(game.player, i); C.help(game.player); }); check(await p.evaluate(() => game.state.best.stream >= 1), 'a route finished with Moss does not count');
+    // Closing the game half way along a route keeps its sparks and its accidents.
+    await p.evaluate(() => { const C = game.trail, q = game.player, i = C.cps.findIndex(c => c.route === 'cliff'); game.state.run.lives = 3; C.start(q, i); C.onReach(C.cps[i], false); const s = C.sparks.find(s => s.lane === 'cliff'); q.put(s.x, s.y - .8, s.z); game.tick(1 / 60); C.safe = 0; C.crash(q, 'x'); C.safe = 0; C.crash(q, 'x'); const n = C.cps.findIndex(c => c.lane === 'cliff' && c.f > -s.z); C.reach(n); });
+    { const now = () => p.evaluate(() => [game.trail.splashes, game.trail.sparks.filter(s => s.got && s.lane === 'cliff').length].join()), was = await now(); await boot(); await click('Keep playing'); await p.waitForFunction(() => game.trail && !game.fading && !game.busy); check(was === '2,1' && await now() === was, `after closing the game: ${was} became ${await now()}`); }
+    // "Keep going" on the title screen goes back to today's trail.
+    await go(() => { const d = new Date(), two = n => String(n).padStart(2, '0'); game.day(`${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`); }); await p.click('#bmenu'); await click('Back to the title'); await click('Daily Trail'); await click('Keep going'); check(await p.evaluate(() => document.querySelector('#title').hidden && !game.frozen), 'Keep going does nothing on the title screen'); if (await p.locator('#title').isVisible()) await click('Keep playing');
+    // A day that was left early still counts for the best score.
+    await p.evaluate(() => { for (const s of game.trail.sparks) s.got = true; game.trail.onSpark(); game.trail.onReach(game.trail.cps[9], false); }); if (await text()) await answer(); await p.click('#bmenu'); await click('Back to the title'); await click('Daily Trail'); await click('Close'); await click('Keep playing'); await p.evaluate(() => document.querySelector('#bmap').click()); await click('Go to camp'); await p.waitForFunction(() => !game.trail && !game.fading); await p.click('#bdaily'); { const t = await p.innerText('#notes'), a = +/Today's score: (\d+)/.exec(t)?.[1], z = +/Best score: (\d+)/.exec(t)?.[1]; check(a > 0 && z >= a, `today ${a}, best ${z}`); }
+    // Skipping a chapter opens the next one, and keeps the story, the gear and the badge of the skipped one for later.
+    await load({ done: false, caves: false, fire: false, seen: ['moved', 'start'], gear: [] }); while (await text()) await answer(); await p.click('#bmenu'); await click('For grown-ups'); await click('Skip to Chapter 2'); await p.waitForFunction(() => game.trail?.caves && !game.fading); while (await text()) await answer();
+    check(await p.evaluate(() => game.state.gear.length === 2), 'no torch or rope after skipping'); await p.click('#bmap'); await click('Trail: normal'); check(await p.locator('#notes button', { hasText: 'Trail: hard' }).count() === 1, 'the hard trail can\'t be chosen after skipping'); await click('Trail: hard').catch(() => {}); await click('Close');
+    await p.click('#bmenu'); await click('For grown-ups'); await click('Skip to Chapter 3'); await p.waitForFunction(() => game.trail?.caves === 'fire' && !game.fading); while (await text()) await answer(); check(!await p.evaluate(() => game.state.badges.includes('cave')), 'a badge for a chapter that was skipped');
+    await p.evaluate(() => { game.caves(false); }); await p.waitForFunction(() => game.trail?.caves === true && !game.fading); await p.evaluate(() => { const C = game.trail; C.reach(C.cps.findIndex(c => c.event === 'note1')); }); await p.waitForTimeout(100); check(/first note/.test(await text()), 'the story of a skipped chapter is lost');
+    // A save that had already skipped is mended.
+    await load({ caves: false, fire: false, seen: ['moved', 'start'], gear: [] }); check(await p.evaluate(() => game.state.gear.length === 2), 'an old save that skipped has no gear');
+    assert(!errors.length, errors.join('\n')); assert(!wrong.length, wrong.length + ' problems:\n- ' + wrong.join('\n- ')); console.log('Passed j, awkward things', portrait ? '(portrait)' : '(landscape)'); await b.close(); server.close(); return;
   }
   if (plan === 'd') {
     await p.evaluate(() => localStorage.setItem('ember-trail-1', JSON.stringify({ v: 3, hero: { name: 'Ziggy' }, done: true, blocks: 50, read: ['beacon', 'hut', 'chest', 'ember', 'back'], seen: ['moved', 'dark', 'build', 'hut', 'chest'], gear: ['torch', 'rope'], best: { stream: 3, giants: 3, falls: 3, tunnels: 3, trees: 3, cliff: 3, ravine: 3 } })));

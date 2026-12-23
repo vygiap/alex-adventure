@@ -33,11 +33,12 @@ const FX = {
   dark: () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * .3, .6, 'sine', .16)), whistle: () => [0, .5, 1].forEach(t => tone(1500, t, .32, 'sine', .08)), badge: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .5))
 };
 export function play(name) { if (!state.sound || !ac) return; try { FX[name](); } catch {} }
+let saying; // Only the newest speech may turn the music up again when it stops.
 export function speak(text) {
   try {
     speechSynthesis.cancel(); music.fade(.2); const u = new SpeechSynthesisUtterance(text.replace(/(\d+)\/(\d+)/g, '$1 over $2')); u.lang = 'en-AU'; u.rate = .88;
     const v = speechSynthesis.getVoices(); u.voice = v.find(x => x.lang === 'en-AU') || v.find(x => x.lang.startsWith('en')) || null;
-    u.onend = u.onerror = () => music.fade($('panel').hidden ? 1 : .55); speechSynthesis.speak(u);
+    saying = u; u.onend = u.onerror = () => saying === u && music.fade($('panel').hidden ? 1 : .55); speechSynthesis.speak(u);
   } catch {}
 }
 export const hush = () => { try { speechSynthesis.cancel(); } catch {} };
@@ -78,7 +79,7 @@ export function storyText(page, onSentence) {
 // --- the panel ----------------------------------------------------------------
 export let world; export const useWorld = w => { world = w; };
 export function open(...kids) {
-  const p = $('panel'); hideWord(); p.replaceChildren(...kids.filter(k => k != null)); p.hidden = false; p.scrollTop = 0;
+  const p = $('panel'); hideWord(); hush(); p.replaceChildren(...kids.filter(k => k != null)); p.hidden = false; p.scrollTop = 0;
   // A thumb still tapping Jump must not press the panel's buttons by mistake.
   p.inert = true; clearTimeout(p.wake); p.wake = setTimeout(() => p.inert = false, 450); $('toast').hidden = true; p.classList.remove('talk', 'quiz', 'make'); document.body.classList.add('reading'); music.fade(.55);
   // Slide the 3D view out from behind the panel.

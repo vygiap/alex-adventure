@@ -158,3 +158,5 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .answers{transition:opacity .2s}.answers.wait{opacity:.45}.result.no p{color:#b3261e}
 .clock{width:min(190px,24vh);display:block;margin-top:10px}.grid{display:grid;gap:2px;margin-top:12px}.grid i{aspect-ratio:1;background:var(--gold);border:2px solid var(--ink);border-radius:3px}
 .graph{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;margin-top:12px;font-size:20px}.graph span{display:flex;gap:3px;border-left:3px solid var(--ink);padding-left:4px}.graph i,.key i{display:inline-block;width:26px;height:26px;border-radius:5px;background:#3f7fc4}.key{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:18px;font-weight:700}
+/* Held upright, the buttons at the top take two rows, so messages start below them */
+@media(orientation:portrait){#goal{max-width:240px}#toast,.building #toast{top:calc(132px + var(--safe-t))}#prize{top:calc(132px + var(--safe-t))}#prize:not([hidden])~#toast{top:calc(358px + var(--safe-t))}}

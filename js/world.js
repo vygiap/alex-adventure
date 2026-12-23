@@ -311,7 +311,7 @@ export class World {
   // --- free building -------------------------------------------------------
   drawPlot(placed) {
     this.placed = placed;
-    this.plotGroup.clear();
+    for (const m of this.plotGroup.children) m.dispose(); this.plotGroup.clear();
     const norm = placed.filter(b => !PALETTE[b[3]][2]), lamp = placed.filter(b => PALETTE[b[3]][2]), f = l => l.map(([x, y, z, c]) => [PLOT.x + x, y + .5, PLOT.z + z, PALETTE[c][1]]);
     if (norm.length) this.blocks(f(norm), { parent: this.plotGroup }).userData.list = norm;
     if (lamp.length) this.blocks(f(lamp), { parent: this.plotGroup, glow: true }).userData.list = lamp;

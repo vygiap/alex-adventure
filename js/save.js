@@ -1,17 +1,21 @@
 // Progress lives only in this browser. If storage is blocked, the game still runs.
 const KEY = 'ember-trail-1';
-export const fresh = () => ({ v: 3, hero: null, done: false, run: null, seen: [], blocks: 0, placed: [], read: [], log: {}, guess: null, sound: true, music: true, best: {}, gear: [], met: [], badges: [], stats: {}, daily: { best: 0, days: {} }, caves: false, fire: false, learn: { v: 2, levels: {}, streaks: {}, again: [] } });
+export const fresh = () => ({ v: 3, hero: null, done: false, run: null, seen: [], blocks: 0, placed: [], read: [], log: {}, guess: null, sound: true, music: true, best: {}, gear: [], met: [], badges: [], stats: {}, daily: { best: 0, days: {} }, caves: false, fire: false, skipped: [], learn: { v: 2, levels: {}, streaks: {}, again: [] } });
 export let state = fresh();
 export function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY));
     if (s?.v === 3) state = { ...fresh(), ...s };
     // Earlier versions had a different story, so keep only the scout and the buildings.
     else if (s?.hero) state = { ...fresh(), hero: s.hero, blocks: s.blocks || 0, placed: s.placed || [], sound: s.sound !== false, music: s.music !== false };
+    // Before `skipped` was kept: a chapter that is open, but whose last clue was never found, was skipped.
+    if (s?.v === 3 && !s.skipped) { if (state.done && !state.seen.includes('chest')) skip(1); if (state.caves && !state.seen.includes('wren')) skip(2); }
     // The questions were rewritten, so old missed ones don't come back. Everything else is kept.
     if (state.learn.v !== 2) Object.assign(state.learn, { v: 2, again: [] });
   } catch {}
   return state;
 }
+// A grown-up can open the next chapter early. The skipped one keeps its story and its badge for later, but its gear is needed from now on.
+export function skip(n) { if (!state.skipped.includes(n)) state.skipped.push(n); for (const g of ['torch', 'rope']) if (!state.gear.includes(g)) state.gear.push(g); }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
 export function restart() { state = { ...fresh(), sound: state.sound, music: state.music }; save(); return state; }
 // For the grown-ups page: right answers, mistakes and hints for each skill.
