@@ -69,7 +69,7 @@ export class Trail {
   // A checkpoint. After a splash the player comes back here.
   cp(goal, more = {}) {
     const c = { id: `${this.lane || 'main'}-${this.cps.filter(c => c.lane === this.lane).length}`, f: this.f + 1.2, wx: this.X, top: this.top, goal, lane: this.lane, level: this.level, ...more }; this.cps.push(c);
-    if (c.sign) { this.mesh(2.2, c.f + 1.2, .18, 1.2, .18, this.top + .6, 0x7a5230); this.mesh(2.2, c.f + 1.2, 1.5, .9, .14, this.top + 1.4, 0xe0b36c); for (const y of [1.6, 1.4, 1.2]) this.mesh(2.2, c.f + 1.11, 1.05, .07, .05, this.top + y, 0x7a5230); }
+    if (c.sign && !c.fork) c.work = ['read']; if (c.sign) { this.mesh(2.2, c.f + 1.2, .18, 1.2, .18, this.top + .6, 0x7a5230); this.mesh(2.2, c.f + 1.2, 1.5, .9, .14, this.top + 1.4, 0xe0b36c); for (const y of [1.6, 1.4, 1.2]) this.mesh(2.2, c.f + 1.11, 1.05, .07, .05, this.top + y, 0x7a5230); }
     else for (const s of [-1, 1]) { this.mesh(s * 2.3, c.f, .16, 1, .16, this.top + .5, 0x7a5230); this.mesh(s * 2.3, c.f, .34, .34, .34, this.top + 1.15, 0xffc247, true); }
     return c;
   }
@@ -94,22 +94,27 @@ export class Trail {
   // --- obstacles ----------------------------------------------------------------------
   hops(spots) { const f = this.gap(spots.length * 3 + 1); spots.forEach(([x, y = 0], i) => { this.step(x, f + 2 + i * 3, 2.3, 2, this.top + y, STONE); this.way(x, f + 2 + i * 3, this.top + y); if (i % 2) this.spark(x, f + 2 + i * 3, y + 1.1); }); }
   hurdles(n) { const f = this.path(n * 5 + 3, { quiet: true }); for (let i = 0; i < n; i++) { const ff = f + 4 + i * 5; for (let k = -3; k < 3; k++) this.mesh(k + .5, ff, 1, .8, .8, this.top + .4, WOOD[k & 1]); this.solid(0, ff, 6, .8, this.top + .8, .8); if (i % 2 === 0) this.spark(0, ff, 1.8); } }
-  // Rows of three stones. Only the numbers in the times table hold.
+  // Rows of three stones. Each row has a sum, and only its answer holds. No row can be skipped, and ropes at the end open after the last one.
   stones(table, ks, size = 1.8) {
-    const f0 = this.gap(Math.ceil(ks.length * 2.7 + 1)), X = this.X, T = this.top;
-    const rows = [];
+    const cp = this.cps.at(-1), f0 = this.gap(Math.ceil(ks.length * 2.7 + 1)), X = this.X, T = this.top, rows = [], ask = k => `${table} × ${k} = ?`;
+    const end = this.f + .3, ropes = [.5, 1, 1.5].map(y => this.mesh(0, end, 6, .12, .12, T + y, 0xe0c48c)), wall = {}; ropes.push(...[-3, 3].map(x => this.mesh(x, end, .3, 1.8, .3, T + .9, 0x7a5230))); this.solid(0, end, 14, .3, T + 9, 9, wall);
+    const show = () => { const k = rows.findIndex(o => !o.done); rows.forEach((o, i) => { o.sign.visible = i === k; o.sign.userData.off = i !== k; }); if (k < 0) { this.drop(wall.box); for (const m of ropes) m.visible = !(m.userData.off = true); } cp.goal = k < 0 ? 'All correct! Go on' : `${ask(rows[k].k)} Jump on the answer`; };
+    cp.work = ['table', 'table'];
     ks.forEach((k, r) => {
-      const row = { k, miss: 0, cells: [] }, ff = f0 + 1.7 + r * 2.7;
+      const row = { k, miss: 0, cells: [], right: k * table }, ff = f0 + 1.7 + r * 2.7; row.sign = this.label(ask(k), 0, ff + 1.1, T + 2.5, { flat: false, size: .85, wide: 3.4, bg: '#ffc247' });
       [-2.5, 0, 2.5].forEach(x => { const ref = { thin: true, x }; row.cells.push(ref); this.step(x, ff, size, size, T, STONE, ref);
-        ref.land = () => { if (ref.gone || this.wet) return; if (ref.n % table === 0) { if (row.done) return; row.done = true; play('place'); row.clean = !row.miss; if (rows.every(o => o.clean)) this.onStones?.(); note('stones', 'right'); toast(`${row.k} × ${table} = ${ref.n}`, 1500, 'good'); this.hold = { wx: X + x, f: ff, top: T }; }
-          else { row.miss++; note('stones', 'wrong'); toast(`${ref.n} is not in the ${table}s.`, 4000, 'bad'); this.sink(ref, .3, () => fill()); } }; });
-      const fill = () => { const keep = [this.cx, this.top]; this.cx = X - X0; this.top = T; const right = row.k * table, bad = shuffle([right - 2, right - 1, right + 1, right + 2, right + 3, right + 5].filter(n => n > 0 && n % table)), ns = bad.slice(0, 2);
+        ref.land = p => { if (ref.gone || this.wet) return; const early = rows.slice(0, r).some(o => !o.done);
+          if (ref.n === row.right && !early) { if (row.done) return; row.done = true; play('place'); row.clean = !row.miss; if (rows.every(o => o.clean)) this.onStones?.(); note('stones', 'right'); toast(`${table} × ${k} = ${ref.n}`, 1500, 'good'); this.hold = { wx: X + x, f: ff, top: T }; show(); this.onRow?.(); }
+          else { if (!early) { row.miss++; note('stones', 'wrong'); } toast(early ? 'Don\'t skip a row!' : `${table} × ${k} is not ${ref.n}.`, 4000, 'bad'); this.trip(p); this.sink(ref, .05, () => { if (!early) fill(); }); } }; });
+      const fill = () => { const keep = [this.cx, this.top]; this.cx = X - X0; this.top = T; const right = row.right, ns = shuffle([pick([right - table, right + table].filter(n => n > 0)), pick([right - 2, right - 1, right + 1, right + 2])]);
         // The right stone is never more than one column away from the ones before and after it, so every jump is possible.
         const cols = [0, 1, 2].filter(c => [rows[r - 1], rows[r + 1]].every(o => !o || Math.abs(o.col - c) < 2)); row.col = pick(cols); ns.splice(row.col, 0, right);
-        row.cells.forEach((c, i) => { c.n = ns[i]; if (c.tag) this.g.remove(c.tag); c.tag = this.label(ns[i], c.x, ff, T + .03, { size: size * .78, bg: row.miss > 2 && c.n === right ? '#ffc247' : '#ffffff' }); }); [this.cx, this.top] = keep; };
-      fill(); rows.push(row); this.ways.push({ row, table, f: ff, top: T, lane: this.lane, get wx() { return X + row.cells.find(c => c.n % table === 0).x; } });
-    });
+        row.cells.forEach((c, i) => { c.n = ns[i]; if (c.tag) this.g.remove(c.tag); c.tag = this.label(ns[i], c.x, ff, T + .03, { size: size * .78 }); }); [this.cx, this.top] = keep; };
+      fill(); rows.push(row); this.ways.push({ row, table, f: ff, top: T, lane: this.lane, get wx() { return X + row.cells.find(c => c.n === row.right).x; } });
+    }); show();
   }
+  // A wrong choice stops the player, so there is no time to jump off before it sinks.
+  trip(p) { p.vx = p.vz = p.want = 0; p.stun = .9; }
   sink(ref, wait, back) { if (ref.gone) return; ref.gone = true; const s = { t: -wait }, parts = ref.parts || [ref.mesh, ...(ref.tag ? [ref.tag] : [])], ys = parts.map(p => p.position.y);
     const o = { move: dt => { s.t += dt; if (s.t < 0) return parts.forEach((p, i) => p.position.y = ys[i] - .04 + Math.sin(s.t * 60) * .04); if (!s.down) { s.down = true; this.drop(ref.box); play(ref.soft ? 'bump' : 'no'); } parts.forEach((p, i) => p.position.y = ys[i] - s.t * s.t * 9);
       if (s.t > 1.6) { parts.forEach((p, i) => p.position.y = ys[i]); this.moving = this.moving.filter(m => m !== o); if (back) { this.lift(ref.box); ref.gone = false; back(); } else parts.forEach(p => p.userData.off = !(p.visible = false)); } } }; this.moving.push(o); }
@@ -140,10 +145,11 @@ export class Trail {
     this.spark(0, f0 + len / 2, climb / 2 * 0 + 1.8 - climb / 2);
   }
   choice(kinds, build) { shuffle(kinds).forEach((k, i) => build(k, [-3.2, 0, 3.2][i])); }
-  loose(ref, why) { ref.land = () => { if (ref.gone) return; note('signs', 'wrong'); toast(why, 6000, 'bad'); this.sink(ref, .25); }; }
+  // A wrong tower or bridge comes back after it breaks, so the sign has to be read.
+  loose(ref, why) { ref.land = p => { if (ref.gone) return; note('signs', 'wrong'); toast(why, 6000, 'bad'); this.trip(p); this.sink(ref, .05, () => {}); }; }
   towers(kinds) {
     const f = this.gap(7), T = this.top;
-    this.choice(kinds, (k, x) => { [1, 2, 3].forEach(n => { const ref = {}; this.step(x, f + 1.2 + (n - 1) * 2, 1.7, 1.7, T + n, k.cols, ref); if (n === 3) { if (k.safe) ref.land = () => note('signs', 'done'); else this.loose(ref, k.why); } if (k.safe) this.way(x, f + 1.2 + (n - 1) * 2, T + n); });
+    this.choice(kinds, (k, x) => { [1, 2, 3].forEach(n => { const ref = {}; this.step(x, f + 1.2 + (n - 1) * 2, 1.7, 1.7, T + n, k.cols, ref); if (k.safe) { if (n === 3) ref.land = () => note('signs', 'done'); } else if (n > 1) this.loose(ref, k.why); if (k.safe) this.way(x, f + 1.2 + (n - 1) * 2, T + n); });
       if (k.flag) { this.mesh(x + .7, f + 1.2, .1, 1.6, .1, T + 1.8, 0x7a5230); this.mesh(x + .35, f + 1.2, .7, .45, .06, T + 2.4, 0xd64933); } });
     this.top = T + 3;
   }
@@ -181,7 +187,8 @@ export class Trail {
     } else { this.gap(q.len); for (let j = 0; j < q.len; j++) for (let i = 0; i < w; i++) slot(i, j, 0); }
     const n = steps ? q.high : q.len, side = (steps ? 1 : -1) * (w / 2 * B + .6), mid = f0 + n * B / 2; (this.clear ??= []).push([X, mid, steps ? 13 : 9]);
     for (let j = 0; j < n; j++) { const t = this.label(steps ? j + 1 : (j + 1) * w, side, f0 + (j + .5) * B, T + .12, { size: .8, bg: '#ffc247' }); t.visible = false; t.userData.off = true; tags.push(t); this.way(0, f0 + (j + .5) * B, steps ? T + j + 1 : T); }
-    s.hint = () => tags.forEach(t => { t.visible = true; t.userData.off = false; });
+    // The numbers beside the work. The last one is the answer to a bridge, so it only shows after the third mistake.
+    s.hint = n => tags.slice(0, steps || n > 2 ? tags.length : n > 1 ? -1 : 2).forEach(t => { t.visible = true; t.userData.off = false; });
     // Where the camera sits while building.
     s.desk = steps ? { at: [X, T + q.high * .45, -mid], yaw: .95, pitch: .5, d: 7.5 + q.high * 1.1 } : { at: [X, T, -mid], yaw: 0, pitch: 1.02, d: 6 + q.len };
     s.put = this.putBlock(B);
@@ -221,11 +228,11 @@ export class Trail {
 
   // --- the whole trail ------------------------------------------------------------------
   build() {
-    const h = this.hard, S = SIGNS, nums = n => shuffle([3, 4, 6, 7, 8, 9]).slice(0, n), [a, b, c] = h ? [6, 7, 8] : [4, 3, 6];
+    const h = this.hard, S = SIGNS, nums = n => shuffle([3, 4, 6, 7, 8, 9]).slice(0, n), [a, b, c] = h ? [6, 4, 8] : [4, 3, 6];
     const key = n => this.gate('Key door', [ASK.keys[n - 1]], n);
-    const table = (t, n, size) => { this.cp(`Jump on the ${t}s: ${t}, ${t * 2}, ${t * 3}, ${t * 4}...`); this.path(4); this.stones(t, nums(n), size); this.path(3); };
+    const table = (t, n, size) => { this.cp('Jump on the answers'); this.path(4); this.stones(t, nums(n), size); this.path(3); };
     // Level 1: the edge of the forest.
-    this.level = 1; this.path(4); this.cp('Follow the trail into the forest', { event: 'start' }); this.path(7, { to: -3 }); this.path(8, { to: 2 }); this.cp('Jump over the fallen logs'); this.hurdles(2); this.cp('Hop across the stream'); this.path(3); this.hops([[0], [1, .2], [-.5, .3]]); this.path(3, { quiet: true }); this.gate('The first gate', ['table']); this.path(6, { to: -2 });
+    this.level = 1; this.path(4); this.cp('Follow the trail into the forest', { event: 'start' }); this.path(7, { to: -3 }); this.path(8, { to: 2 }); this.cp('Jump over the fallen logs'); this.hurdles(2); this.cp('Hop across the stream'); this.path(3); this.hops([[0], [1, .2], [-.5, .3]]); this.path(3, { quiet: true }); this.gate('The first gate', ['maths']); this.path(6, { to: -2 });
     this.fork(S.fork1, [
       { id: 'stream', tip: 'Numbers and rafts', short: 'Stream', col: 0x2f7fa8, goal: 'Follow the stream', build: () => { table(a, 4); this.path(6, { to: this.cx - 3 }); this.cp('Ride the moving rafts'); this.path(3); this.rafts(2, .85); this.path(4); } },
       { id: 'giants', tip: 'Logs and a big bag', short: 'Giants', col: 0x7a5230, goal: 'Jump over the giant logs', build: () => { this.hurdles(2); this.cp('Walk the log. Dodge the bag!'); this.path(3); this.beam(10, h ? .8 : 1.3, [5], 1.6); this.path(6, { to: this.cx + 3 }); this.cp('Run! The planks fall'); this.path(3); this.crumble([0, 1, 0], .85); this.path(4); } }
@@ -246,7 +253,7 @@ export class Trail {
       { id: 'ravine', tip: 'Tricky bridge', short: 'Ravine', col: 0x4a5a78, goal: 'Go down to the bridges', build: () => { this.gapStyle = { deep: true }; this.cp(S.bridges.goal, { sign: S.bridges }); this.path(4, { hw: 5 }); this.bridges(S.bridges.kinds); this.gapStyle = null; this.path(3); key(2); table(c, 5, 1.6); key(3); this.cp('Climb out of the ravine'); this.path(3); this.climb(4); this.path(3); } }
     ]);
     // The summit, the chest and the last zip line down to camp.
-    this.gate('The summit gate', ['fraction']); this.level = 4; this.path(6, { climb: 1 }); this.site('steps'); this.cp('Open the locked chest', { event: 'chest' }); this.chestAt = [this.X + 1.8, this.f + 4, this.top]; this.path(9, { hw: 5 });
+    this.gate('The summit gate', ['maths']); this.level = 4; this.path(6, { climb: 1 }); this.site('steps'); this.cp('Open the locked chest', { event: 'chest' }); this.chestAt = [this.X + 1.8, this.f + 4, this.top]; this.path(9, { hw: 5 });
     // The moths chase the ember down to the zip line.
     this.cp('Run! The moths want the ember!', { chase: true }); this.path(7, { quiet: true, to: 3 }); this.hurdles(3); this.hops([[1], [-.8, .2], [.8, .4], [0, .2]]); this.path(6, { quiet: true, to: 0 }); this.hurdles(1); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
   }

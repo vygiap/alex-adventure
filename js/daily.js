@@ -25,7 +25,7 @@ const zigzag = (n, w) => { let s = pick([-1, 1]); return Array.from({ length: n 
 const KINDS = {
   hurdles: (t, d) => { t.cp('Jump over the logs'); t.hurdles(d + 1); },
   hops: (t, d) => { t.cp('Hop from rock to rock'); t.path(3); deep(t, () => t.hops(zigzag(d + 3, 1.1).map((x, i) => [x, (i % 3) * .3]))); },
-  stones: (t, d) => { const n = pick([[3, 4, 6], [6, 7, 8], [7, 8, 9]][d - 1]); t.cp(`Jump on the ${n}s: ${n}, ${n * 2}, ${n * 3}, ${n * 4}...`); t.path(4); t.stones(n, shuffle([3, 4, 6, 7, 8, 9]).slice(0, d + 2), 1.7); },
+  stones: (t, d) => { const n = pick([[3, 4, 5], [3, 4, 6], [6, 7, 8]][d - 1]); t.cp('Jump on the answers'); t.path(4); t.stones(n, shuffle([3, 4, 6, 7, 8, 9]).slice(0, d + 2), 1.7); },
   beam: (t, d) => { const n = d; t.cp(n > 1 ? 'Walk the log. Dodge the bags!' : 'Walk the log. Dodge the bag!'); t.path(3); deep(t, () => t.beam(4 + n * 4, [1, .85, .75][d - 1], Array.from({ length: n }, (_, i) => 3.6 + i * 3.6), 1.6 + d * .2)); },
   rafts: (t, d) => { t.cp('Ride the moving rafts'); t.path(3); t.rafts(d + 1, .85 + d * .08); },
   crumble: (t, d) => { t.cp('Run! The planks fall'); t.path(3); deep(t, () => t.crumble(zigzag(d + 2, 1.2), .85 - d * .1)); },
@@ -38,7 +38,7 @@ const KINDS = {
 };
 export function lay(t) {
   // Everything is chosen first, so the mix never depends on the player's level.
-  const jobs = shuffle(Object.keys(KINDS)), lands = shuffle(['edge', 'deep', 'mount']), topics = shuffle([pick(['table', 'word']), 'read', pick(['word', 'fraction'])]), sites = shuffle(['bridge', 'repair', 'steps']), bends = Array.from({ length: 12 }, () => int(-4, 4));
+  const jobs = shuffle(Object.keys(KINDS)), lands = shuffle(['edge', 'deep', 'mount']), topics = shuffle(['maths', 'read', 'maths']), sites = shuffle(['bridge', 'repair', 'steps']), bends = Array.from({ length: 12 }, () => int(-4, 4));
   t.path(4); t.level = 1; t.land = lands[0]; t.cp('Daily Trail: go!'); t.path(8, { to: 2, quiet: true });
   for (let part = 0; part < 3; part++) {
     t.level = part + 1; t.land = lands[part];
