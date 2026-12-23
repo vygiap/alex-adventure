@@ -3,8 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { ASK, SIGNS } from './story.js';
 import { play } from './ui.js';
 import { pick, shuffle } from './chance.js';
-import { create, levelOf } from './puzzles.js';
-import { noteStones } from './caves.js';
+import { noteStones, sums, pace, back } from './caves.js';
 
 const HOT = [0xff7a1c, 0xffb03a], ROCK = [0x6b5a5c, 0x5e4e50], LANES = [-2, 0, 2], MOTHER = 0x8a3a5a, wide = { magma: true, wide: true };
 const show = (m, on) => { m.visible = on; m.userData.off = !on; };
@@ -71,7 +70,7 @@ function glide(t, plan, { flyer = false, drop = 5 } = {}) {
   }
   let f = a + 15; for (const k of plan) {
     const ff = k === 'S' ? f + 24 : f, y = at(ff);
-    if (k === 'S') { const q = create(pick(['table', 'divide', 'fraction']), Math.max(3, levelOf('table', t.hard))), o = shuffle([0, 1, 2]); o.forEach((n, i) => t.label(q.options[n], LANES[i], ff, y + H + .95, { flat: false, size: 1.3, wide: 1.4, bg: '#ffc247' })); c.bars.push({ f: ff, q, lanes: o.map(n => n === 0) }); f += 36; }
+    if (k === 'S') { c.bars.push(sums(t, ff, ['table', 'divide', 'addsub'], (text, x) => t.label(text, x, ff, y + H + .95, { flat: false, size: 1.3, wide: 1.4, bg: '#ffc247' }))); f += 36; }
     else {
       const free = pick([0, 1, 2]); t.cx = X - 400; const keep = t.top; t.top = y; t.spark(LANES[free], ff, 1); t.top = keep;
       LANES.forEach((x, i) => { if (i === free) return; const m = t.mesh(x, ff, 1.1, 9, 1.1, y - 2, 0xff8d24, true), n = t.mesh(x, ff, .6, 9, 1.3, y - 1.6, 0xffd060, true); t.moving.push({ move: () => { const s = Math.sin(t.clock * 7 + ff + i) * .7; m.position.y = y - 1.8 + s; n.position.y = y - 1.4 + s; } }); });
@@ -83,13 +82,13 @@ function glide(t, plan, { flyer = false, drop = 5 } = {}) {
 // Riding a cable swings from one cable to the next. Riding the flyer steers freely.
 function soar(t, c, dt, p) {
   if (c.u < 0) { if (c.done || Math.abs(-p.z - c.f0) > .8 || Math.abs(p.x - c.wx) > (c.flyer ? 2 : 3) || Math.abs(p.y - c.T) > 1) return false; Object.assign(c, { u: 0, x: 0, lane: 1, v: 1, f: c.f0, bumps: 0 }); c.bars.forEach(b => b.past = b.told = false); play('zip'); }
-  c.v = Math.min((t.hard ? 9.5 : 8) + (c.flyer ? 1 : 0), c.v + dt * 5); c.f += c.v * dt; const s = t.stick().x;
+  pace(c, dt, (t.hard ? 9.5 : 8) + (c.flyer ? 1 : 0)); c.f += c.v * dt; const s = t.stick().x;
   if (c.flyer) c.x = Math.max(-2.6, Math.min(2.6, c.x + s * 7 * dt));
   else { const to = LANES[c.lane], d = to - c.x; c.x = Math.abs(d) < 8 * dt ? to : c.x + Math.sign(d) * 8 * dt; if (c.x === to && Math.abs(s) > .45) { const n = Math.max(0, Math.min(2, c.lane + Math.sign(s))); if (n !== c.lane) { c.lane = n; play('jump'); } } }
   for (const b of c.bars) {
     if (b.q && !b.told && c.f > b.f - 30) { b.told = true; t.onAsk?.(b.q); }
     if (b.past || c.f < b.f) continue; b.past = true; const ok = b.lanes[Math.max(0, Math.min(2, Math.round(c.x / 2) + 1))];
-    if (b.q) t.onSum?.(b.q, ok); if (!ok) { c.bumps++; c.v = 4; t.crash(p, b.q ? `${b.q.why}.` : c.flyer ? 'Too hot! Steer around the fire.' : 'Too hot! Swing to another cable.'); }
+    if (b.q) t.onSum?.(b.q, ok); if (!ok) { c.bumps++; c.v = 4; t.crash(p, b.q ? `${b.q.why}. Here comes a new one.` : c.flyer ? 'Too hot! Steer around the fire.' : 'Too hot! Swing to another cable.'); if (b.q) { back(c, b); break; } }
   }
   const y = c.at(c.f); p.put(c.wx + c.x, y + (c.flyer ? 1.1 + Math.sin(t.clock * 2) * .15 : .2), -c.f); p.turn = Math.PI; p.riding = true; p.inCart = c.flyer; c.g.position.set(p.x, c.flyer ? p.y - .55 : p.y + 1.6, p.z);
   if (c.flyer) { flap(c.g, t.clock * 5, .45); c.g.rotation.z = -s * .25; }
@@ -159,12 +158,12 @@ function nest(t) {
 
 // --- the Fire Fields, from start to finish ------------------------------------------------------------
 export function burn(t) {
-  const h = t.hard, table = (n, k) => { t.cp(`Jump on the ${n}s: ${n}, ${n * 2}, ${n * 3}, ${n * 4}...`); t.path(4); t.stones(n, shuffle([3, 4, 6, 7, 8, 9]).slice(0, k), 1.7); t.path(3); };
+  const h = t.hard, table = (n, k) => { t.cp('Jump on the answers'); t.path(4); t.stones(n, shuffle([3, 4, 6, 7, 8, 9]).slice(0, k), 1.7); t.path(3); };
   const note = (event, goal) => { t.cp(goal, { event }); t.notes.push([t.X + 1.7, t.f + 3, t.top]); t.path(6, { quiet: true }); };
   Object.assign(t, { flyers: [], shelters: [], land: 'fire', gapStyle: { magma: true }, level: 1 }); t.hidden = p => t.shelters.some(([a, b, x]) => -p.z > a && -p.z < b && Math.abs(p.x - x) < 3);
   // Level 1: the ash field.
   t.path(4); t.cp('Walk into the Fire Fields', { event: 'fire' }); t.path(8, { to: 3, quiet: true }); t.cp('Rocks are falling! Keep off the red marks'); { const f = t.f + 4; t.path(26, { to: -2, hw: 4, quiet: true }); for (const k of [6, 13, 20]) { const end = t.cx; t.cx = t.rows.get(f + k)[0].cx; t.spark(0, f + k, 1); t.cx = end; } bombs(t, f, t.f - 2, h ? 4 : 3); }
-  t.gate('The hot gate', ['decimal']); t.path(4, { to: 0, quiet: true }); t.cp('Wait for the fire to stop, then run'); flames(t, 3); note('fnote1', 'Read the old note on the rock');
+  t.gate('The hot gate', ['maths']); t.path(4, { to: 0, quiet: true }); t.cp('Wait for the fire to stop, then run'); flames(t, 3); note('fnote1', 'Read the old note on the rock');
   t.cp('Keep hopping! The rocks sink'); t.path(3); sinkers(t, [0, 1, -.4]); t.path(4, { quiet: true }); t.site('repair'); t.path(4);
   // Level 2: the valley of the flyers, then two ways on.
   t.level = 2; t.cp('Flyers! Hide under the arches', { event: 'birds' }); valley(t, 44, h ? 2 : 1); t.path(4, { quiet: true });
@@ -172,12 +171,12 @@ export function burn(t) {
     { id: 'ridge', tip: 'Flyers and falling planks', short: 'High ridge', col: 0xb5623a, goal: 'Climb up to the ridge', build: () => { t.cp('Climb the rocks'); t.path(3); t.climb(3); t.path(3); t.cp('Cross the ridge. Watch the sky!'); valley(t, 22, 1); t.cp('Run! The planks fall'); t.path(3); t.crumble([0, 1.2, 0, -1.2], .65); t.path(4); } },
     { id: 'tube', tip: 'Numbers and flames', short: 'Lava tunnel', col: 0x7a3a2a, goal: 'Find the lava tunnel', build: () => { t.cp('Crawl through the lava tunnel'); t.path(2); t.tunnel(9, t.cx + 3); t.path(3); table(h ? 8 : 6, 4); t.cp('Wait for the fire to stop, then run'); flames(t, 2); t.path(3, { quiet: true }); } }
   ]);
-  t.gate('The smoke gate', ['fraction', 'read']); note('fnote2', 'Read the next old note'); t.path(3, { quiet: true });
+  t.gate('The smoke gate', ['maths', 'read']); note('fnote2', 'Read the next old note'); t.path(3, { quiet: true });
   // Level 3: the magma river.
   t.level = 3; t.gapStyle = wide; t.cp('Cross the magma river! The rocks sink'); t.path(3); sinkers(t, h ? [0, 1.2, -.2, -1.3, 0] : [0, 1.1, 0, -1]); t.path(4, { quiet: true }); t.cp('Ride the drifting rocks'); t.path(3); t.rafts(2, 1); t.path(4, { quiet: true });
   t.cp('Ride the rising rock to the top'); t.path(3); lift(t, 5); t.path(5, { quiet: true }); t.cp('Zip line! Swing to the right cable'); glide(t, h ? 'RSRS' : 'RSR'); t.path(4, { quiet: true }); t.gapStyle = { magma: true }; t.site('bridge'); t.path(4, { quiet: true });
   // Level 4: the nest, the eruption and the ride home.
-  t.level = 4; t.gate('The nest gate', ['divide', 'decimal']); t.cp('Climb to the nest'); t.path(3); t.climb(3); t.path(3, { quiet: true }); t.cp('She guards her nest. Hide or whistle!'); valley(t, 22, 1, 11, true);
+  t.level = 4; t.gate('The nest gate', ['maths', 'maths']); t.cp('Climb to the nest'); t.path(3); t.climb(3); t.path(3, { quiet: true }); t.cp('She guards her nest. Hide or whistle!'); valley(t, 22, 1, 11, true);
   t.cp('Look inside the nest', { event: 'nest' }); nest(t); t.path(12, { hw: 5, quiet: true });
   t.cp('RUN! The volcano is erupting!', { chase: true, event: 'erupt' }); t.path(9, { to: 3, quiet: true }); t.hurdles(2); t.crumble([0, 1, 0], .7); { const f = t.f; t.path(16, { to: -1, hw: 4, quiet: true }); bombs(t, f + 1, t.f - 2, 1); } t.hops([[0], [1, .2], [-.4, .2]]); t.path(6, { to: 0, quiet: true });
   t.cp('Jump on her back!'); glide(t, h ? 'RSRRSR' : 'RSRRS', { flyer: true, drop: 6 }); t.summit = t.f; t.cp('You are nearly home!'); t.path(6, { quiet: true }); t.end = t.f - 1; t.path(34, { hw: 6, quiet: true }); noteStones(t);
