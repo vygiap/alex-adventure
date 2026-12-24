@@ -160,3 +160,9 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .graph{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;margin-top:12px;font-size:20px}.graph span{display:flex;gap:3px;border-left:3px solid var(--ink);padding-left:4px}.graph i,.key i{display:inline-block;width:26px;height:26px;border-radius:5px;background:#3f7fc4}.key{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:18px;font-weight:700}
 /* Held upright, the buttons at the top take two rows, so messages start below them */
 @media(orientation:portrait){#goal{max-width:240px}#toast,.building #toast{top:calc(132px + var(--safe-t))}#prize{top:calc(132px + var(--safe-t))}#prize:not([hidden])~#toast{top:calc(358px + var(--safe-t))}}
+
+/* The Misty Marsh: the sky fades into the mist, and notes look like slips of paper */
+.cave.marsh #sky,.cave.marsh #skynight{background:linear-gradient(#2f4f62,#6d8f90 40%,#88a2a2 56%)}
+#clues{position:absolute;right:calc(56px + env(safe-area-inset-right,0px));bottom:calc(196px + var(--safe-b));width:104px;height:104px;border-radius:22px;background:#fff8e2;font-size:21px;font-weight:800;padding:0;pointer-events:auto;touch-action:manipulation}#clues.pulse{animation:pulse 1.2s infinite}
+.slips{display:grid;gap:12px;margin:4px 0 14px}.slips .story{background:#fff8e2;border-left:8px solid var(--gold);border-radius:6px 16px 16px 6px;padding:14px 18px}.slips .story p{margin:0;font-size:24px;line-height:1.45}
+@media(prefers-reduced-motion:reduce){#clues.pulse{animation:none}}

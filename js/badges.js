@@ -3,7 +3,7 @@ import { state } from './save.js';
 import { ANIMALS, FORKS } from './story.js';
 import { PALETTE } from './world.js';
 
-const routes = FORKS.flatMap(f => f[1].map(r => r[0])), facts = Object.values(ANIMALS).flatMap(a => a.facts).length;
+const routes = FORKS.flatMap(f => f[1].map(r => r[0])), tame = Object.values(ANIMALS).filter(a => !a.extra), facts = tame.flatMap(a => a.facts).length;
 const count = f => routes.filter(f).length, best = (id, hard) => state.best[id + (hard ? '-hard' : '')] || 0, stat = k => state.stats[k] || 0;
 export const FAST = 240; // Seconds of running for a whole walk.
 // look: the colour of the badge. have() is compared with of.
@@ -16,23 +16,26 @@ export const BADGES = [
   { id: 'quick', name: 'Quick Thinker', goal: 'Get 10 questions right in a row, first time.', of: 10, have: () => stat('row'), look: 0x7a68b8, prize: 'Wizard hat' },
   { id: 'build', name: 'Master Builder', goal: 'Count the blocks exactly right 3 times in one walk.', of: 3, have: () => stat('exact'), look: 0x9a6538, prize: 'Purple block' },
   { id: 'stone', name: 'Stone Hopper', goal: 'Cross number stones 5 times with no wrong jumps.', of: 5, have: () => stat('stones'), look: 0x5f7a86, prize: 'Night block' },
-  { id: 'animal', name: 'Animal Friend', goal: `Find all ${facts} animal facts.`, of: facts, have: () => state.met.length, look: 0xb9805a, prize: 'Wombat ears' },
+  { id: 'animal', name: 'Animal Friend', goal: `Find all ${facts} animal facts.`, of: facts, have: () => state.met.filter(id => !ANIMALS[id.split('-')[0]]?.extra).length, look: 0xb9805a, prize: 'Wombat ears' },
   { id: 'moth', name: 'Moth Dodger', goal: 'Escape the moths on the hard trail. Don\'t get caught!', of: 1, have: () => stat('dodge'), look: 0x5a6f9a, prize: 'Moth wings' },
   { id: 'fast', name: 'Lightning Legs', goal: `Run a whole walk in under ${FAST / 60} minutes. The clock stops while you read.`, of: 1, have: () => stat('fast'), look: 0xc9527a, prize: 'Gold block' },
   { id: 'daily', name: 'Daily Hero', goal: 'Finish 3 Daily Trails on 3 different days.', of: 3, have: () => Object.values(state.daily.days).filter(d => d.home).length, look: 0x1c5a4e, prize: 'Star cape' },
   { id: 'cave', name: 'Cave Explorer', goal: 'Finish Chapter 2: The Crystal Caves.', of: 1, have: () => +(!!state.caves && !state.skipped.includes(2)), look: 0x5a4a8a, prize: 'Miner\'s helmet' },
   { id: 'friend', name: 'Moth Friend', goal: 'Calm the giant moth without getting hit.', of: 1, have: () => stat('friend'), look: 0x8f7fd0, prize: 'Crystal cape' },
   { id: 'cart', name: 'Cart Champion', goal: 'Finish 5 cart rides without a bump.', of: 5, have: () => stat('cart'), look: 0x7a5230, prize: 'Mushroom hat' },
-  { id: 'fire', name: 'Fire Walker', goal: 'Finish Chapter 3: The Fire Fields.', of: 1, have: () => +!!state.fire, look: 0xa8350a, prize: 'Flyer wings' },
+  { id: 'fire', name: 'Fire Walker', goal: 'Finish Chapter 3: The Fire Fields.', of: 1, have: () => +(!!state.fire && !state.skipped.includes(3)), look: 0xa8350a, prize: 'Flyer wings' },
   { id: 'zip', name: 'Cable Swinger', goal: 'Finish 3 cable rides without touching the fire.', of: 3, have: () => stat('zip'), look: 0xd9722e, prize: 'Goggles' },
-  { id: 'toot', name: 'Whistle Master', goal: 'Scare the flyers away 10 times.', of: 10, have: () => stat('toot'), look: 0x5a6f3a, prize: 'Feather hat' }
+  { id: 'toot', name: 'Whistle Master', goal: 'Scare the flyers away 10 times.', of: 10, have: () => stat('toot'), look: 0x5a6f3a, prize: 'Feather hat' },
+  { id: 'marsh', name: 'Mist Walker', goal: 'Finish Chapter 4: The Misty Marsh.', of: 1, have: () => +!!state.marsh, look: 0x3f7a72, prize: 'Frog hat' },
+  { id: 'clue', name: 'Detective', goal: 'Get 6 clue puzzles in the marsh right the first time.', of: 6, have: () => stat('clue'), look: 0x4a4f7a, prize: 'Detective hat' },
+  { id: 'boat', name: 'River Racer', goal: 'Finish 3 boat rides without a bump.', of: 3, have: () => stat('boat'), look: 0x2f7fa8, prize: 'Lily cape' }
 ];
 export const won = id => state.badges.includes(id);
 // Badges that were just earned.
 export function earned() { const l = BADGES.filter(b => !won(b.id) && b.have() >= b.of); state.badges.push(...l.map(b => b.id)); return l; }
 
 // --- things to wear and build with ------------------------------------------------------
-export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'] };
-export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather' };
+export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'], boat: [0x4f9a4c, 'stars'] };
+export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather', marsh: 'frog', clue: 'detective' };
 const BLOCKS = { gold: 'fast', purple: 'build', night: 'stone', crystal: 'spark' };
 export const blocks = () => PALETTE.map((b, i) => [i, ...b]).filter(([, name]) => !BLOCKS[name] || won(BLOCKS[name]));

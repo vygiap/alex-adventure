@@ -43,10 +43,10 @@ function flames(t, n) {
 
 // --- the magma river ------------------------------------------------------------------------
 // Rocks that float, and sink slowly under anyone who stands on them.
-function sinkers(t, spots) {
+export function sinkers(t, spots, cols = ROCK) {
   const f = t.gap(spots.length * 3 + 1), T = t.top, sp = t.hard ? .95 : .7;
   spots.forEach((x, i) => {
-    const ref = { thin: true }, ff = f + 2 + i * 3, m = t.step(x, ff, 2.3, 2.1, T, ROCK, ref); let low = 0;
+    const ref = { thin: true }, ff = f + 2 + i * 3, m = t.step(x, ff, 2.3, 2.1, T, cols, ref); let low = 0;
     ref.move = (dt, p) => { const on = p.ground === ref.box; low = Math.max(0, Math.min(1.6, low + (on ? sp : -1.4) * dt)); const y = T - low + (on || low ? 0 : Math.sin(t.clock * 2 + i) * .04); ref.box.y1 = y; ref.box.y0 = y - .5; m.position.y = y - .25; if (on) p.y = y; };
     t.moving.push(ref); t.way(x, ff, T, { sink: true }); if (i % 2) t.spark(x, ff, 1.1);
   });

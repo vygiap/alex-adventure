@@ -159,7 +159,7 @@ export async function quiz(title, topics, { end = 'Open the gate!' } = {}) {
   current = null; close();
 }
 // What to do, in one line, for each kind of question.
-const DO = { infer: 'Read the clue. Work out what it tells you.', predict: 'Read it. Think about what comes next.', main: 'Read it all. Choose the answer that fits every sentence.', words: 'Read the sentence. It helps you work out the word.', recall: 'Think back to the story.' };
+const DO = { infer: 'Read the clue. Work out what it tells you.', predict: 'Read it. Think about what comes next.', main: 'Read it all. Choose the answer that fits every sentence.', words: 'Read the sentence. It helps you work out the word.', recall: 'Think back to the story.', clues: 'Put the clues together.' };
 function one(title, q, { done: at, of, end, go, missed, extra, story }) {
   return new Promise(done => {
     const order = shuffle([0, 1, 2]), result = el('div', { className: 'result', hidden: true }), row = el('div', { className: 'answers' }); result.setAttribute('role', 'status'); current = { ...q, right: String(q.options[0]) };
