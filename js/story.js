@@ -1,4 +1,4 @@
-// All the words and numbers for chapter 1. {hero} becomes the player's scout name.
+// All the words and numbers for the story. {hero} becomes the player's scout name.
 // Change the story here without touching the game code.
 
 // Short speech, shown one bubble at a time: [who, words].
@@ -14,6 +14,10 @@ export const TALK = {
   birds: [['Moss', 'Look up! Those are pterosaurs. They flew here in the time of the dinosaurs.'], ['Moss', 'When a shadow follows you, hide under an arch. Or blow your scout whistle to scare them off!'], ['Moss', 'The whistle works 2 times. After that, answer a question to fill it up again.']],
   nest: [['Moss', 'She is not attacking now. She only wanted to keep her egg safe and warm.'], ['Moss', 'The hot rock is working. You can take the ember!']],
   erupt: [['Moss', 'The ground is shaking! The volcano is erupting. RUN, and don\'t look back!']],
+  // Chapter 4.
+  marsh: [['Moss', 'This is the Misty Marsh. Wren saw a moth drop an ember here. An ember from the beacon never goes out, not even in the rain!'], ['Moss', 'The mist hides the way, but somebody has left notes for us. One note is never enough. Put them together!'], ['Moss', 'Tap Clues to read your notes again. If we get it wrong, the mist moves and everything changes.']],
+  dot: [['Moss', 'If the beacon shines again, the ducklings can see it from here.'], ['Dot', 'Then take the ember! I will give the lanterns back too.']],
+  flood: [['Dot', 'Listen! The old dam is full of rain, and it is breaking. RUN to my boat!']],
   // Chapter 2.
   cave: [['Moss', 'Look! Small footprints, shiny with silver dust. They go into the Crystal Caves.'], ['Moss', 'These crystals fade in and out. Jump when they shine!']],
   dark2: [['Moss', 'It is so dark in here. Your torch is all we have. Go slowly.']],
@@ -24,6 +28,11 @@ export const TALK = {
 
 // Short pages. They also go in the notebook.
 export const PAGES = {
+  mnote1: { title: 'Nell\'s notebook: Monday', text: ['"I hung a lantern outside my hut last night. This morning it was gone. A fresh fish was lying in its place."', '"That is the third lantern this week. Each time, I found a fish."'] },
+  mnote2: { title: 'Nell\'s notebook: Wednesday', text: ['"I stayed awake to watch. A light moved across the marsh. Then it went under the water, and it was still shining!"', '"In the mud I found webbed footprints. A wide, flat line ran behind them."'] },
+  mnote3: { title: 'Nell\'s notebook: Who was it?', text: ['"Pip is a pelican. She has webbed feet and a short tail. She sleeps all night."', '"Bo is a possum. He has a long, furry tail. He is awake all night, but he hates getting wet."', '"Dot is a platypus. She has webbed feet and a wide, flat tail. She looks for food in the dark."'] },
+  dot: { title: 'Dot\'s home', text: ['The room is full of lanterns, and the fourth ember glows in the middle. Wet paper and a pencil lie on the table.', '"When the beacon went dark, the ducklings could not find their nest," says Dot. "Now there are lights to follow, all the way home."'] },
+  home4: { title: 'Four embers home', text: ['Ranger Hazel puts the fourth ember in the beacon. Its light reaches all the way to the marsh.', 'In the morning, Nell finds all her lanterns outside her hut. Next to them is the biggest fish she has ever seen.'] },
   fnote1: { title: 'Ranger Hazel\'s old notebook', text: ['"I came here when I was a young scout. The flyers let me walk past every day. Then, in winter, they suddenly started to swoop at me."', '"They only do it near the top of the great volcano. If I turn back, they stop at once and fly up to the same rock."'] },
   fnote2: { title: 'A page from this week', text: ['"The great volcano has gone quiet, and the top is cold at night. The biggest flyer is worried. She will not leave her rock to eat."', '"Last night a moth flew over and dropped something bright. She carried it up to her rock, and now she looks calm again."'] },
   nest: { title: 'The nest', text: ['The biggest flyer spreads her wings over a nest of sticks. Under them lies one huge egg.', 'The third ember glows beside it. The rocks around the nest are cold, but the air near the egg is warm.'] },
@@ -42,6 +51,15 @@ export const PAGES = {
 // Questions about the story: the first option is always the right one. The hint comes after a first mistake.
 const Q = (skill, clue, ask, options, why, level) => ({ skill, clue, ask, options, why, level }), H = (hint, q) => ({ ...q, hint });
 export const ASK = {
+  mnote1: [H('The fish is always in the same place as the lantern was', Q('infer', '"It was gone. A fresh fish was lying in its place."', 'Why did somebody leave a fish?', ['To pay for the lantern', 'To feed Nell\'s cat', 'To play a trick on Nell'], 'They took something, so they left something back')),
+    H('What happened every time?', Q('predict', '"That is the third lantern this week. Each time, I found a fish."', 'Nell hangs up a new lantern tonight. What will she find tomorrow?', ['A fish, but no lantern', 'A lantern, but no fish', 'A lantern and a fish'], 'It has happened the same way three times'))],
+  mnote2: [H('Moss told you something about embers. What does water do to a lantern?', Q('infer', '"It went under the water, and it was still shining!"', 'What was the light?', ['The ember', 'A lantern', 'The moon'], 'Water puts a lantern out, but an ember from the beacon never goes out')),
+    H('The line was behind the feet. What could drag along there?', Q('infer', '"A wide, flat line ran behind the footprints."', 'What made the line?', ['A flat tail', 'A long beak', 'A furry paw'], 'A tail drags in the mud behind an animal\'s feet'))],
+  mnote3: [H('Check each animal. Does it fit the footprints and the line in the mud?', Q('clues', 'The light went under the water at night. There were webbed footprints and a wide, flat line in the mud.', 'Who has the ember?', ['Dot the platypus', 'Pip the pelican', 'Bo the possum'], 'Only Dot has webbed feet and a flat tail, and swims at night')),
+    H('What does Bo hate?', Q('clues', '"Bo is awake all night, but he hates getting wet."', 'Which clue tells you that it was not Bo?', ['The light went under the water', 'The light moved at night', 'Somebody left a fish'], 'Bo hates getting wet, so he would never swim under the water')),
+    H('Which part of Pip does not fit?', Q('clues', '"Pip has webbed feet and a short tail."', 'Which clue tells you that it was not Pip?', ['The wide, flat line in the mud', 'The webbed footprints', 'The light on the marsh'], 'Pip\'s tail is too short to make a line in the mud'))],
+  dot: [H('You have found wet paper before. What was on it?', Q('infer', 'Wet paper and a pencil lie on Dot\'s table.', 'What else did Dot do?', ['She wrote the notes you found', 'She drew a map for the moths', 'She wrote in Nell\'s notebook'], 'All the notes that helped you were wet. Dot wrote them to keep people safe')),
+    H('Who needed a light to follow?', Q('main', '"The ducklings could not find their nest. Now there are lights to follow, all the way home."', 'Why did Dot take the lanterns?', ['To help the ducklings', 'To make her room bright', 'To catch more fish'], 'She put the lanterns where the ducklings could see them'))],
   hut: [H('A kettle goes cold after a while', Q('infer', 'The kettle is still warm.', 'When did people leave the hut?', ['A few minutes ago', 'Yesterday morning', 'Last week'], 'A kettle goes cold quickly, so they just left')),
     H('The big coat is still here. What size coat is gone?', Q('infer', 'One big coat hangs by the door. The small hook next to it is empty.', 'Who took a coat and left?', ['A small person', 'A tall person', 'Two tall people'], 'The small hook is empty, so a small person took a small coat'))],
   // One question for each key door.
@@ -105,12 +123,54 @@ export const READING = [
   Q('words', 'Hazel was exhausted after the climb. She lay down and could not take another step.', 'What does "exhausted" mean?', ['Very tired', 'Very proud', 'Very thirsty'], 'She could not take another step because she was so tired', 4)
 ];
 
+// Chapter 4: puzzles made of short notes. One note is never enough, so all of them must be put together.
+// things: the first one is always the right one. c: its colour, pic: the picture on it. A wrong one has `why`, which shows the clue it does not fit.
+const D = (c, pic, lamp, why) => ({ c, pic, lamp, why }), BOAT = (c, oars, more, why) => ({ c, oars, [more]: true, why });
+export const CLUES = {
+  // Three doors and two notes.
+  door: [
+    { notes: ['"Lamps wake the crocs, so I use a dark door."', '"My door has a picture of something that swims."'], things: [D('blue', 'fish'), D('red', 'fish', true, 'That door has a lamp. Lamps wake the crocs.'), D('green', 'star', false, 'That door has a star on it. A star doesn\'t swim.')] },
+    { notes: ['"Look for a picture of something in the night sky."', '"The red door is stuck. Nobody can open it."'], things: [D('green', 'star'), D('red', 'moon', false, 'That door is red. The red door is stuck.'), D('blue', 'fish', false, 'That door has a fish on it. A fish is not in the night sky.')] },
+    { notes: ['"The safe door is the colour of grass or the colour of the sea."', '"I hung a lamp on it, so that I can find it again."'], things: [D('blue', 'leaf', true), D('green', 'star', false, 'Grass is green, but that door has no lamp.'), D('red', 'moon', true, 'That door has a lamp, but it is red.')] },
+    { notes: ['"I know the way in the dark, so my door doesn\'t need a lamp."', '"My door has a picture of something that falls from a tree."'], things: [D('yellow', 'leaf'), D('red', 'leaf', true, 'A leaf falls from a tree, but that door has a lamp.'), D('green', 'moon', false, 'That door has a moon on it. The moon doesn\'t fall from a tree.')] }
+  ],
+  // Three doors and three notes. Some notes only help when another one is read as well.
+  door3: [
+    { notes: ['"Pip and I painted these doors. Pip only paints things that swim."', '"Don\'t use Pip\'s door. There is deep mud behind it."', '"The door with a lamp is only a cupboard."'], things: [D('blue', 'leaf'), D('yellow', 'fish', false, 'A fish swims, so that is Pip\'s door. Pip\'s door has mud behind it.'), D('green', 'star', true, 'That door has a lamp. It is only a cupboard.')] },
+    { notes: ['"My door is the same colour as my boat."', '"My boat is as green as a frog."', '"Somebody else has a green door too. Mine has a moon on it."'], things: [D('green', 'moon'), D('green', 'fish', false, 'That door is green, but it has no moon.'), D('red', 'moon', false, 'The boat is green, so the door must be green too.')] },
+    { notes: ['"On Monday I used the red door. It was safe."', '"On Tuesday a big tree fell behind it. Now nobody can get out that way."', '"The door with a leaf is only a cupboard."'], things: [D('yellow', 'moon'), D('red', 'star', false, 'The red door was safe on Monday, but then a tree fell behind it.'), D('blue', 'leaf', false, 'The door with a leaf is only a cupboard.')] },
+    { notes: ['"I can\'t see well at night, so there is a lamp on my door."', '"Bo has a lamp too. He painted a leaf on his door."', '"Bo\'s bed is behind his door. Please don\'t wake him!"'], things: [D('blue', 'fish', true), D('red', 'leaf', true, 'A lamp and a leaf mean that it is Bo\'s door. He is asleep!'), D('green', 'moon', false, 'That door has no lamp.')] }
+  ],
+  // Which one is Dot's home?
+  home: [
+    { notes: ['"Dot painted her door the same colour as her boat."', '"I saw Dot\'s boat today. It is as green as a frog."', '"Bo has a green door too, but his has a leaf on it."'], things: [D('green', 'fish'), D('green', 'leaf', false, 'That door is green, but the leaf means that it is Bo\'s.'), D('blue', 'fish', false, 'Dot\'s boat is green, so her door must be green too.')] },
+    { notes: ['"Pip is scared of the dark, so there is a lamp on her door."', '"Dot gave her own lamp to the ducklings."', '"Bo\'s door has no lamp. It has a leaf on it."'], things: [D('yellow', 'moon'), D('green', 'leaf', false, 'That door has a leaf on it, so it is Bo\'s.'), D('yellow', 'star', true, 'Dot gave her lamp away. That door still has one.')] },
+    { notes: ['"Dot\'s door was red last week. Then she painted it."', '"Her new door is the colour of a banana."', '"One yellow door has a star on it. That one is a shop."'], things: [D('yellow', 'fish'), D('red', 'fish', false, 'Dot\'s door was red last week, but she painted it.'), D('yellow', 'star', false, 'That door is yellow, but the star means that it is the shop.')] }
+  ],
+  // Three boats and two notes.
+  boat: [
+    { notes: ['"One boat has a hole. I tied a flag to it to warn people."', '"A boat with no oars just goes round and round."'], things: [BOAT('blue', true), BOAT('red', true, 'flag', 'That boat has a flag. The flag means that it has a hole.'), BOAT('green', false, '', 'That boat has no oars.')] },
+    { notes: ['"My boat is the colour of a banana."', '"My lamp fell into the water, so now my boat is dark."'], things: [BOAT('yellow', true), BOAT('yellow', true, 'lamp', 'That boat is yellow, but it still has its lamp.'), BOAT('blue', true, '', 'A banana is yellow, but that boat is blue.')] },
+    { notes: ['"I rowed my boat all night, and now my arms hurt."', '"The blue boat is Nell\'s. She needs it today."'], things: [BOAT('red', true), BOAT('blue', true, '', 'That boat is blue. Nell needs it today.'), BOAT('green', false, '', 'You can\'t row a boat that has no oars.')] },
+    { notes: ['"I put a flag on my boat, so that my friends can see it in the mist."', '"My old green boat leaks. I use a different one now."'], things: [BOAT('red', true, 'flag'), BOAT('green', true, 'flag', 'That boat has a flag, but the green boat leaks.'), BOAT('yellow', true, '', 'That boat has no flag.')] }
+  ],
+  // Pictures to jump on in the right order: a, then b, then c. Each pair of notes fits only one order.
+  order: [
+    (a, b, c) => [`"I jumped on the ${b} straight after the ${a}."`, `"I finished on the ${c}."`],
+    (a, b, c) => [`"The ${b} was in the middle."`, `"I jumped on the ${a} before the ${c}."`],
+    (a, b, c) => [`"I did not start on the ${b}."`, `"I jumped on the ${b} before the ${c}."`]
+  ]
+};
+export const PICTURES = ['fish', 'moon', 'leaf', 'star'];
+
 // Animals on the trail. The notebook keeps their facts. A touch from a wild one costs a life, and `tip` says how to get past it.
 export const ANIMALS = {
   cow: { name: 'Cow', facts: ['No two spotted cows have the same pattern.', 'A cow has one big stomach with four parts.', 'Cows feel calmer when a friend is close by.', 'A cow chews its food, swallows it, then brings it back up to chew again!'] },
   chicken: { name: 'Chicken', facts: ['Chickens roll in dust to keep their feathers clean.', 'Chickens are distant relatives of Tyrannosaurus rex.', 'A hen clucks to her chicks while they are still inside their eggs.', 'Chickens have one alarm for danger in the sky and another for danger on the ground.'] },
   kangaroo: { name: 'Kangaroo', wild: true, tip: 'Wait for the kangaroo to hop away, then run past.', facts: ['A group of kangaroos is called a mob.', 'A newborn joey is about as big as a jellybean.', 'A kangaroo uses its tail like an extra leg when it walks slowly.', 'Kangaroos are very good swimmers.'] },
   wombat: { name: 'Wombat', wild: true, tip: 'Wild wombats are grumpy! Jump over it, or run around it.', facts: ['Wombats do poos shaped like cubes!', 'A mother wombat\'s pouch faces backwards, so dirt stays out when she digs.', 'A wombat can run faster than most people.', 'A wombat\'s front teeth never stop growing.'] },
+  // Ducks only live in the marsh, so the Animal Friend badge doesn't ask for them.
+  duck: { name: 'Duck', extra: true, facts: ['Water rolls off a duck\'s feathers, so its skin stays dry.', 'Ducklings can swim when they are only one day old.', 'A duck can sleep with one eye open to watch for danger.'] },
   bat: { name: 'Flying fox', wild: true, tip: 'A flying fox is a big bat. Wait until it flies past.', facts: ['Flying foxes sleep upside down in trees.', 'Flying foxes eat fruit, flowers and nectar.', 'Flying foxes spread seeds that grow into new trees.'] }
 };
 
@@ -122,6 +182,7 @@ export const SIGNS = {
   towers: { title: 'Only one tower is safe', text: ['The safe tower has no flag. It is not blue.'], goal: 'Safe tower: no flag, not blue',
     kinds: [{ cols: [0xa8713f], flag: true, why: 'CRACK! The safe tower has no flag.' }, { cols: [0x3f7fc4], why: 'Splash! The safe tower is not blue.' }, { cols: [0x8f8a80, 0x857f74], safe: true }] },
   fire: { title: 'Two ways up', text: ['High ridge: watch out for flyers and run over falling planks.', 'Lava tunnel: jump on the right answers and wait for flames.'], goal: 'Choose a path' },
+  marsh: { title: 'Two ways across', text: ['Croc bend: jump on sleepy crocs and find the right order.', 'Old boats: dodge the swinging bags and choose a boat.'], goal: 'Choose a path' },
   cave: { title: 'Two ways down', text: ['The river path has crystals that fade. The old mine has a fast cart.'], goal: 'Choose a path' },
   bridges: { title: 'Only one bridge is safe', text: ['The safe bridge has no lanterns and no flowers.'], goal: 'Safe bridge: no lanterns, no flowers',
     kinds: [{ lamps: true, why: 'SNAP! The safe bridge has no lanterns.' }, { flowers: true, why: 'SNAP! The safe bridge has no flowers.' }, { gap: true, safe: true }] }
@@ -130,10 +191,13 @@ export const SIGNS = {
 export const FORKS = [['The edge of the forest', [['stream', 'Stream'], ['giants', 'Giants']]], ['The deep forest', [['falls', 'Waterfall'], ['tunnels', 'Tunnels'], ['trees', 'Treetops']]], ['The mountain', [['cliff', 'Cliff'], ['ravine', 'Ravine']]]];
 
 // Chapter 2.
+export const MARSH = ['The Misty Marsh', [['reeds', 'Croc bend'], ['boats', 'Old boats']]]; // Chapter 4
 export const FIRE = ['The Fire Fields', [['ridge', 'High ridge'], ['tube', 'Lava tunnel']]]; // Chapter 3
 export const CAVES = ['The Crystal Caves', [['river', 'River'], ['mine', 'Old mine']]];
 
 export const WORDS = {
+  marsh: 'Soft, wet land where reeds grow.', mist: 'A thin cloud close to the ground.', webbed: 'With skin between the toes, like a duck\'s feet.', pelican: 'A big water bird with a very large beak.', platypus: 'An animal with a flat tail and a beak like a duck\'s. It swims well.',
+  lantern: 'A lamp that you can carry or hang up.', ducklings: 'Baby ducks.', dam: 'A wall that holds back water.', oars: 'Long poles with flat ends, used to row a boat.', cupboard: 'A small space with a door, where things are kept.', crocs: 'Crocodiles.', leaks: 'Lets water in.', rowed: 'Moved a boat with oars.',
   magma: 'Rock so hot that it has melted.', pterosaurs: 'Flying reptiles from the time of the dinosaurs.', erupting: 'Throwing out hot rock and ash.', swoop: 'Fly down very fast.',
   enormous: 'Very, very big.', shade: 'Something that blocks light.', shaded: 'Covered, so that less light gets out.', circles: 'Goes round and round something.',
   beacon: 'A bright light on a high place that helps people find their way.',
@@ -162,6 +226,7 @@ export const SKILLS = {
   infer: ['Reading', 'Working out what a clue means'],
   predict: ['Reading', 'Saying what will happen next'],
   main: ['Reading', 'Finding the main idea'],
+  clues: ['Reading', 'Putting several notes together'],
   words: ['Reading', 'Working out what a word means'],
   recall: ['Reading', 'Remembering the story'],
   signs: ['Reading', 'Using a sign to choose the safe way']

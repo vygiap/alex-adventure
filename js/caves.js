@@ -69,10 +69,10 @@ export function ride(t, c, dt, p) {
   for (const b of c.bars) {
     if (b.q && !b.told && c.f > b.f - 28) { b.told = true; t.onAsk?.(b.q); }
     if (b.past || c.f < b.f) continue; b.past = true; const lane = Math.max(0, Math.min(2, Math.round(c.x / 2) + 1)), ok = b.jump ? c.y > .45 : b.lanes[lane];
-    if (b.q) t.onSum?.(b.q, ok); if (!ok) { c.bumps++; c.v = 3; t.crash(p, b.q ? `${b.q.why}. Here comes a new one.` : b.jump ? 'Bump! Jump over the logs.' : 'Bump! Steer around the rocks.'); if (b.q) { back(c, b); break; } }
+    if (b.q) t.onSum?.(b.q, ok); if (!ok) { c.bumps++; c.v = 3; t.crash(p, b.q ? `${b.q.why}. Here comes a new one.` : b.jump ? 'Bump! Jump over the logs.' : `Bump! Steer around the ${c.boat ? 'logs' : 'rocks'}.`); if (b.q) { back(c, b); break; } }
   }
   p.put(c.wx + c.x, c.T + c.y + .42, -c.f); p.turn = Math.PI; p.riding = p.inCart = true; c.g.position.set(p.x, c.T + c.y, p.z); c.g.rotation.z = -t.stick().x * .12;
-  if (c.f >= c.f1) { c.u = -1; c.done = true; p.riding = p.inCart = false; p.put(c.wx + c.x * .5, c.T + 1, -(c.f1 + 1.6)); p.vz = -3; if (!c.bumps) t.onRide?.(); } return true;
+  if (c.f >= c.f1) { c.u = -1; c.done = true; p.riding = p.inCart = false; p.put(c.wx + c.x * .5, c.T + 1, -(c.f1 + 1.6)); p.vz = -3; if (!c.bumps) t.onRide?.(c); } return true;
 }
 
 // --- the caves, from start to finish ---------------------------------------------------------

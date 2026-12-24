@@ -26,7 +26,7 @@ const FX = {
   tap: () => tone(420, 0, .07), jump: () => tone(300, 0, .16, 'triangle', .13, 620), place: () => tone(190, 0, .1, 'square', .05), spark: () => { tone(988, 0, .09, 'square', .05); tone(1319, .08, .2, 'square', .05); },
   good: () => [523, 659, 784].forEach((f, i) => tone(f, i * .1, .28)), check: () => [659, 880].forEach((f, i) => tone(f, i * .09, .22)), no: () => { tone(220, 0, .18, 'sine', .16); tone(175, .12, .24, 'sine', .16); },
   bump: () => tone(160, 0, .22, 'square', .1, 60), splash: () => { tone(700, 0, .3, 'sine', .16, 120); tone(420, .08, .3, 'sine', .12, 90); }, zip: () => tone(300, 0, 1.6, 'sawtooth', .035, 1100),
-  moo: () => { tone(175, 0, .35, 'sawtooth', .05, 150); tone(150, .3, .6, 'sawtooth', .05, 105); }, cluck: () => [0, .12, .24].forEach((t, i) => tone(i === 2 ? 760 : 520, t, .08, 'square', .04, i === 2 ? 900 : 430)),
+  moo: () => { tone(175, 0, .35, 'sawtooth', .05, 150); tone(150, .3, .6, 'sawtooth', .05, 105); }, quack: () => [0, .2].forEach(t => tone(420, t, .13, 'sawtooth', .05, 300)), cluck: () => [0, .12, .24].forEach((t, i) => tone(i === 2 ? 760 : 520, t, .08, 'square', .04, i === 2 ? 900 : 430)),
   bounce: () => tone(180, 0, .3, 'triangle', .16, 760), flap: () => { tone(90, 0, .16, 'triangle', .2, 60); tone(90, .2, .16, 'triangle', .2, 60); },
   cry: () => { tone(900, 0, .22, 'sawtooth', .05, 1500); tone(1400, .2, .3, 'sawtooth', .05, 600); }, sizzle: () => { tone(300, 0, .4, 'sawtooth', .08, 60); tone(1800, 0, .5, 'triangle', .03, 300); }, rumble: () => { for (let i = 0; i < 6; i++) tone(60 - i * 3, i * .28, .5, 'triangle', .28, 34); },
   thump: () => { tone(120, 0, .12, 'sine', .2, 60); tone(120, .18, .12, 'sine', .2, 60); }, screech: () => { tone(1500, 0, .1, 'square', .03, 900); tone(1700, .12, .14, 'square', .03, 800); }, grunt: () => { tone(110, 0, .14, 'sawtooth', .06, 80); tone(125, .18, .2, 'sawtooth', .06, 75); }, heart: () => [440, 349, 262].forEach((f, i) => tone(f, .25 + i * .14, .22, 'triangle', .13)),
@@ -97,13 +97,18 @@ export function page(id, PAGES, last = 'Next') {
   });
 }
 
+// The notes of a clue puzzle, as slips of paper. from: the first one to show.
+export function slips(title, k, from, upto, what, end) {
+  return new Promise(done => { const list = k.notes.slice(from, upto); open(el('h2', { textContent: title }), el('div', { className: 'slips' }, ...list.map(n => storyText({ text: [n] }))), what ? el('p', { className: 'ask', textContent: what }) : null, el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(list.join(' ')) }),
+    el('button', { className: 'main', textContent: end, onclick: () => { play('tap'); close(); done(); } }))); });
+}
 // A trail sign: short, and it can be read again at any time.
 export function sign(s) {
   return new Promise(done => { open(el('h2', { textContent: s.title }), storyText(s), el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(fill(s.text.join(' '))) }),
     el('button', { className: 'main', textContent: 'Got it', onclick: () => { play('tap'); close(); done(); } }))); });
 }
 // Speech bubbles, one short thought at a time.
-const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8' };
+const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Dot: '#6b4a34' };
 export async function talk(lines) {
   for (const [who, text] of lines) await new Promise(done => {
     const face = el('i', { className: 'face' }); face.style.background = FACE[who];
