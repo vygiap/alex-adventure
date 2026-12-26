@@ -29,7 +29,7 @@ function plate(t, x, f, y, size, flat) { const m = new THREE.Mesh(new THREE.Plan
 // --- notes that belong together ----------------------------------------------------------------
 // A set of notes and the choice they lead to. After a mistake there are new notes and a new right answer, so nothing is learned by guessing.
 class Clue {
-  constructor(t, kind) { Object.assign(this, { t, kind, read: 0, missed: false, done: false, wrong: '', bag: [], sinking: [] }); this.draw(); t.moving.push(this); }
+  constructor(t, kind) { Object.assign(this, { t, kind, read: 0, seen: false, missed: false, free: false, done: false, wrong: '', bag: [], sinking: [] }); this.draw(); t.moving.push(this); }
   draw() {
     if (!this.bag.length) this.bag = shuffle(CLUES[this.kind]); const set = this.bag.pop();
     if (this.kind === 'order') { this.order = shuffle(PICTURES).slice(0, 3); this.notes = shuffle(set(...this.order)); } else { this.notes = set.notes; this.things = set.things; this.places = shuffle([0, 1, 2]); }
@@ -38,7 +38,8 @@ class Clue {
   at(i) { return this.things[this.places[i]]; }
   get right() { return this.places.indexOf(0); }
   next() { this.wrong = ''; this.read = 0; this.draw(); this.dress(); }
-  miss(why) { if (this.wrong || this.done) return; this.wrong = why; this.missed = true; note('clues', 'wrong'); }
+  // The first mistake at each puzzle is free, except on the hard trail. It costs more reading instead of a life.
+  miss(why) { if (this.wrong || this.done) return; this.wrong = why; this.free = !this.missed && !this.t.hard; this.missed = true; note('clues', 'wrong'); }
   solve() { if (this.done || this.wrong) return; this.done = true; note('clues', 'done'); this.t.onSolved?.(this); }
   // When the player is back on the path, and whatever sank is up again, the game talks about the mistake.
   move(dt, p) { if (!this.wrong) return; p.stun = Math.max(p.stun, .1); if (!this.t.wet && p.ground && !this.sinking.some(r => r.gone)) this.t.onWrong?.(this); }
@@ -161,7 +162,7 @@ export function wade(t) {
   // Level 4: Dot's home, the flood and the boat.
   t.level = 4; t.gate('The village gate', ['maths', 'maths']); story('mnote3', 'Read the last page');
   { const c = new Clue(t, 'home'); slip(t, c, 0); t.cp('Jump over the old logs'); t.hurdles(1); slip(t, c, 1); t.cp('Hop across the pond'); t.path(3); t.hops([[0], [1, .2]]); t.path(3, { quiet: true }); slip(t, c, 2); doors(t, c); }
-  t.cp('Go inside and say hello', { event: 'dot' }); home(t); t.path(12, { hw: 5, quiet: true });
+  t.cp('Go inside and say hello', { event: 'dot', rest: !h }); home(t); t.path(12, { hw: 5, quiet: true });
   t.cp('RUN! The dam is breaking!', { chase: true, event: 'flood' }); t.path(9, { to: 3, quiet: true }); t.hurdles(2); t.crumble([0, 1, 0], .7); t.path(8, { to: 0, quiet: true }); t.hops([[0], [1, .2], [-.4, .2]]); t.path(5, { quiet: true }); t.hurdles(1); t.path(3, { quiet: true });
   t.cp('Jump in Dot\'s boat!'); river(t, h ? 'RSLRSR' : 'RSLRS'); t.summit = t.f; t.cp('You are nearly home!'); t.path(6, { quiet: true }); t.end = t.f - 1; t.path(34, { hw: 6, quiet: true }); noteStones(t);
 }

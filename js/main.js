@@ -48,10 +48,11 @@ function hud() {
   $('goaltext').textContent = g; $('tally').hidden = !trail; $('bbuild').hidden = !!trail; $('bdaily').hidden = $('bbadges').hidden = !!trail || !st().done; $('bmap').hidden = false; $('blockcount').textContent = st().blocks;
   if (trail) { const n = st().run?.lives ?? LIVES; $('lives').replaceChildren(...[1, 2, 3].map(i => el('i', { className: i > n ? 'gone' : '' }))); $('lives').setAttribute('aria-label', `${n} lives left`); const s = trail.sparks.filter(q => q.lane === trail.on), lv = trail.now.level; $('level').textContent = trail.day ? `Score ${score(st().run || {}).total}` : `Level ${lv}`; $('sparks').textContent = `★ ${s.filter(q => q.got).length} of ${s.length}`; $('sparks').hidden = !s.length; }
   const w = $('whistle'), n = st().run?.toots ?? 2; w.hidden = !trail?.flyers || trail.now.level < 2; $('toots').textContent = n || '?'; w.classList.toggle('empty', !n);
+  const pins = trail?.now.all && trail.clue && !trail.clue.done && trail.clue.seen ? trail.clue.notes : []; $('pins').hidden = !pins.length; if (pins.length) $('big').hidden = true; $('pins').replaceChildren(...pins.map(n => el('p', { textContent: n })));
   $('clues').hidden = !trail?.clue; $('clues').classList.toggle('pulse', !!trail?.now.all && !trail.clue?.done);
   badges.push(...earned());
   $('sticktip').hidden = !trail || st().seen.includes('moved'); $('jump').classList.toggle('pulse', !!trail && trail.now.goal.startsWith('Jump over the fallen') && !st().done);
-  if (mode !== 'title' && !busy && g !== bigText) { bigText = g; big(g); }
+  if (mode !== 'title' && !busy && g !== bigText) { bigText = g; if (!pins.length) big(g); }
   music.play(!trail ? (mode === 'title' && !st().done ? 'camp' : 'night') : trail.caves === 'marsh' ? (trail.now.chase ? 'boss' : 'marsh') : trail.caves === 'fire' ? (trail.now.chase || trail.now.goal.startsWith('She guards') ? 'boss' : 'fire') : trail.caves ? (trail.now.boss && !trail.moth.done ? 'boss' : 'caves') : trail.now.chase || (trail.now.level === 1 && !st().seen.includes('dark')) ? 'course' : 'nightrun');
 }
 
@@ -100,6 +101,7 @@ async function walk(id, hard = false, run = null, caves = run?.caves) {
   await fade(() => {
     leave(); trail = new Trail(world, hard, st().run.day, caves); trail.stick = () => controls.read(); document.body.classList.toggle('cave', !!caves); document.body.classList.toggle('fire', caves === 'fire'); document.body.classList.toggle('marsh', caves === 'marsh'); world.course = trail; world.mossTo = null; world.yaw = .08; world.cut = true; document.body.classList.add('wild');
     const i = trail.index(id); for (const k of st().run.got || []) if (trail.sparks[k]) Object.assign(trail.sparks[k], { got: true }).m.visible = !(trail.sparks[k].m.userData.off = true);
+    for (const c of trail.cps) if (c.all && st().run.tried?.includes(c.id)) c.clue.missed = true;
     trail.start(player, i); trail.fire.visible = !st().seen.includes('dark') || st().done; world.setNight(nightAt(trail.cps[i]), true);
     if (!trail.now.route) trail.splashes = st().run.slips || 0;
     trail.onReach = reached; trail.onSpark = () => { keepRun(); S.save(); hud(); }; trail.onStones = () => { bump('stones'); hud(); }; trail.onRow = hud; trail.onSplash = splashed; trail.onAnimal = greet; trail.onGate = gate; trail.onSite = make; trail.onMoth = moth; trail.onAsk = q => toast(`Steer to the answer: ${q.ask}`, 9000, 'sum'); trail.onRide = c => { bump(c.boat ? 'boat' : 'cart'); hud(); }; trail.onWrong = wrongWay; trail.onSolved = solved; if (trail.treasure && st().seen.includes('dot')) hideEmber(); trail.onSum = sum; trail.onZip = () => { bump('zip'); hud(); }; if (trail.wrenAt) { const [x, f, T] = trail.wrenAt; world.person('wren', [x, -f], LOOK.wren); world.people.wren.base = T; world.people.wren.turn = 0; } if (trail.ember && st().seen.includes('nest')) trail.ember.material = trail.colMat(0x6b4a44); if (trail.lid && st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive;
@@ -117,6 +119,8 @@ async function reached(c, quiet, was) {
   if (trail.clue && c.clue !== trail.clue && c.f > trail.clue.f) trail.clue = null; // Moss carried the player past that puzzle.
   if (c.merge) { finishRoute(was); return hud(); }
   const ev = c.event; if (ev && story() && !st().seen.includes(ev)) { busy = true; controls.reset(); hud(); await EVENTS[ev](); close(); st().seen.push(ev); S.save(); busy = false; if (!trail) return; }
+  // Dot gives back every lost life, once in each play, before the flood.
+  { const r = st().run; if (c.rest && !r.rested) { r.rested = true; if (r.lives < LIVES) { r.lives = LIVES; play('badge'); toast('Dot shares her warm soup. You have 3 lives again!', 4500, 'good'); } S.save(); } }
   if (c.clue) { controls.reset(); await readNotes(c); if (!trail) return; }
   if (c.sign && !c.fork) { controls.reset(); await sign(c.sign); if (!trail) return; }
   hud();
@@ -133,15 +137,17 @@ const NOTE = { home: 'A note from Nell' };
 async function readNotes(c) {
   const k = trail.clue = c.clue; if (k.done) return; const all = k.notes.length, upto = c.all ? all : c.n + 1; hud();
   while (k.read < upto) { const n = k.read++; await slips(`${NOTE[k.kind] || 'A wet note'}: ${n + 1} of ${all}`, k, n, n + 1, n + 1 < all ? 'This is only one part of the clue. Look for the next note.' : 'That is the last note. Now put them together!', 'Got it'); if (!trail) return; }
+  // At the choice, all the notes are shown together once. After that they stay on the screen.
+  if (c.all && !k.seen) { k.seen = true; await showNotes(); if (!trail) return; }
   hud();
 }
 const showNotes = () => slips('Your clues', trail.clue, 0, trail.clue.read, trail.clue.read < trail.clue.notes.length ? 'There are more notes to find.' : `${trail.clue.kind === 'order' ? 'Which order' : trail.clue.kind === 'boat' ? 'Which boat' : 'Which door'} fits every note?`, 'Got it');
 $('clues').onclick = () => { if (!trail?.clue || busy || fading || frozen() || player.riding) return; play('tap'); controls.reset(); showNotes(); };
 // After a mistake: why it was wrong, a reading question, and then new notes, because everything has changed.
 async function wrongWay(k) {
-  if (busy) return; busy = true; trail.clue = k; controls.reset(); const why = k.wrong; P.hooks.answered(false);
-  await new Promise(done => open(el('h2', { textContent: 'That was not the right one' }), storyText({ text: [why] }), el('p', { className: 'ask', textContent: 'The mist is moving. Everything has changed, and there are new notes!' }), el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(why) }), el('button', { className: 'main', textContent: 'Next', onclick: () => { play('tap'); done(); } }))));
-  k.next(); await P.quiz('Read slowly', ['read'], { end: 'Read the new notes' }); if (!trail) return; k.read = k.notes.length; await showNotes(); busy = false; bigText = ''; hud();
+  if (busy) return; busy = true; trail.clue = k; controls.reset(); const why = k.wrong, free = k.free, r = st().run, id = trail.now.id; P.hooks.answered(false); if (!r.tried?.includes(id)) { (r.tried ??= []).push(id); S.save(); }
+  await new Promise(done => open(el('h2', { textContent: 'That was not the right one' }), storyText({ text: [why] }), el('p', { className: 'ask', textContent: `${free ? 'You keep your life this time. ' : ''}The mist is moving. Everything has changed, and there are new notes!` }), el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(why) }), el('button', { className: 'main', textContent: 'Next', onclick: () => { play('tap'); done(); } }))));
+  k.next(); await P.quiz('Read slowly', free ? ['read', 'read'] : ['read'], { end: 'Read the new notes' }); if (!trail) return; k.read = k.notes.length; k.seen = true; await showNotes(); busy = false; bigText = ''; hud();
 }
 function solved(k) { const more = P.hooks.answered(!k.missed); if (!k.missed) bump('clue'); play('good'); toast(`Yes! That fits every note. ${more}`, 3500, 'good'); S.save(); trail.clue = null; hud(); }
 // The sums above the mine cart count like any other question.
@@ -179,7 +185,9 @@ async function whistle() {
 $('whistle').onpointerdown = e => { e.preventDefault(); whistle(); }; $('whistle').onclick = e => { if (!e.detail) whistle(); }; addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat && e.target.tagName !== 'INPUT') whistle(); });
 // A splash or a wild animal costs one life. With none left, the play starts again from its beginning.
 async function splashed(a) {
-  const r = st().run; if (!r || r.lives < 1) return; r.lives--; r.lost = (r.lost || 0) + 1; r.slips = trail.splashes; if (a?.kind === 'moth') r.caught = true; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || trail.now.boss || r.lives < 1;
+  const r = st().run; if (!r || r.lives < 1) return;
+  if (trail.now.clue?.wrong && trail.now.clue.free) { trail.splashes--; toast(`${a?.say || 'Splash!'} No life lost this time.`, 3500); return; }
+  r.lives--; r.lost = (r.lost || 0) + 1; r.slips = trail.splashes; if (a?.kind === 'moth') r.caught = true; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || trail.now.boss || r.lives < 1;
   const left = r.lives === 1 ? 'This is your last life!' : `${r.lives} lives left.`;
   if (r.lives > 0) { if (a || $('toast').hidden) toast(`${a ? a.say ? a.say : a.kind === 'moth' ? 'The moths caught you! Keep running.' : `Ouch! Don't touch the ${ANIMALS[a.kind].name.toLowerCase()}.` : trail.caves === 'fire' ? 'Too hot!' : 'Splash!'} ${left}`, 3500, a ? 'bad' : ''); return; }
   busy = true; controls.reset(); const { from, hard, caves } = r, level = trail.now.level; await wait(1300); if (!trail) return; if (r.day) return dayOver(false); st().run = null; S.save();
