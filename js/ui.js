@@ -48,14 +48,19 @@ export const hush = () => { try { speechSynthesis.cancel(); } catch {} };
 let toastTimer, wordTimer;
 // mood: 'good' shows a green tick, 'bad' a red cross.
 export function toast(t, ms = 4500, mood = '') { $('toast').textContent = fill(t); $('toast').className = mood; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, ms); }
+const plain = w => w.toLowerCase().replace(/[^a-z'-]/g, '');
 function showWord(span) {
-  const w = span.textContent.toLowerCase().replace(/[^a-z'-]/g, ''), b = $('word'), r = span.getBoundingClientRect();
+  // A number or a price has no letters, so it is read out as it stands.
+  const w = plain(span.textContent) || span.textContent.replace(/^["(]+|[".,!?)]+$/g, ''), b = $('word'), r = span.getBoundingClientRect();
   b.replaceChildren(el('b', { textContent: w }), WORDS[w] || ''); b.hidden = false;
   b.style.left = Math.max(12, Math.min(innerWidth - b.offsetWidth - 12, r.left)) + 'px';
   b.style.top = (r.top - b.offsetHeight - 10 < 8 ? r.bottom + 8 : r.top - b.offsetHeight - 10) + 'px';
   speak(w); clearTimeout(wordTimer); wordTimer = setTimeout(() => b.hidden = true, 3800);
 }
 export const hideWord = () => { $('word').hidden = true; };
+
+// Words that can be tapped, one by one. Dots under a word mean that it is explained too.
+export const words = text => fill(text).split(' ').flatMap(w => { const s = el('span', { className: 'w' + (WORDS[plain(w)] ? ' def' : ''), textContent: w }); s.onclick = () => showWord(s); return [s, ' ']; });
 
 // --- story text --------------------------------------------------------------
 // Every word can be tapped to hear it. With onSentence, whole sentences are tapped instead.
@@ -67,11 +72,7 @@ export function storyText(page, onSentence) {
       const b = el('span', { className: 's', textContent: s.trim() }); b.setAttribute('role', 'button'); b.tabIndex = 0;
       b.onclick = () => onSentence(b); b.onkeydown = e => { if (e.key === 'Enter') onSentence(b); }; p.append(b, ' ');
     }
-    else for (const w of fill(para).split(' ')) {
-      const s = el('span', { className: 'w', textContent: w });
-      if (WORDS[w.toLowerCase().replace(/[^a-z'-]/g, '')]) s.classList.add('def');
-      s.onclick = () => showWord(s); p.append(s, ' ');
-    }
+    else p.append(...words(para));
     box.append(p);
   }
   return box;
