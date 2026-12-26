@@ -15,6 +15,10 @@ const KINDS = {
     head: [-1, 1].flatMap(s => [[.4, .05, .56, 0x35282a, s * .33, .08, 0], [.4, .05, .5, 0x2a2226, s * .7, .26, -.04], [.34, .05, .36, 0x35282a, s * 1.03, .46, -.1]]) },
   duck: { neck: [0, .42, .2], speed: 1.5, shy: 1.8, body: [[.38, .28, .56, 0x8a6a45, 0, .3, 0], [.1, .18, .4, 0x6b4f33, -.21, .32, -.04], [.1, .18, .4, 0x6b4f33, .21, .32, -.04], [.2, .12, .2, 0x5a4230, 0, .4, -.34], [.08, .16, .06, 0xf0932e, -.09, .1, .02], [.08, .16, .06, 0xf0932e, .09, .1, .02], [.16, .04, .2, 0xf0932e, -.09, .02, .07], [.16, .04, .2, 0xf0932e, .09, .02, .07]],
     head: [[.18, .2, .16, 0xf4f1e8, 0, .02, .02], [.24, .24, .26, 0x2f7a4c, 0, .2, .05], [.18, .06, .2, 0xf0b52e, 0, .16, .26], [.02, .05, .05, EYE, -.125, .24, .1], [.02, .05, .05, EYE, .125, .24, .1]] },
+  hare: { neck: [0, .46, .2], speed: 2.8, shy: 2.2, hop: .4, body: [[.34, .32, .52, W, 0, .3, 0], [.36, .26, .24, 0xe6e2d8, 0, .28, -.18], [.14, .14, .12, 0xffffff, 0, .4, -.32], ...[-.13, .13].flatMap(x => [[.12, .08, .36, 0xffffff, x, .05, -.08], [.08, .2, .1, W, x, .12, .2]])],
+    head: [[.24, .24, .26, W, 0, .06, .06], [.07, .34, .05, W, -.07, .34, 0], [.07, .34, .05, W, .07, .34, 0], [.07, .08, .055, B, -.07, .5, 0], [.07, .08, .055, B, .07, .5, 0], [.06, .05, .03, 0xe9a5a0, 0, .05, .2], [.02, .06, .06, EYE, -.125, .11, .1], [.02, .06, .06, EYE, .125, .11, .1]] },
+  goat: { neck: [0, 1, .5], body: [[.6, .6, 1.1, 0xf6f3ea, 0, .82, 0], [.4, .2, .8, 0xe6dfcd, 0, .5, 0], [.16, .18, .14, 0xf6f3ea, 0, 1, -.6], ...[[-.2, .38], [.2, .38], [-.2, -.38], [.2, -.38]].flatMap(([x, z]) => [[.17, .4, .18, 0xe6dfcd, x, .32, z], [.17, .13, .19, B, x, .065, z]])],
+    head: [[.34, .4, .42, 0xf6f3ea, 0, .18, .12], [.22, .2, .2, 0xe6dfcd, 0, .08, .38], [.14, .26, .1, 0xd8cfb8, 0, -.14, .28], [.08, .32, .08, B, -.1, .5, 0], [.08, .32, .08, B, .1, .5, 0], [.02, .07, .07, 0xffd76a, -.175, .24, .2], [.02, .07, .07, 0xffd76a, .175, .24, .2]] },
   chicken: { neck: [0, .5, .16], speed: 2.4, shy: 2.1, body: [[.36, .32, .46, W, 0, .36, 0], [.08, .2, .34, 0xe3dccb, -.2, .38, -.02], [.08, .2, .34, 0xe3dccb, .2, .38, -.02], [.2, .28, .12, W, 0, .56, -.24], [.05, .2, .05, 0xf0a12e, -.09, .1, .02], [.05, .2, .05, 0xf0a12e, .09, .1, .02], [.1, .03, .16, 0xf0a12e, -.09, .02, .06], [.1, .03, .16, 0xf0a12e, .09, .02, .06]],
     head: [[.22, .32, .22, W, 0, .1, .04], [.1, .08, .12, 0xf0a12e, 0, .12, .2], [.06, .12, .2, 0xd6382f, 0, .3, .04], [.08, .1, .05, 0xd6382f, 0, .02, .17], [.02, .05, .05, EYE, -.115, .17, .08], [.02, .05, .05, EYE, .115, .17, .08]] }
 };
@@ -29,7 +33,7 @@ function shape(boxes) {
 }
 // A pink heart floats over friendly animals and a red ! over wild ones.
 const MARK = { heart: [[.16, .12, .1, 0xff7a90, -.11, .2, 0], [.16, .12, .1, 0xff7a90, .11, .2, 0], [.42, .12, .1, 0xff7a90, 0, .1, 0], [.26, .1, .1, 0xff7a90, 0, 0, 0], [.1, .1, .1, 0xff7a90, 0, -.1, 0]], danger: [[.2, .44, .2, 0xff3b30, 0, .3, 0], [.2, .17, .2, 0xff3b30, 0, -.1, 0]] };
-const TALL = { cow: 2.2, kangaroo: 2.75, wombat: 1.45, chicken: 1.3, duck: 1.2, bat: .9 }, glow = () => made.glow ??= new THREE.MeshBasicMaterial({ vertexColors: true });
+const TALL = { cow: 2.2, kangaroo: 2.75, wombat: 1.45, chicken: 1.3, duck: 1.2, hare: 1.35, goat: 2.1, bat: .9 }, glow = () => made.glow ??= new THREE.MeshBasicMaterial({ vertexColors: true });
 const made = {}, skin = () => made.skin ??= new THREE.MeshLambertMaterial({ vertexColors: true });
 
 export class Animal {
@@ -50,7 +54,7 @@ export class Animal {
     return Math.hypot(g.x - p.x, g.z - p.z);
   }
   // Is the player touching it? A wombat is low enough to jump over.
-  hits(p) { const g = this.g.position, tall = { kangaroo: 1.7, wombat: .7, bat: .3 }[this.kind]; return Math.hypot(g.x - p.x, g.z - p.z) < .7 && p.y < g.y + tall && p.y + 1.4 > g.y - .1; }
+  hits(p) { const g = this.g.position, tall = { kangaroo: 1.7, wombat: .7, goat: 1, bat: .3 }[this.kind]; return Math.hypot(g.x - p.x, g.z - p.z) < .7 && p.y < g.y + tall && p.y + 1.4 > g.y - .1; }
   float() { if (this.sign) { this.sign.rotation.y = -this.g.rotation.y; this.sign.position.y = TALL[this.kind] + Math.sin(this.t * 3) * .07; } }
   move(dt, p) {
     if (this.wild) return this.patrol(dt, p); this.t += dt; this.float();

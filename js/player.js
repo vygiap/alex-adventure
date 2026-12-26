@@ -15,7 +15,7 @@ export class Player {
     this.stun = Math.max(0, this.stun - dt); this.want = Math.max(0, this.want - dt);
     const len = Math.min(1, Math.hypot(stick.x, stick.y)), k = len > .12 ? len / Math.hypot(stick.x, stick.y) : 0, sx = stick.x * k, sy = stick.y * k;
     if (!this.stun) {
-      const sp = SPEED * (this.crouch ? .62 : 1), f = 1 - Math.exp(-dt * (g ? 16 : 8));
+      const sp = SPEED * (this.crouch ? .62 : 1), f = 1 - Math.exp(-dt * (g ? g.ref?.ice ? 2.6 : 16 : 8)); // Ice is slippery.
       const wx = (Math.cos(yaw) * sx - Math.sin(yaw) * sy) * sp, wz = (-Math.sin(yaw) * sx - Math.cos(yaw) * sy) * sp;
       this.vx += (wx - this.vx) * f; this.vz += (wz - this.vz) * f;
       if (k) this.turn = Math.atan2(wx, wz);

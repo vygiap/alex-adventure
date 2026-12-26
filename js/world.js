@@ -159,7 +159,7 @@ export class World {
   // Turn parts of the camp on or off as the story moves along.
   set(name, on = true) {
     if (!!this.groups[name] === on) return;
-    if (!on) { this.scene.remove(this.groups[name]); delete this.groups[name]; return; }
+    if (!on) { this.scene.remove(this.groups[name]); delete this.groups[name]; if (name === 'snowman') this.blocked.delete('14,20'); return; }
     const g = this.groups[name] = new THREE.Group(); this.scene.add(g);
     const part = (list, o = {}) => this.blocks(list, { ...o, parent: g });
     if (name === 'tents') {
@@ -195,6 +195,9 @@ export class World {
       for (let a = -1; a < 2; a++) for (let b = 0; b < 2; b++) l.push([x + a * .4, .2, z + b * .4 - .2, 0x8a5a33], name === 'chest' ? [x + a * .4, .6, z + b * .4 - .2, 0xa8713f] : [x + a * .4, .6 + b * -.0, z - .6, 0xa8713f]);
       l.push([x, .45, z + .35, 0xffc247]); part(l, { size: 0.4 }); this.block(x, z);
     }
+    if (name === 'ember5') part([[17, 8.7, 4.4, 0xff8d24], [17, 10.9, 4, 0xffc247]], { size: 0.7, glow: true });
+    // Somebody left a snowman by the campfire.
+    if (name === 'snowman') { part([[14, .42, 20, 0xf6fafc]], { size: 1.05 }); part([[14, 1.25, 20, 0xffffff]], { size: 0.8 }); part([[14, 1.88, 20, 0xffffff]], { size: 0.6 }); part([[13.86, 1.98, 20.28, 0x15191b], [14.18, 1.98, 20.28, 0x15191b], [14, 1.84, 20.34, 0xf0932e], [14.1, 1.62, 20.38, 0xd64933], [14.1, 1.45, 20.38, 0xd64933], [13.9, 1.62, 20.38, 0xd64933]], { size: 0.13 }); this.block(14, 20); }
     if (name === 'ember4') part([[15.9, 8.7, 4.6, 0xffa52e], [18.1, 8.7, 4.6, 0xffc247]], { size: 0.7, glow: true });
     if (name === 'ember3') part([[16.6, 8.6, 4.4, 0xffa52e], [17.4, 8.6, 4.4, 0xffc247]], { size: 0.7, glow: true });
     if (name === 'ember2') part([[16.3, 9.4, 4, 0xffa52e], [17.7, 9.4, 4, 0xffc247], [17, 9.8, 5.1, 0x5a4a8a], [17, 9, 5.1, 0x5a4a8a]], { size: 0.7, glow: true });
@@ -236,6 +239,8 @@ export class World {
     if (top === 'wizard') { box(.92, .07, .92, 0x5a3fa8, 0, 1.8, 0); [.56, .42, .28, .14].forEach((w, i) => box(w, .2, w, 0x6a4cc0, 0, 1.92 + i * .19, -i * .03)); box(.58, .08, .58, 0xffc247, 0, 1.88, 0); }
     if (top === 'feather') { box(.66, .16, .64, 0x7a3a2a, 0, 1.72, 0); box(.12, .6, .06, 0xffb03a, .2, 2.02, -.2); box(.12, .5, .06, 0xd64933, .02, 1.98, -.26); }
     if (top === 'frog') { box(.66, .24, .62, 0x5bab52, 0, 1.76, 0); for (const s of [-1, 1]) { box(.22, .22, .22, 0x5bab52, s * .2, 1.96, .14); box(.12, .12, .04, 0xffffff, s * .2, 1.98, .26); box(.06, .06, .03, 0x15191b, s * .2, 1.98, .29); } box(.4, .04, .03, 0x2f6b35, 0, 1.72, .32); }
+    if (top === 'yeti') { box(.68, .3, .64, 0xf4f8fa, 0, 1.78, -.02); for (const s of [-1, 1]) { box(.1, .24, .1, 0xb9a88a, s * .24, 2.02, 0); box(.1, .5, .5, 0xf4f8fa, s * .34, 1.5, -.04); } }
+    if (top === 'bobble') { box(.66, .24, .62, 0x3f7fc4, 0, 1.78, 0); box(.68, .1, .64, 0xffffff, 0, 1.68, 0); box(.24, .24, .24, 0xffffff, 0, 2.0, 0); }
     if (top === 'detective') { box(.66, .22, .62, 0x8a6a45, 0, 1.76, 0); box(.5, .1, .5, 0x9a7a52, 0, 1.92, 0); for (const z of [-.42, .42]) box(.5, .06, .24, 0x7a5a38, 0, 1.68, z); for (const x of [-.2, 0, .2]) box(.05, .23, .63, 0x5a4230, x, 1.765, 0); box(.2, .1, .1, 0xd64933, 0, 2.01, 0); }
     if (top === 'goggles') { box(.68, .14, .66, 0x3a2c30, 0, 1.62, 0); for (const s of [-.16, .16]) box(.24, .2, .08, 0x5fe0ff, s, 1.64, .35); }
     if (top === 'helmet') { box(.68, .22, .66, 0xffc247, 0, 1.76, 0); box(.5, .12, .48, 0xffc247, 0, 1.92, 0); box(.24, .2, .12, 0xfff6c8, 0, 1.8, .36).material.emissive.set(0xffe27a); }
@@ -348,7 +353,7 @@ export class World {
     }
     // Day fades to night.
     this.night += (this.nightTo - this.night) * (1 - Math.exp(-dt * 1.2)); const n = this.night;
-    this.dark = (this.dark || 0) + ((crsDark(this) - (this.dark || 0)) * (1 - Math.exp(-dt * 2.5))); const lit = 1 - this.dark * .9; this.hemi.intensity = (1.7 - n * .75) * lit; this.hemi.color.setRGB(1 - n * .45, .95 - n * .3, .86 + n * .14); if (this.course?.caves === 'fire') { this.hemi.color.setRGB(1, .74, .62); this.hemi.intensity = 1.5; } if (this.course?.caves === 'marsh') { this.hemi.color.setRGB(.78, 1, .96); this.hemi.intensity = 1.45; }
+    this.dark = (this.dark || 0) + ((crsDark(this) - (this.dark || 0)) * (1 - Math.exp(-dt * 2.5))); const lit = 1 - this.dark * .9; this.hemi.intensity = (1.7 - n * .75) * lit; this.hemi.color.setRGB(1 - n * .45, .95 - n * .3, .86 + n * .14); if (this.course?.caves === 'fire') { this.hemi.color.setRGB(1, .74, .62); this.hemi.intensity = 1.5; } if (this.course?.caves === 'marsh') { this.hemi.color.setRGB(.78, 1, .96); this.hemi.intensity = 1.45; } if (this.course?.caves === 'snow') { this.hemi.color.setRGB(.86, .94, 1); this.hemi.intensity = 2.7; }
     this.sun.intensity = (2.4 - n * 1.6) * lit; this.sun.color.setRGB(1 - n * .4, .84 - n * .1, .66 + n * .34);
     this.fireLight.intensity = (10 + n * 45) * (.9 + Math.sin(t * 11) * .06 + Math.sin(t * 17) * .05); this.lampLight.intensity = n * (hero?.torch ? 26 : 13);
     this.flames.scale.set(1, 1 + Math.sin(t * 12) * .14, 1); this.water.position.y = Math.sin(t * 1.3) * .04;
@@ -377,7 +382,7 @@ export class World {
     if (this.shake > 0) { this.shake -= dt; const s = Math.min(.22, this.shake * .16); this.cam.position.x += Math.sin(t * 71) * s; this.cam.position.y += Math.sin(t * 57) * s; }
     this.cam.updateMatrixWorld();
     // Fog closes in as night falls, and the trees in front of the player fade.
-    if (crs && hp) { this.fog ??= new THREE.Fog(0, 1, 2); this.scene.fog = this.fog; this.fog.color.setRGB(.52 - n * .44, .50 - n * .33, .50 - n * .2); if (crs.caves === 'fire') this.fog.color.setRGB(.2, .085, .075); else if (crs.caves === 'marsh') this.fog.color.setRGB(.24, .36, .37); else if (crs.caves) this.fog.color.setRGB(.075 - this.dark * .05, .065 - this.dark * .045, .15 - this.dark * .1); this.fog.near = 34 - n * 12; this.fog.far = 92 - n * 14; if (crs.caves === 'marsh') { this.mist = (this.mist ?? 0) + ((crs.now.mist ? 1 : 0) - (this.mist ?? 0)) * (1 - Math.exp(-dt * .8)); this.fog.near = 17 - this.mist * 4; this.fog.far = 62 - this.mist * 28; }
+    if (crs && hp) { this.fog ??= new THREE.Fog(0, 1, 2); this.scene.fog = this.fog; this.fog.color.setRGB(.52 - n * .44, .50 - n * .33, .50 - n * .2); if (crs.caves === 'fire') this.fog.color.setRGB(.2, .085, .075); else if (crs.caves === 'marsh') this.fog.color.setRGB(.24, .36, .37); else if (crs.caves === 'snow') this.fog.color.setRGB(.58, .72, .82); else if (crs.caves) this.fog.color.setRGB(.075 - this.dark * .05, .065 - this.dark * .045, .15 - this.dark * .1); this.fog.near = 34 - n * 12; this.fog.far = 92 - n * 14; if (crs.caves === 'marsh' || crs.caves === 'snow') { this.mist = (this.mist ?? 0) + ((crs.now.mist ? 1 : 0) - (this.mist ?? 0)) * (1 - Math.exp(-dt * .8)); this.fog.near = 17 - this.mist * 4; this.fog.far = 62 - this.mist * 28; if (crs.caves === 'snow') { this.fog.near = 34 - this.mist * 21; this.fog.far = 92 - this.mist * 56; } }
       const v = new THREE.Vector3(hp.x, hp.y + .9, hp.z), depth = -v.clone().applyMatrix4(this.cam.matrixWorldInverse.copy(this.cam.matrixWorld).invert()).z; v.project(this.cam); const b = this.renderer.getDrawingBufferSize(new THREE.Vector2()); crs.hole.value.set((v.x + 1) / 2 * b.x, (v.y + 1) / 2 * b.y, depth, b.y * .2); } else this.scene.fog = null;
   }
   render() { this.renderer.render(this.scene, this.cam); }
