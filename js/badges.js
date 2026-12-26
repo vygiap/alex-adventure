@@ -26,16 +26,19 @@ export const BADGES = [
   { id: 'fire', name: 'Fire Walker', goal: 'Finish Chapter 3: The Fire Fields.', of: 1, have: () => +(!!state.fire && !state.skipped.includes(3)), look: 0xa8350a, prize: 'Flyer wings' },
   { id: 'zip', name: 'Cable Swinger', goal: 'Finish 3 cable rides without touching the fire.', of: 3, have: () => stat('zip'), look: 0xd9722e, prize: 'Goggles' },
   { id: 'toot', name: 'Whistle Master', goal: 'Scare the flyers away 10 times.', of: 10, have: () => stat('toot'), look: 0x5a6f3a, prize: 'Feather hat' },
-  { id: 'marsh', name: 'Mist Walker', goal: 'Finish Chapter 4: The Misty Marsh.', of: 1, have: () => +!!state.marsh, look: 0x3f7a72, prize: 'Frog hat' },
+  { id: 'marsh', name: 'Mist Walker', goal: 'Finish Chapter 4: The Misty Marsh.', of: 1, have: () => +(!!state.marsh && !state.skipped.includes(4)), look: 0x3f7a72, prize: 'Frog hat' },
   { id: 'clue', name: 'Detective', goal: 'Get 6 clue puzzles in the marsh right the first time.', of: 6, have: () => stat('clue'), look: 0x4a4f7a, prize: 'Detective hat' },
-  { id: 'boat', name: 'River Racer', goal: 'Finish 3 boat rides without a bump.', of: 3, have: () => stat('boat'), look: 0x2f7fa8, prize: 'Lily cape' }
+  { id: 'boat', name: 'River Racer', goal: 'Finish 3 boat rides without a bump.', of: 3, have: () => stat('boat'), look: 0x2f7fa8, prize: 'Lily cape' },
+  { id: 'snow', name: 'Mountain Climber', goal: 'Finish Chapter 5: The Snowy Mountain.', of: 1, have: () => +!!state.snow, look: 0x3f7fa8, prize: 'Yeti hood' },
+  { id: 'splat', name: 'Snowball Champion', goal: 'Win the snowball fight without getting hit.', of: 1, have: () => stat('splat'), look: 0x5a8fc0, prize: 'Bobble hat' },
+  { id: 'sled', name: 'Sled Star', goal: 'Finish 3 sled rides without a bump.', of: 3, have: () => stat('sled'), look: 0xc9527a, prize: 'Snow cape' }
 ];
 export const won = id => state.badges.includes(id);
 // Badges that were just earned.
 export function earned() { const l = BADGES.filter(b => !won(b.id) && b.have() >= b.of); state.badges.push(...l.map(b => b.id)); return l; }
 
 // --- things to wear and build with ------------------------------------------------------
-export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'], boat: [0x4f9a4c, 'stars'] };
-export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather', marsh: 'frog', clue: 'detective' };
+export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'], boat: [0x4f9a4c, 'stars'], sled: [0xf4f8fa, 'stars'] };
+export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather', marsh: 'frog', clue: 'detective', snow: 'yeti', splat: 'bobble' };
 const BLOCKS = { gold: 'fast', purple: 'build', night: 'stone', crystal: 'spark' };
 export const blocks = () => PALETTE.map((b, i) => [i, ...b]).filter(([, name]) => !BLOCKS[name] || won(BLOCKS[name]));

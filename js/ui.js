@@ -29,6 +29,7 @@ const FX = {
   moo: () => { tone(175, 0, .35, 'sawtooth', .05, 150); tone(150, .3, .6, 'sawtooth', .05, 105); }, quack: () => [0, .2].forEach(t => tone(420, t, .13, 'sawtooth', .05, 300)), cluck: () => [0, .12, .24].forEach((t, i) => tone(i === 2 ? 760 : 520, t, .08, 'square', .04, i === 2 ? 900 : 430)),
   bounce: () => tone(180, 0, .3, 'triangle', .16, 760), flap: () => { tone(90, 0, .16, 'triangle', .2, 60); tone(90, .2, .16, 'triangle', .2, 60); },
   cry: () => { tone(900, 0, .22, 'sawtooth', .05, 1500); tone(1400, .2, .3, 'sawtooth', .05, 600); }, sizzle: () => { tone(300, 0, .4, 'sawtooth', .08, 60); tone(1800, 0, .5, 'triangle', .03, 300); }, rumble: () => { for (let i = 0; i < 6; i++) tone(60 - i * 3, i * .28, .5, 'triangle', .28, 34); },
+  wind: () => { tone(320, 0, 1, 'sawtooth', .02, 760); tone(180, .9, 1.6, 'sawtooth', .04, 90); tone(900, .9, 1.5, 'triangle', .03, 400); }, giggle: () => [0, .14, .28, .42].forEach((t, i) => tone(300 - i * 20, t, .11, 'triangle', .14, 420 - i * 20)), bleat: () => [0, .12, .24].forEach(t => tone(430, t, .11, 'sawtooth', .04, 370)),
   thump: () => { tone(120, 0, .12, 'sine', .2, 60); tone(120, .18, .12, 'sine', .2, 60); }, screech: () => { tone(1500, 0, .1, 'square', .03, 900); tone(1700, .12, .14, 'square', .03, 800); }, grunt: () => { tone(110, 0, .14, 'sawtooth', .06, 80); tone(125, .18, .2, 'sawtooth', .06, 75); }, heart: () => [440, 349, 262].forEach((f, i) => tone(f, .25 + i * .14, .22, 'triangle', .13)),
   dark: () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * .3, .6, 'sine', .16)), whistle: () => [0, .5, 1].forEach(t => tone(1500, t, .32, 'sine', .08)), badge: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .5))
 };
@@ -108,7 +109,7 @@ export function sign(s) {
     el('button', { className: 'main', textContent: 'Got it', onclick: () => { play('tap'); close(); done(); } }))); });
 }
 // Speech bubbles, one short thought at a time.
-const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Dot: '#6b4a34' };
+const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Dot: '#6b4a34', Tumble: '#6fa8c9' };
 export async function talk(lines) {
   for (const [who, text] of lines) await new Promise(done => {
     const face = el('i', { className: 'face' }); face.style.background = FACE[who];

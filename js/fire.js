@@ -10,19 +10,19 @@ const show = (m, on) => { m.visible = on; m.userData.off = !on; };
 const floor = (t, f) => t.rows.get(Math.floor(f))?.find(r => !r.lane || r.lane === t.on) || t.rows.get(Math.floor(f))?.[0];
 
 // --- the ash field ------------------------------------------------------------------------
-// Glowing rocks fall on this stretch. A red mark shows where each one lands, and grows until it does.
-function bombs(t, f0, f1, n) {
+// Glowing rocks fall on this stretch. A red mark shows where each one lands, and grows until it does. In the ice cave, icicles fall instead.
+export function bombs(t, f0, f1, n, { mark: red = 0xff3b1f, rock: col = 0xff8d24, tall = 1.3, dust = HOT, time = t.hard ? 1.05 : 1.35, say = 'Bonk! Keep away from the red marks.' } = {}) {
   for (let i = 0; i < n; i++) {
-    const mark = t.mesh(0, f0, 1, .05, 1, 0, 0xff3b1f, true), rock = t.mesh(0, f0, 1.3, 1.3, 1.3, 0, 0xff8d24, true), lane = t.lane, b = { bomb: true, wait: i * .7, u: 0, x: 0, f: f0, top: 0, live: false }; let hot = false;
+    const mark = t.mesh(0, f0, 1, .05, 1, 0, red, true), rock = t.mesh(0, f0, tall > 2 ? .6 : 1.3, tall, tall > 2 ? .6 : 1.3, 0, col, true), lane = t.lane, b = { bomb: true, wait: i * .7, u: 0, x: 0, f: f0, top: 0, live: false }; let hot = false;
     b.move = (dt, p) => {
       const f = -p.z, near = f > f0 - 5 && f < f1 && (!lane || t.on === lane); if (!near && !b.live) { if (hot) { hot = false; show(mark, false); show(rock, false); } return; }
       if (!b.live) {
         show(mark, false); show(rock, false); hot = false; if ((b.wait -= dt) > 0) return; const ff = Math.max(f0 + .5, f + 2.5 + Math.random() * 6), r = floor(t, ff); if (ff > f1 || !r) { b.wait = .4; return; }
         Object.assign(b, { live: true, u: 0, f: ff, x: 400 + r.cx + (Math.random() - .5) * 5, top: r.top }); hot = true; mark.position.set(b.x, b.top + .05, -ff); rock.position.set(b.x, b.top + 16, -ff); show(mark, true); show(rock, true);
       }
-      b.u += dt / (t.hard ? 1.05 : 1.35); mark.scale.x = mark.scale.z = .6 + Math.min(1, b.u) * 2; rock.position.y = b.top + .6 + Math.max(0, 1 - b.u) * 16; rock.rotation.x += dt * 5;
-      if (b.u < 1) return; b.live = false; b.wait = .25 + Math.random() * .5; t.world.burst(b.x, b.top + .3, -b.f, HOT, 6); play('thump');
-      if (Math.hypot(p.x - b.x, f - b.f) < 1.35 && p.y < b.top + 1.7) t.crash(p, 'Bonk! Keep away from the red marks.');
+      b.u += dt / time; mark.scale.x = mark.scale.z = .6 + Math.min(1, b.u) * 2; rock.position.y = b.top + .6 + Math.max(0, 1 - b.u) * 16; if (tall < 2) rock.rotation.x += dt * 5;
+      if (b.u < 1) return; b.live = false; b.wait = .25 + Math.random() * .5; t.world.burst(b.x, b.top + .3, -b.f, dust, 6); play('thump');
+      if (Math.hypot(p.x - b.x, f - b.f) < 1.35 && p.y < b.top + 1.7) t.crash(p, say);
     };
     show(mark, false); show(rock, false); mark.userData.f = rock.userData.f = undefined; t.moving.push(b);
   }
@@ -51,9 +51,9 @@ export function sinkers(t, spots, cols = ROCK) {
     t.moving.push(ref); t.way(x, ff, T, { sink: true }); if (i % 2) t.spark(x, ff, 1.1);
   });
 }
-// A slab that the magma pushes up and lets down again, like a lift.
-function lift(t, rise) {
-  const f = t.gap(4), T = t.top, ref = { thin: true, top: T, up: 0 }, m = t.step(0, f + 2, 2.8, 2.8, T, ROCK, ref), col = t.mesh(0, f + 2, 1.7, 1, 1.7, T, 0xff8d24, true);
+// A slab that the magma, or a spring under the ice, pushes up and lets down again, like a lift.
+export function lift(t, rise, cols = ROCK, glow = 0xff8d24) {
+  const f = t.gap(4), T = t.top, ref = { thin: true, top: T, up: 0 }, m = t.step(0, f + 2, 2.8, 2.8, T, cols, ref), col = t.mesh(0, f + 2, 1.7, 1, 1.7, T, glow, true);
   ref.move = (dt, p) => { const k = t.clock % 7, u = k < 2 ? 0 : k < 3.6 ? (k - 2) / 1.6 : k < 5.4 ? 1 : 1 - (k - 5.4) / 1.6, y = T + rise * u * u * (3 - 2 * u), on = p.ground === ref.box; Object.assign(ref, { top: y, up: u, k }); ref.box.y1 = y; ref.box.y0 = y - .5; m.position.y = y - .25; col.scale.y = y - T + 1.2; col.position.y = (y + T - 1.4) / 2; if (on) p.y = y; };
   t.moving.push(ref); t.way(0, f + 2, T, { lift: ref, rise: T + rise }); t.top = T + rise; t.spark(0, f + 2, 1.2);
 }

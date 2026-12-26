@@ -18,6 +18,11 @@ export const TALK = {
   marsh: [['Moss', 'This is the Misty Marsh. Wren saw a moth drop an ember here. An ember from the beacon never goes out, not even in the rain!'], ['Moss', 'The mist hides the way, but somebody has left notes for us. One note is never enough. Put them together!'], ['Moss', 'Tap Clues to read your notes again. If we get it wrong, the mist moves and everything changes. The first mistake is free. The next one costs a life.']],
   dot: [['Moss', 'If the beacon shines again, the ducklings can see it from here.'], ['Dot', 'Then take the ember! I will give the lanterns back too.']],
   flood: [['Dot', 'Listen! The old dam is full of rain, and it is breaking. RUN to my boat!']],
+  // Chapter 5.
+  snow: [['Moss', 'Brrr! A moth dropped the fifth ember on top of this mountain. Look at those footprints. They are bigger than my whole body!'], ['Moss', 'Ice is slippery, so start to turn early. And if you find a mug of hot chocolate, take it! It gives you a life back.']],
+  fight: [['Tumble', 'Hee hee! Can you catch THIS?'], ['Moss', 'A yeti! Run off the blue marks. When he has no snowballs left, run to the yellow square and make your own!']],
+  yeti: [['Tumble', 'Please take that hot thing away! But will you come back and play?'], ['Moss', 'Every winter. That is a scout promise!']],
+  slide: [['Tumble', 'HOORAY! I HAVE FRIENDS!'], ['Moss', 'Uh-oh. That shout shook the whole mountain. The snow is sliding down. RUN!']],
   // Chapter 2.
   cave: [['Moss', 'Look! Small footprints, shiny with silver dust. They go into the Crystal Caves.'], ['Moss', 'These crystals fade in and out. Jump when they shine!']],
   dark2: [['Moss', 'It is so dark in here. Your torch is all we have. Go slowly.']],
@@ -28,6 +33,10 @@ export const TALK = {
 
 // Short pages. They also go in the notebook.
 export const PAGES = {
+  snote1: { title: 'Ida\'s diary: Monday', text: ['"Somebody threw a snowball at my window last night. I heard a giggle, but nobody was there."', '"In the snow I found a footprint. It was longer than my sled!"'] },
+  snote2: { title: 'Ida\'s diary: Thursday', text: ['"Now there are five snowmen on the hill. Each one has a scarf, a smile and a snowball in its hand."', '"At night I hear somebody singing up there. It is always one voice, all alone."'] },
+  yeti: { title: 'Tumble the yeti', text: ['The yeti falls over in the snow and laughs. "Again! Again! Nobody ever throws one back," he says.', 'Behind him the fifth ember glows in a puddle. Water drips from the roof of his snow house.'] },
+  home5: { title: 'Five embers home', text: ['Ranger Hazel puts the fifth ember in the beacon. "Only one more to find," she says.', 'In the morning, a snowman is standing by the campfire. It has a scarf and a big smile. Nobody saw who made it.'] },
   mnote1: { title: 'Nell\'s notebook: Monday', text: ['"I hung a lantern outside my hut last night. This morning it was gone. A fresh fish was lying in its place."', '"That is the third lantern this week. Each time, I found a fish."'] },
   mnote2: { title: 'Nell\'s notebook: Wednesday', text: ['"I stayed awake to watch. A light moved across the marsh. Then it went under the water, and it was still shining!"', '"In the mud I found webbed footprints. A wide, flat line ran behind them."'] },
   mnote3: { title: 'Nell\'s notebook: Who was it?', text: ['"Pip is a pelican. She has webbed feet and a short tail. She sleeps all night."', '"Bo is a possum. He has a long, furry tail. He is awake all night, but he hates getting wet."', '"Dot is a platypus. She has webbed feet and a wide, flat tail. She looks for food in the dark."'] },
@@ -51,6 +60,10 @@ export const PAGES = {
 // Questions about the story: the first option is always the right one. The hint comes after a first mistake.
 const Q = (skill, clue, ask, options, why, level) => ({ skill, clue, ask, options, why, level }), H = (hint, q) => ({ ...q, hint });
 export const ASK = {
+  snote1: [H('When do people giggle?', Q('infer', '"Somebody threw a snowball at my window. I heard a giggle."', 'Why did somebody throw the snowball?', ['For fun', 'To break the window', 'To scare Ida away'], 'People giggle when they are having fun'))],
+  snote2: [H('Think about the singing. How many voices are there?', Q('infer', '"There are five snowmen with smiles. I always hear one voice, all alone."', 'Why did somebody build the snowmen?', ['To have some friends', 'To guard the hill', 'To win a prize'], 'Somebody who is all alone made friends out of snow'))],
+  yeti: [H('What did he say when you threw one back?', Q('infer', '"Again! Again! Nobody ever throws one back."', 'Why did Tumble throw snowballs at you?', ['He wanted to play', 'He wanted you to go home', 'He wanted to keep the ember'], 'He laughed and asked for more, so it was a game')),
+    H('An ember is hot. What does heat do to snow?', Q('infer', 'The ember glows in a puddle. Water drips from the roof of the snow house.', 'Why is the ember a problem for Tumble?', ['It is melting his house', 'It keeps him awake', 'It is too heavy to move'], 'The hot ember turns the snow into water'))],
   mnote1: [H('The fish is always in the same place as the lantern was', Q('infer', '"It was gone. A fresh fish was lying in its place."', 'Why did somebody leave a fish?', ['To pay for the lantern', 'To feed Nell\'s cat', 'To play a trick on Nell'], 'They took something, so they left something back')),
     H('What happened every time?', Q('predict', '"That is the third lantern this week. Each time, I found a fish."', 'Nell hangs up a new lantern tonight. What will she find tomorrow?', ['A fish, but no lantern', 'A lantern, but no fish', 'A lantern and a fish'], 'It has happened the same way three times'))],
   mnote2: [H('Moss told you something about embers. What does water do to a lantern?', Q('infer', '"It went under the water, and it was still shining!"', 'What was the light?', ['The ember', 'A lantern', 'The moon'], 'Water puts a lantern out, but an ember from the beacon never goes out')),
@@ -171,6 +184,8 @@ export const ANIMALS = {
   wombat: { name: 'Wombat', wild: true, tip: 'Wild wombats are grumpy! Jump over it, or run around it.', facts: ['Wombats do poos shaped like cubes!', 'A mother wombat\'s pouch faces backwards, so dirt stays out when she digs.', 'A wombat can run faster than most people.', 'A wombat\'s front teeth never stop growing.'] },
   // Ducks only live in the marsh, so the Animal Friend badge doesn't ask for them.
   duck: { name: 'Duck', extra: true, facts: ['Water rolls off a duck\'s feathers, so its skin stays dry.', 'Ducklings can swim when they are only one day old.', 'A duck can sleep with one eye open to watch for danger.'] },
+  hare: { name: 'Snow hare', extra: true, facts: ['Some hares turn white in winter, so they are hard to see in the snow.', 'Baby hares are born with their eyes open.', 'Big, furry back feet stop a snowshoe hare from sinking into the snow.'] },
+  goat: { name: 'Mountain goat', wild: true, extra: true, tip: 'Mountain goats have sharp horns! Wait until it walks past.', facts: ['A mountain goat\'s feet have soft pads that grip the rock.', 'A baby mountain goat can stand up soon after it is born.', 'Mountain goats grow a thick, woolly coat for winter.'] },
   bat: { name: 'Flying fox', wild: true, tip: 'A flying fox is a big bat. Wait until it flies past.', facts: ['Flying foxes sleep upside down in trees.', 'Flying foxes eat fruit, flowers and nectar.', 'Flying foxes spread seeds that grow into new trees.'] }
 };
 
@@ -183,6 +198,7 @@ export const SIGNS = {
     kinds: [{ cols: [0xa8713f], flag: true, why: 'CRACK! The safe tower has no flag.' }, { cols: [0x3f7fc4], why: 'Splash! The safe tower is not blue.' }, { cols: [0x8f8a80, 0x857f74], safe: true }] },
   fire: { title: 'Two ways up', text: ['High ridge: watch out for flyers and run over falling planks.', 'Lava tunnel: jump on the right answers and wait for flames.'], goal: 'Choose a path' },
   marsh: { title: 'Two ways across', text: ['Croc bend: jump on sleepy crocs and find the right order.', 'Old boats: dodge the swinging bags and choose a boat.'], goal: 'Choose a path' },
+  snow: { title: 'Two ways up', text: ['Windy ridge: hide from the wind and run over falling planks.', 'Ice cave: watch out for icicles and jump on the right answers.'], goal: 'Choose a path' },
   cave: { title: 'Two ways down', text: ['The river path has crystals that fade. The old mine has a fast cart.'], goal: 'Choose a path' },
   bridges: { title: 'Only one bridge is safe', text: ['The safe bridge has no lanterns and no flowers.'], goal: 'Safe bridge: no lanterns, no flowers',
     kinds: [{ lamps: true, why: 'SNAP! The safe bridge has no lanterns.' }, { flowers: true, why: 'SNAP! The safe bridge has no flowers.' }, { gap: true, safe: true }] }
@@ -190,12 +206,14 @@ export const SIGNS = {
 // The seven routes, in the order the forks appear.
 export const FORKS = [['The edge of the forest', [['stream', 'Stream'], ['giants', 'Giants']]], ['The deep forest', [['falls', 'Waterfall'], ['tunnels', 'Tunnels'], ['trees', 'Treetops']]], ['The mountain', [['cliff', 'Cliff'], ['ravine', 'Ravine']]]];
 
+export const SNOW = ['The Snowy Mountain', [['windy', 'Windy ridge'], ['icicle', 'Ice cave']]]; // Chapter 5
 // Chapter 2.
 export const MARSH = ['The Misty Marsh', [['reeds', 'Croc bend'], ['boats', 'Old boats']]]; // Chapter 4
 export const FIRE = ['The Fire Fields', [['ridge', 'High ridge'], ['tube', 'Lava tunnel']]]; // Chapter 3
 export const CAVES = ['The Crystal Caves', [['river', 'River'], ['mine', 'Old mine']]];
 
 export const WORDS = {
+  yeti: 'A big, furry snow monster from old stories.', avalanche: 'A lot of snow that slides down a mountain very fast.', blizzard: 'A storm with strong wind and lots of snow.', icicles: 'Long, pointed pieces of ice that hang down.', giggle: 'A small, happy laugh.', diary: 'A book where you write what happens each day.', ridge: 'The long, narrow top of a hill.', sled: 'A seat that slides over snow.', drips: 'Falls in small drops.', puddle: 'A small pool of water.',
   marsh: 'Soft, wet land where reeds grow.', mist: 'A thin cloud close to the ground.', webbed: 'With skin between the toes, like a duck\'s feet.', pelican: 'A big water bird with a very large beak.', platypus: 'An animal with a flat tail and a beak like a duck\'s. It swims well.',
   lantern: 'A lamp that you can carry or hang up.', ducklings: 'Baby ducks.', dam: 'A wall that holds back water.', oars: 'Long poles with flat ends, used to row a boat.', cupboard: 'A small space with a door, where things are kept.', crocs: 'Crocodiles.', leaks: 'Lets water in.', rowed: 'Moved a boat with oars.',
   magma: 'Rock so hot that it has melted.', pterosaurs: 'Flying reptiles from the time of the dinosaurs.', erupting: 'Throwing out hot rock and ash.', swoop: 'Fly down very fast.',
