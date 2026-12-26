@@ -15,7 +15,7 @@ export const TALK = {
   nest: [['Moss', 'She is not attacking now. She only wanted to keep her egg safe and warm.'], ['Moss', 'The hot rock is working. You can take the ember!']],
   erupt: [['Moss', 'The ground is shaking! The volcano is erupting. RUN, and don\'t look back!']],
   // Chapter 4.
-  marsh: [['Moss', 'This is the Misty Marsh. Wren saw a moth drop an ember here. An ember from the beacon never goes out, not even in the rain!'], ['Moss', 'The mist hides the way, but somebody has left notes for us. One note is never enough. Put them together!'], ['Moss', 'Tap Clues to read your notes again. If we get it wrong, the mist moves and everything changes.']],
+  marsh: [['Moss', 'This is the Misty Marsh. Wren saw a moth drop an ember here. An ember from the beacon never goes out, not even in the rain!'], ['Moss', 'The mist hides the way, but somebody has left notes for us. One note is never enough. Put them together!'], ['Moss', 'Tap Clues to read your notes again. If we get it wrong, the mist moves and everything changes. The first mistake is free. The next one costs a life.']],
   dot: [['Moss', 'If the beacon shines again, the ducklings can see it from here.'], ['Dot', 'Then take the ember! I will give the lanterns back too.']],
   flood: [['Dot', 'Listen! The old dam is full of rain, and it is breaking. RUN to my boat!']],
   // Chapter 5.
@@ -171,7 +171,7 @@ export const CLUES = {
   order: [
     (a, b, c) => [`"I jumped on the ${b} straight after the ${a}."`, `"I finished on the ${c}."`],
     (a, b, c) => [`"The ${b} was in the middle."`, `"I jumped on the ${a} before the ${c}."`],
-    (a, b, c) => [`"I did not start on the ${b}."`, `"I jumped on the ${b} before the ${c}."`]
+    (a, b, c) => [`"I started on the ${a}."`, `"I jumped on the ${b} before the ${c}."`]
   ]
 };
 export const PICTURES = ['fish', 'moon', 'leaf', 'star'];
