@@ -123,9 +123,9 @@ export class Yeti {
   open(on) { for (const m of this.pile) show(m, on); }
   shoot(o, x, f) { Object.assign(o, { live: true, u: 0, x: clamp(x, this.X - 5.4, this.X + 5.4), f: clamp(f, this.f0 + .5, this.f0 + 13) }); o.mark.position.set(o.x, this.T + .05, -o.f); show(o.mark, true); show(o.ball, true); }
   hit(p, say) {
-    const t = this.t; if (t.safe > 0 || t.wet) return; this.hits++; t.world.burst(p.x, p.y + 1, p.z, PUFF, 14);
-    // The first round is only for practice.
-    if (this.round) return t.crash(p, say); t.safe = 1.2; p.stun = .5; play('bump'); t.onSay?.(`Splat! ${say.split('! ')[1]} This round is only practice.`);
+    const t = this.t; if (t.safe > 0 || t.wet) return; t.world.burst(p.x, p.y + 1, p.z, PUFF, 14);
+    // The first round is only for practice, so it doesn't count against the badge.
+    if (this.round) { this.hits++; return t.crash(p, say); } t.safe = 1.2; p.stun = .5; play('bump'); t.onSay?.(`Splat! ${say.split('! ')[1]} This round is only practice.`);
   }
   move(dt, p) {
     const t = this.t, T = this.T, f = -p.z, [hx, hf] = this.home, throwing = this.mode === 'throw' || this.mode === 'aim'; this.up = Math.max(0, this.up - dt); const jolly = this.done || this.up > 0;

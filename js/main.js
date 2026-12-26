@@ -118,7 +118,7 @@ function leave() { world.desk = null; world.darkTo = 0; world.removePerson('wren
 // Kept with the play, so that closing the game half way along a route changes nothing.
 function keepRun() { const r = st().run; if (r) { r.got = trail.sparks.flatMap((s, k) => s.got ? [k] : []); r.slips = trail.splashes; } }
 async function reached(c, quiet, was) {
-  $('helpme').hidden = true; if (quiet) return; bigText = '';
+  $('helpme').hidden = true; if (quiet || st().run?.lives < 1) return; bigText = ''; // With no lives left, the play is over, so nothing new opens.
   st().run.id = c.id; keepRun(); S.save(); world.setNight(nightAt(c)); if (c.chase && typeof trail.caves === 'string') { world.shake = 2.5; play('rumble'); }
   if (trail.day) { st().run.far = Math.max(st().run.far || 0, Math.min(1, c.f / trail.end)); keepScore(); }
   if (trail.clue && c.clue !== trail.clue && c.f > trail.clue.f) trail.clue = null; // Moss carried the player past that puzzle.
@@ -212,7 +212,7 @@ async function splashed(a) {
   close(); busy = false; await walk(from, hard, null, caves);
 }
 // Meet an animal. The first time, its fact goes in the notebook. Wild ones only need to be seen, not touched.
-const NOISE = { cow: 'moo', chicken: 'cluck', kangaroo: 'thump', wombat: 'grunt', bat: 'screech', hare: 'bounce', goat: 'bleat' }, hello = new Set();
+const NOISE = { cow: 'moo', chicken: 'cluck', duck: 'quack', kangaroo: 'thump', wombat: 'grunt', bat: 'screech', hare: 'bounce', goat: 'bleat' }, hello = new Set();
 function greet(a) {
   const news = !st().met.some(id => id.startsWith(a.kind)); play(NOISE[a.kind]); if (hello.has(a.id)) return; hello.add(a.id); const [kind, i] = a.id.split('-'), fresh = !st().met.includes(a.id), g = a.g.position;
   if (fresh) { st().met.push(a.id); st().blocks += 1; S.save(); if (!a.wild) world.burst(g.x, g.y + 1.2, g.z, [0xff7a90, 0xffc247], 10); } if (!a.wild) toast(`${ANIMALS[kind].name}: ${ANIMALS[kind].facts[i]}`, 6500); else if (news) toast(ANIMALS[kind].tip, 5000, 'bad');
