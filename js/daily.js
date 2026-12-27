@@ -1,5 +1,5 @@
 // The Daily Trail: a new mix of obstacles every day, on the hard setting, with a score to beat.
-import { pick, int, shuffle } from './chance.js';
+import { pick, int, shuffle, partners } from './chance.js';
 
 const two = n => String(n).padStart(2, '0');
 export const today = (d = new Date()) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
@@ -25,7 +25,7 @@ const zigzag = (n, w) => { let s = pick([-1, 1]); return Array.from({ length: n 
 const KINDS = {
   hurdles: (t, d) => { t.cp('Jump over the logs'); t.hurdles(d + 1); },
   hops: (t, d) => { t.cp('Hop from rock to rock'); t.path(3); deep(t, () => t.hops(zigzag(d + 3, 1.1).map((x, i) => [x, (i % 3) * .3]))); },
-  stones: (t, d) => { const n = pick([[3, 4, 5], [3, 4, 6], [6, 7, 8]][d - 1]); t.cp('Jump on the answers'); t.path(4); t.stones(n, shuffle([3, 4, 6, 7, 8, 9]).slice(0, d + 2), 1.7); },
+  stones: (t, d) => { const n = pick([[3, 4, 5], [3, 4, 6], [6, 7, 8]][d - 1]); t.cp('Jump on the answers'); t.path(4); t.stones(n, partners(n, d + 2), 1.7); },
   beam: (t, d) => { const n = d; t.cp(n > 1 ? 'Walk the log. Dodge the bags!' : 'Walk the log. Dodge the bag!'); t.path(3); deep(t, () => t.beam(4 + n * 4, [1, .85, .75][d - 1], Array.from({ length: n }, (_, i) => 3.6 + i * 3.6), 1.6 + d * .2)); },
   rafts: (t, d) => { t.cp('Ride the moving rafts'); t.path(3); t.rafts(d + 1, .85 + d * .08); },
   crumble: (t, d) => { t.cp('Run! The planks fall'); t.path(3); deep(t, () => t.crumble(zigzag(d + 2, 1.2), .85 - d * .1)); },

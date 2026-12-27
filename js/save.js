@@ -1,7 +1,7 @@
 // Progress lives only in this browser. If storage is blocked, the game still runs.
 import { add } from './log.js';
 const KEY = 'ember-trail-1';
-export const fresh = () => ({ v: 3, hero: null, done: false, run: null, seen: [], blocks: 0, placed: [], read: [], log: {}, guess: null, sound: true, music: true, best: {}, gear: [], met: [], badges: [], stats: {}, daily: { best: 0, days: {} }, caves: false, fire: false, marsh: false, snow: false, skipped: [], learn: { v: 2, levels: {}, streaks: {}, again: [] } });
+export const fresh = () => ({ v: 3, hero: null, done: false, run: null, seen: [], blocks: 0, placed: [], read: [], log: {}, guess: null, sound: true, music: true, best: {}, gear: [], met: [], badges: [], stats: {}, daily: { best: 0, days: {} }, caves: false, fire: false, marsh: false, snow: false, skipped: [], learn: { v: 3, levels: {}, streaks: {}, again: [] } });
 export let state = fresh();
 export function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY));
@@ -10,8 +10,8 @@ export function load() {
     else if (s?.hero) state = { ...fresh(), hero: s.hero, blocks: s.blocks || 0, placed: s.placed || [], sound: s.sound !== false, music: s.music !== false };
     // Before `skipped` was kept: a chapter that is open, but whose last clue was never found, was skipped.
     if (s?.v === 3 && !s.skipped) { if (state.done && !state.seen.includes('chest')) skip(1); if (state.caves && !state.seen.includes('wren')) skip(2); }
-    // The questions were rewritten, so old missed ones don't come back. Everything else is kept.
-    if (state.learn.v !== 2) Object.assign(state.learn, { v: 2, again: [] });
+    // The questions were rewritten, so old missed ones don't come back. Version 3 made the maths easier, so missed reading ones are kept.
+    if (state.learn.v !== 3) Object.assign(state.learn, { again: state.learn.v === 2 ? state.learn.again.filter(q => q.topic === 'read') : [], bag: [], v: 3 });
   } catch {}
   return state;
 }

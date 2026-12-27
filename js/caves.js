@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { ASK, SIGNS } from './story.js';
 import { state } from './save.js';
 import { play } from './ui.js';
-import { pick, shuffle } from './chance.js';
+import { pick, shuffle, partners } from './chance.js';
 import { create, levelOf } from './puzzles.js';
 import { Moth } from './moth.js';
 
@@ -77,7 +77,7 @@ export function ride(t, c, dt, p) {
 
 // --- the caves, from start to finish ---------------------------------------------------------
 export function dig(t) {
-  const h = t.hard, table = (n, k, size) => { t.cp('Jump on the answers'); t.path(4); t.stones(n, shuffle([3, 4, 6, 7, 8, 9]).slice(0, k), size); t.path(3); };
+  const h = t.hard, table = (n, k, size) => { t.cp('Jump on the answers'); t.path(4); t.stones(n, partners(n, k), size); t.path(3); };
   const note = (event, goal) => { t.cp(goal, { event }); t.notes.push([t.X + 1.7, t.f + 3, t.top]); t.path(6); };
   t.land = 'cave'; t.level = 1; t.path(4); t.cp('Follow the footprints into the cave', { event: 'cave' }); t.path(8, { to: 3 });
   t.cp('Jump on the crystals while they shine'); t.path(3); blink(t, [[0], [1, .2], [-.4, .3]]); t.path(9, { to: 0 });
