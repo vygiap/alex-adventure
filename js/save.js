@@ -1,4 +1,5 @@
 // Progress lives only in this browser. If storage is blocked, the game still runs.
+import { add } from './log.js';
 const KEY = 'ember-trail-1';
 export const fresh = () => ({ v: 3, hero: null, done: false, run: null, seen: [], blocks: 0, placed: [], read: [], log: {}, guess: null, sound: true, music: true, best: {}, gear: [], met: [], badges: [], stats: {}, daily: { best: 0, days: {} }, caves: false, fire: false, marsh: false, snow: false, skipped: [], learn: { v: 2, levels: {}, streaks: {}, again: [] } });
 export let state = fresh();
@@ -17,9 +18,9 @@ export function load() {
 // A grown-up can open the next chapter early. The skipped one keeps its story and its badge for later, but its gear is needed from now on.
 export function skip(n) { if (!state.skipped.includes(n)) state.skipped.push(n); for (const g of ['torch', 'rope']) if (!state.gear.includes(g)) state.gear.push(g); }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
-export function restart() { state = { ...fresh(), sound: state.sound, music: state.music }; save(); return state; }
-// For the grown-ups page: right answers, mistakes and hints for each skill.
-export function note(skill, what) {
+export function restart() { state = { ...fresh(), sound: state.sound, music: state.music }; save(); add('restart'); return state; }
+// For the grown-ups page: right answers, mistakes and hints for each skill. `more` is what the play log keeps about this answer.
+export function note(skill, what, more = {}) {
   const r = state.log[skill] ??= { right: 0, wrong: 0, hints: 0 };
-  r[what === 'done' ? 'right' : what]++; save();
+  r[what === 'done' ? 'right' : what]++; save(); if (what !== 'hints') add('answer', { skill, ok: what !== 'wrong', ...more });
 }

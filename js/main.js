@@ -9,6 +9,8 @@ import * as B from './build.js';
 import { BADGES, CAPES, HATS, FAST, won, earned, blocks } from './badges.js';
 import { today, score } from './daily.js';
 import * as S from './save.js';
+import * as log from './log.js';
+import { summary, report, mins } from './report.js';
 
 S.load();
 const world = new World($('view')); useWorld(world);
@@ -56,6 +58,13 @@ function hud() {
   music.play(!trail ? (mode === 'title' && !st().done ? 'camp' : 'night') : trail.caves === 'snow' ? (trail.now.chase || trail.now.boss && !trail.yeti.done || trail.carts.at(-1).u >= 0 ? 'boss' : 'snow') : trail.caves === 'marsh' ? (trail.now.chase ? 'boss' : 'marsh') : trail.caves === 'fire' ? (trail.now.chase || trail.now.goal.startsWith('She guards') ? 'boss' : 'fire') : trail.caves ? (trail.now.boss && !trail.moth.done ? 'boss' : 'caves') : trail.now.chase || (trail.now.level === 1 && !st().seen.includes('dark')) ? 'course' : 'nightrun');
 }
 
+// --- the play log -------------------------------------------------------------------------
+// Each part of the trail, from one checkpoint to the next: how long it took, how many lives it cost and how smoothly it ran.
+let part = null;
+const spot = () => trail ? { ch: trail.day ? 'Daily Trail' : `Chapter ${chapter(trail.caves)}`, hard: trail.hard, at: trail.now.goal } : {}; log.hooks.where = spot;
+function endPart(how = 'finished') { if (!part) return; const { secs, lost, frames, ms, ...where } = part; part = null; if (how === 'left' && secs < 1 && !lost) return; log.add('part', { how, ...where, secs, lost, fps: ms > 2000 ? Math.round(frames / ms * 1000) : undefined }); }
+function startPart(c) { if (part?.id === c.id) return; endPart(); part = { ...spot(), id: c.id, secs: 0, lost: 0, frames: 0, ms: 0 }; }
+
 // --- the trail ----------------------------------------------------------------------------
 async function fade(change) {
   fading = true; $('fade').classList.add('on'); await wait(380);
@@ -101,6 +110,7 @@ const nightAt = c => trail.caves === 'snow' ? .12 : trail.caves === 'marsh' ? .7
 // Build the trail and set the player down at a checkpoint.
 // Every play has three lives. `run` is a play that is being continued after a break.
 async function walk(id, hard = false, run = null, caves = run?.caves) {
+  endPart('left'); const on = run?.lives > 0;
   st().run = run?.lives > 0 ? run : { id, hard, from: id, lives: LIVES, whole: id === 'main-0' && !caves, secs: 0, caves };
   controls.reset(); mode = 'trail';
   await fade(() => {
@@ -112,13 +122,14 @@ async function walk(id, hard = false, run = null, caves = run?.caves) {
     trail.onReach = reached; trail.onSpark = () => { keepRun(); S.save(); hud(); }; trail.onStones = () => { bump('stones'); hud(); }; trail.onRow = hud; trail.onSplash = splashed; trail.onAnimal = greet; trail.onGate = gate; trail.onSite = make; trail.onMoth = moth; trail.onAsk = q => toast(`Steer to the answer: ${q.ask}`, 9000, 'sum'); trail.onRide = c => { bump(c.sled ? 'sled' : c.boat ? 'boat' : 'cart'); hud(); }; trail.onWrong = wrongWay; trail.onSolved = solved; trail.onYeti = snowfight; trail.onSay = t => toast(t, 3000, 'bad'); trail.onMug = cocoa; for (const k of st().run.mugs || []) trail.mugs?.[k]?.take(); if (trail.treasure && st().seen.includes(caves === 'snow' ? 'yeti' : 'dot')) hideEmber(); trail.onSum = sum; trail.onZip = () => { bump('zip'); hud(); }; if (trail.wrenAt) { const [x, f, T] = trail.wrenAt; world.person('wren', [x, -f], LOOK.wren); world.people.wren.base = T; world.people.wren.turn = 0; } if (trail.ember && st().seen.includes('nest')) trail.ember.material = trail.colMat(0x6b4a44); if (trail.lid && st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive;
   });
   if (!trail) { busy = false; bigText = ''; return hud(); }
-  hello.clear(); $('toast').hidden = true; reached(trail.now, false, null);
+  hello.clear(); $('toast').hidden = true; log.add('start', { ...spot(), at: '', id, lives: st().run.lives, on }); reached(trail.now, false, null);
 }
 function leave() { world.desk = null; world.darkTo = 0; world.removePerson('wren'); document.body.classList.remove('cave', 'fire', 'marsh', 'snow'); world.mist = 0; world.shake = 0; player.riding = player.inCart = false; if (!trail) return; trail.remove(); trail = null; world.course = null; world.mothAt = null; document.body.classList.remove('wild'); $('helpme').hidden = true; }
 // Kept with the play, so that closing the game half way along a route changes nothing.
 function keepRun() { const r = st().run; if (r) { r.got = trail.sparks.flatMap((s, k) => s.got ? [k] : []); r.slips = trail.splashes; } }
 async function reached(c, quiet, was) {
   $('helpme').hidden = true; if (quiet || st().run?.lives < 1) return; bigText = ''; // With no lives left, the play is over, so nothing new opens.
+  startPart(c);
   st().run.id = c.id; keepRun(); S.save(); world.setNight(nightAt(c)); if (c.chase && typeof trail.caves === 'string') { world.shake = 2.5; play('rumble'); }
   if (trail.day) { st().run.far = Math.max(st().run.far || 0, Math.min(1, c.f / trail.end)); keepScore(); }
   if (trail.clue && c.clue !== trail.clue && c.f > trail.clue.f) trail.clue = null; // Moss carried the player past that puzzle.
@@ -156,7 +167,7 @@ async function wrongWay(k) {
 }
 function solved(k) { const more = P.hooks.answered(!k.missed); if (!k.missed) bump('clue'); play('good'); toast(`Yes! That fits every note. ${more}`, 3500, 'good'); S.save(); trail.clue = null; hud(); }
 // The sums above the mine cart count like any other question.
-function sum(q, ok) { S.note(q.skill, ok ? 'done' : 'wrong'); P.learned({ ...q, once: true }, ok, 0); const more = P.hooks.answered(ok); if (ok) { play('good'); toast(`${q.why}. ${more}`, 2200, 'good'); } hud(); }
+function sum(q, ok) { S.note(q.skill, ok ? 'done' : 'wrong', { lv: q.level, ask: q.ask, right: q.options?.[0], why: 'on a ride' }); P.learned({ ...q, once: true }, ok, 0); const more = P.hooks.answered(ok); if (ok) { play('good'); toast(`${q.why}. ${more}`, 2200, 'good'); } hud(); }
 // The giant moth: each round ends with something that calms her.
 const CALM = ['Stay off the red strip!', 'Jump over the dust rings!', 'Dodge everything!'];
 async function moth(what) {
@@ -203,10 +214,10 @@ $('whistle').onpointerdown = e => { e.preventDefault(); whistle(); }; $('whistle
 async function splashed(a) {
   const r = st().run; if (!r || r.lives < 1) return;
   if (trail.now.clue?.wrong && trail.now.clue.free) { trail.splashes--; toast(`${a?.say || 'Splash!'} No life lost this time.`, 3500); return; }
-  r.lives--; r.lost = (r.lost || 0) + 1; r.slips = trail.splashes; if (a?.kind === 'moth') r.caught = true; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || (trail.now.boss && !trail.yeti) || r.lives < 1;
+  r.lives--; if (part) part.lost++; log.add('life', { ...spot(), why: a ? a.say || (a.kind === 'moth' ? 'caught by the moths' : `touched a ${a.kind}`) : 'fell in', left: r.lives }); r.lost = (r.lost || 0) + 1; r.slips = trail.splashes; if (a?.kind === 'moth') r.caught = true; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || (trail.now.boss && !trail.yeti) || r.lives < 1;
   const left = r.lives === 1 ? 'This is your last life!' : `${r.lives} lives left.`;
   if (r.lives > 0) { if (a || $('toast').hidden) toast(`${a ? a.say ? a.say : a.kind === 'moth' ? 'The moths caught you! Keep running.' : `Ouch! Don't touch the ${ANIMALS[a.kind].name.toLowerCase()}.` : trail.caves === 'fire' ? 'Too hot!' : 'Splash!'} ${left}`, 3500, a ? 'bad' : ''); return; }
-  busy = true; controls.reset(); const { from, hard, caves } = r, level = trail.now.level; await wait(1300); if (!trail) return; if (r.day) return dayOver(false); st().run = null; S.save();
+  endPart('stopped at'); log.add('over'); busy = true; controls.reset(); const { from, hard, caves } = r, level = trail.now.level; await wait(1300); if (!trail) return; if (r.day) return dayOver(false); st().run = null; S.save();
   await new Promise(done => open(el('h2', { textContent: 'Out of lives!' }), storyText({ text: [`You made it to level ${level}. Good try! Now you know what is ahead.`, 'Tip: get 3 questions right in a row to win a life back.'] }),
     el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Start again', onclick: () => { play('tap'); done(); } }))));
   close(); busy = false; await walk(from, hard, null, caves);
@@ -220,13 +231,13 @@ function greet(a) {
 // Stars for the route that was just walked.
 function finishRoute(id) {
   if (!id) return; const stars = trail.stars(id), n = stars.filter(Boolean).length, k = bestKey(id, trail.hard), old = st().best[k] || 0, gain = old ? Math.max(0, n - old) * REWARD : 5 + n * REWARD;
-  (st().run.lanes ??= []).push(id); st().best[k] = Math.max(n, old); st().blocks += gain; S.save(); play('badge'); world.burst(player.x, player.y + 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 30);
+  (st().run.lanes ??= []).push(id); st().best[k] = Math.max(n, old); log.add('route', { id: k, stars: n }); st().blocks += gain; S.save(); play('badge'); world.burst(player.x, player.y + 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 30);
   const b = $('prize'); b.innerHTML = `<div class="stars">${stars.map(star).join('')}</div>`; b.append(el('b', { textContent: `${NAMES[id]} path finished!` }), el('span', { textContent: !stars[1] ? `You had ${trail.splashes} accidents. Only 1 or none earns another star.` : !stars[2] ? 'Find every spark for the last star.' : 'Every star on this path!' }), gain ? el('span', { textContent: `You earned ${gain} building blocks.` }) : '');
   b.hidden = false; clearTimeout(prizeTimer); prizeTimer = setTimeout(() => b.hidden = true, 5500);
 }
 let prizeTimer; const NAMES = Object.fromEntries([...FORKS, CAVES, FIRE, MARSH, SNOW].flatMap(f => f[1]));
 async function arrive() {
-  if (busy) return; busy = true; controls.reset(); play('badge'); world.burst(player.x, 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 36); await wait(1400); if (trail.day) return dayOver(true); const first = story(), caves = trail.caves, n = chapter(caves); if (first) st().skipped = st().skipped.filter(k => k !== n); if (!caves) goals();
+  if (busy) return; endPart(); log.add('home', spot()); busy = true; controls.reset(); play('badge'); world.burst(player.x, 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 36); await wait(1400); if (trail.day) return dayOver(true); const first = story(), caves = trail.caves, n = chapter(caves); if (first) st().skipped = st().skipped.filter(k => k !== n); if (!caves) goals();
   await fade(() => { leave(); mode = 'camp'; camp(); });
   if (first && n > 1) { const [flag, id, blocks] = HOME[n]; st()[flag] = true; st().run = null; S.save(); camp(); hud(); await page(id, PAGES); prize(blocks); await ending(n); close(); }
   else if (first) { world.removePerson('wren'); hud(); await page('back', PAGES); prize(20); st().done = true; st().run = null; S.save(); world.set('ember1'); world.set('crates'); await badge(); close(); }
@@ -238,7 +249,7 @@ const star = on => `<svg viewBox="0 0 50 48"><path d="M25 2l7 15 16 2-12 11 3 16
 $('helpme').onclick = async () => {
   if (busy || fading || !trail) return; $('helpme').hidden = true; const work = trail.now.work;
   if (work) { busy = true; controls.reset(); await P.quiz('Help Moss first', work, { end: 'Ride on Moss!' }); busy = false; if (!trail) return; }
-  trail.help(player); toast('Moss carries you past the tricky part. "Hold on to my scarf!"');
+  log.add('help', spot()); trail.help(player); toast('Moss carries you past the tricky part. "Hold on to my scarf!"');
 };
 
 // --- map, notebook, menu and grown-ups page ---------------------------------------------------
@@ -324,7 +335,7 @@ async function dayOver(home) {
   close(); busy = false; bigText = ''; hud();
 }
 
-const goCamp = async () => { if (busy) return; shut(); close(); st().run = null; S.save(); await fade(() => { leave(); mode = 'camp'; camp(); }); bigText = ''; hud(); };
+const goCamp = async () => { if (busy) return; endPart('left'); log.add('camp'); shut(); close(); st().run = null; S.save(); await fade(() => { leave(); mode = 'camp'; camp(); }); bigText = ''; hud(); };
 function menu() {
   const b = (t, f) => el('button', { textContent: t, onclick: () => { f(); play('tap'); } });
   sheet('Menu', el('div', { className: 'choices' }, b(st().music ? 'Music: on' : 'Music: off', () => { setMusic(!st().music); S.save(); menu(); }), b(st().sound ? 'Sounds: on' : 'Sounds: off', () => { st().sound = !st().sound; if (!st().sound) hush(); S.save(); menu(); }),
@@ -335,14 +346,30 @@ const GRADE = ['easier Year 3 questions, to build up', 'about 7 in 10 at Year 3 
 function grownups() {
   const at = !st().done ? 1 : !st().caves ? 2 : !st().fire ? 3 : 4; // The chapter that can be skipped.
   const row = (...c) => el('tr', {}, ...c.map(t => el('td', { textContent: t }))), L = st().log, rows = Object.entries(SKILLS).filter(([k]) => L[k]).map(([k, [area, name]]) => row(area, name, L[k].right, L[k].wrong));
-  sheet('For grown-ups', el('p', { textContent: rows.length ? 'This shows how each skill is going. Wrong tries are normal and part of learning.' : 'Nothing here yet. Results appear after the first puzzle.' }),
+  sheet('For grown-ups', ...playNotes(), rows.length ? el('h3', { textContent: 'Every answer so far' }) : null, el('p', { textContent: rows.length ? 'This shows how each skill is going. Wrong tries are normal and part of learning.' : 'Nothing here yet. Results appear after the first puzzle.' }),
     rows.length ? el('table', {}, el('thead', {}, el('tr', {}, ...['Area', 'Skill', 'Right', 'Wrong tries'].map(t => el('th', { textContent: t })))), el('tbody', {}, ...rows)) : null,
     rows.length ? el('h3', { textContent: 'Level of the questions' }) : null, rows.length ? el('p', { textContent: Object.entries({ maths: 'Maths', read: 'Reading' }).map(([k, n]) => `${n}: ${GRADE[(st().learn.levels[k] || 2) - 1]}`).join('. ') + '.' }) : null,
     st().learn.again.length ? el('h3', { textContent: 'Missed, and coming back soon' }) : null, ...st().learn.again.map(q => el('p', { textContent: `${q.clue ? q.clue + ' ' : ''}${q.ask} (${q.options[0]})` })),
     el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. Each play has three lives, and a splash or a wild animal costs one. Gates only open when the questions are answered. After a mistake, two new questions must be right in a row, so guessing doesn\'t work. A missed question comes back later, and the questions get harder or easier to suit your child. Three right in a row wins a life back. On the trail they also build bridges and steps, and must work out exactly how many blocks to take. Each mistake gives a bigger hint. In the Fire Fields, a scout whistle scares the flyers, and a question fills it up again. In the caves, steer the mine cart by sliding left and right. In the Misty Marsh they find short notes and must put them together to choose the right door, boat or order. A wrong choice brings new notes, so guessing doesn\'t work there either. On the Snowy Mountain, a mug of hot chocolate gives a life back. After two accidents in one place, Moss offers to carry them past it. If it is a sum or a sign, they answer questions first.' }),
     ...(st().marsh ? [] : [el('h3', { textContent: 'Skip ahead' }), el('p', { textContent: `${['', 'The Crystal Caves open', 'The Fire Fields open', 'The Misty Marsh opens', 'The Snowy Mountain opens'][at]} when Chapter ${at} is finished. You can skip ahead to try the next chapter now.` }),
-      el('button', { className: 'soft', textContent: `Skip to Chapter ${at + 1}`, onclick: () => { if (busy) return; const to = [0, true, 'fire', 'marsh', 'snow'][at]; st()[['', 'done', 'caves', 'fire', 'marsh'][at]] = true; S.skip(at); S.save(); dress(); shut(); walk('main-0', false, null, to); } })]),
-    el('p', { textContent: 'Progress is saved only in this browser on this device. Nothing is sent anywhere.' }));
+      el('button', { className: 'soft', textContent: `Skip to Chapter ${at + 1}`, onclick: () => { if (busy) return; const to = [0, true, 'fire', 'marsh', 'snow'][at]; st()[['', 'done', 'caves', 'fire', 'marsh'][at]] = true; S.skip(at); S.save(); log.add('skip', { to: at + 1 }); dress(); shut(); walk('main-0', false, null, to); } })]),
+    el('p', { textContent: 'Progress and the play notes are saved only in this browser on this device. Nothing is sent anywhere unless you share the play report yourself.' }),
+    el('button', { className: 'soft', textContent: 'Clear the play notes', onclick: e => { if (e.target.sure) { log.clear(); grownups(); } else { e.target.sure = true; e.target.textContent = 'Tap again to clear the play notes'; } } }));
+}
+// What the play log shows, in a few lines, and a way to share all of it.
+function playNotes() {
+  const s = summary(), top = (l, f) => el('ul', {}, ...l.slice(0, 3).map(x => el('li', { textContent: f(x) }))), done = el('p', { className: 'ask', hidden: true }), box = el('textarea', { readOnly: true, hidden: true }), say = t => { done.textContent = t; done.hidden = false; };
+  box.setAttribute('aria-label', 'Play report');
+  // If this browser can't copy or share, the report is shown, so that it can be copied by hand.
+  const byHand = t => { box.value = t; box.hidden = false; box.focus(); box.select(); say('Select all of the text below and copy it. Then paste it to Claude.'); };
+  const copy = async () => { const t = report(); try { await navigator.clipboard.writeText(t); say('Copied! Now paste it to Claude.'); } catch { byHand(t); } };
+  const share = async () => { const t = report(), file = new File([t], `ember-trail-report-${today()}.txt`, { type: 'text/plain' }); try { await navigator.share(navigator.canShare?.({ files: [file] }) ? { files: [file] } : { text: t }); } catch (e) { if (e.name !== 'AbortError') copy(); } };
+  const percent = k => `${k.name}: ${k.right} of ${k.of} right first time`;
+  return [el('h3', { style: 'margin-top:0', textContent: 'The last two weeks' }), el('p', { textContent: s.plays ? `${s.plays} play${s.plays === 1 ? '' : 's'}, ${mins(s.time)} in total.` : 'Play notes will appear here after the first play.' }),
+    s.well.length ? el('b', { textContent: 'Going well' }) : null, s.well.length ? top(s.well, percent) : null, s.hard.length ? el('b', { textContent: 'Finding it hard' }) : null, s.hard.length ? top(s.hard, percent) : null,
+    s.plays && !s.well.length && !s.hard.length ? el('p', { textContent: 'It takes about five answers in a skill to see how it is going.' }) : null, s.lost.length ? el('b', { textContent: 'Where most lives were lost' }) : null, s.lost.length ? top(s.lost, ([k, n]) => `${k} (${n})`) : null,
+    el('p', { textContent: 'The play report has every answer, how long it took, where lives were lost and what was read. It has no name in it. Share it with Claude to shape the next version.' }),
+    el('div', { className: 'row' }, navigator.share ? el('button', { className: 'main', textContent: 'Share play report', onclick: share }) : null, el('button', { className: navigator.share ? '' : 'main', textContent: 'Copy play report', onclick: copy })), done, box].filter(Boolean);
 }
 
 // --- free building ---------------------------------------------------------------
@@ -375,7 +402,7 @@ function title() {
 }
 function sure() {
   $('titlebuttons').replaceChildren(el('p', { textContent: 'This clears your story and your buildings. Are you sure?' }),
-    el('button', { className: 'main', textContent: 'No, keep my game', onclick: title }), el('button', { textContent: 'Yes, start again', onclick: () => { S.restart(); leave(); camp(); title(); } }));
+    el('button', { className: 'main', textContent: 'No, keep my game', onclick: title }), el('button', { textContent: 'Yes, start again', onclick: () => { endPart('left'); S.restart(); leave(); camp(); title(); } }));
 }
 function maker() {
   const h = { name: '', shirt: COL.shirt[0], hat: COL.hat[0], skin: COL.skin[1], hair: COL.hair[0], ...st().hero };
@@ -411,7 +438,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 
 function move(dt) {
   if (player.step(dt, controls.read(), world.yaw, trail ? (x, z) => trail.near(z) : (x, z) => world.boxes(x, z))) play('jump');
-  if (trail) { if (st().run) st().run.secs = (st().run.secs || 0) + dt; trail.update(dt, player); if (!st().seen.includes('moved') && player.moving && -player.z > 4) { st().seen.push('moved'); hud(); }
+  if (trail) { if (part) part.secs += dt; if (st().run) st().run.secs = (st().run.secs || 0) + dt; trail.update(dt, player); if (!st().seen.includes('moved') && player.moving && -player.z > 4) { st().seen.push('moved'); hud(); }
     // The camera drifts back behind the player.
     if (player.moving) world.yaw += (.08 - world.yaw) * dt * .5; return; }
   if (player.ground && player.y === 0 && !world.blocked.has(Math.round(player.x) + ',' + Math.round(player.z))) safe = [Math.round(player.x), Math.round(player.z)];
@@ -434,8 +461,8 @@ function tick(dt) {
   if (badges.length && !frozen() && $('prize').hidden && !trail?.wet) popBadge();
   world.step(dt);
 }
-const game = window.game = { world, player, controls, talkers: CHAT, paused: false, get state() { return st(); }, get busy() { return busy; }, get trail() { return trail; }, get frozen() { return frozen(); }, get fading() { return fading; }, tick, get quiz() { return P.current; }, get site() { return B.site; }, plans: B.PLANS, caves: hard => walk('main-0', hard, null, true), fire: hard => walk('main-0', hard, null, 'fire'), marsh: hard => walk('main-0', hard, null, 'marsh'), snow: hard => walk('main-0', hard, null, 'snow'), whistle, day: d => walk('main-0', true, newDay(d)), create: P.create, draw: P.draw, render: () => world.render() };
-function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (!game.paused) { for (let left = dt; left > 0; left -= 1 / 60) tick(Math.min(left, 1 / 60)); game.render(); } }
+const game = window.game = { world, player, controls, talkers: CHAT, paused: false, get state() { return st(); }, get busy() { return busy; }, get trail() { return trail; }, get frozen() { return frozen(); }, get fading() { return fading; }, tick, get quiz() { return P.current; }, get site() { return B.site; }, plans: B.PLANS, caves: hard => walk('main-0', hard, null, true), fire: hard => walk('main-0', hard, null, 'fire'), marsh: hard => walk('main-0', hard, null, 'marsh'), snow: hard => walk('main-0', hard, null, 'snow'), whistle, day: d => walk('main-0', true, newDay(d)), report, create: P.create, draw: P.draw, render: () => world.render() };
+function loop(now) { requestAnimationFrame(loop); if (part && now - last < 1000) { part.frames++; part.ms += now - last; } const dt = Math.min(.05, (now - last) / 1000); last = now; if (!game.paused) { for (let left = dt; left > 0; left -= 1 / 60) tick(Math.min(left, 1 / 60)); game.render(); } }
 dress(); camp(); title(); requestAnimationFrame(loop);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

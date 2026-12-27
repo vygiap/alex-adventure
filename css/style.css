@@ -173,3 +173,5 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .cave.snow #sky,.cave.snow #skynight{background:linear-gradient(#5f8fc0,#a9cbe2 42%,#cfe0ea 58%)}
 /* A square cut into 100 parts, for hundredths */
 .hundred{grid-template-columns:repeat(10,1fr);width:min(200px,24vh);gap:0;border:2px solid var(--ink)}.hundred i{border:1px solid var(--ink);border-radius:0}.hundred .off{background:#fff}
+#notes textarea{width:100%;height:220px;font:14px/1.4 monospace;border:2px solid var(--mist);border-radius:12px;padding:10px;user-select:text;-webkit-user-select:text}
+#notes ul{margin:4px 0 14px;padding-left:24px}

@@ -5,6 +5,7 @@ import { PALETTE } from './world.js';
 import { learned, hooks, quiz } from './puzzles.js';
 import { blocks } from './badges.js';
 import { pick, int, shuffle } from './chance.js';
+import { watch } from './log.js';
 
 
 // Year 3 sums for most jobs. Broken bridges, and every job on the hard trail, can stretch into Year 4.
@@ -81,7 +82,7 @@ function place(s, bag) {
 export async function construct(s) {
   const q = s.plan; let misses = 0, tip = ''; site = s; world.desk = s.desk;
   for (;;) {
-    const n = await count(q.title, q.text, q.ask, tip), ok = n === q.need; play(ok ? 'good' : 'no'); note('build', ok ? 'done' : 'wrong');
+    const seen = watch(tip ? 2.5 : 0), n = await count(q.title, q.text, q.ask, tip), ok = n === q.need; play(ok ? 'good' : 'no'); note('build', ok ? 'done' : 'wrong', { go: misses, clue: q.text, ask: q.ask, right: q.need, said: n, ...seen() });
     if (!misses) { learned({ topic: 'build', once: true, ask: q.ask }, ok, 0); s.praise = hooks.answered(ok); }
     if (ok) break; misses++; s.hint(misses); tip = `${n} is not right. ${misses < 2 ? q.clue : misses < 3 ? q.how : `${q.why}.`}`;
   }
