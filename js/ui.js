@@ -2,6 +2,7 @@
 import { state } from './save.js';
 import { WORDS } from './story.js';
 import { Music } from './music.js';
+import { add, count, listen, watch } from './log.js';
 
 export const $ = id => document.getElementById(id);
 export function el(tag, props = {}, ...kids) {
@@ -36,8 +37,8 @@ const FX = {
 };
 export function play(name) { if (!state.sound || !ac) return; try { FX[name](); } catch {} }
 let saying; // Only the newest speech may turn the music up again when it stops.
-export function speak(text) {
-  try {
+export function speak(text, word) {
+  if (!word) listen(); try {
     speechSynthesis.cancel(); music.fade(.2); const u = new SpeechSynthesisUtterance(text.replace(/(\d+)\/(\d+)/g, '$1 over $2')); u.lang = 'en-AU'; u.rate = .88;
     const v = speechSynthesis.getVoices(); u.voice = v.find(x => x.lang === 'en-AU') || v.find(x => x.lang.startsWith('en')) || null;
     saying = u; u.onend = u.onerror = () => saying === u && music.fade($('panel').hidden ? 1 : .55); speechSynthesis.speak(u);
@@ -56,7 +57,7 @@ function showWord(span) {
   b.replaceChildren(el('b', { textContent: w }), WORDS[w] || ''); b.hidden = false;
   b.style.left = Math.max(12, Math.min(innerWidth - b.offsetWidth - 12, r.left)) + 'px';
   b.style.top = (r.top - b.offsetHeight - 10 < 8 ? r.bottom + 8 : r.top - b.offsetHeight - 10) + 'px';
-  speak(w); clearTimeout(wordTimer); wordTimer = setTimeout(() => b.hidden = true, 3800);
+  speak(w, true); add('word', { w }); clearTimeout(wordTimer); wordTimer = setTimeout(() => b.hidden = true, 3800);
 }
 export const hideWord = () => { $('word').hidden = true; };
 
@@ -91,33 +92,36 @@ export function open(...kids) {
 }
 export function close() { $('panel').hidden = true; document.body.classList.remove('reading'); music.fade(1); world.inset = [0, 0]; hideWord(); hush(); }
 
+// Keeps how long something was read for in the play log.
+const reading = (what, text) => { const seen = watch(); return () => add('read', { what, words: count(text), ...seen() }); };
 export function page(id, PAGES, last = 'Next') {
   return new Promise(done => {
-    const pg = PAGES[id]; if (!state.read.includes(id)) state.read.push(id);
+    const pg = PAGES[id], end = reading(`page "${pg.title}"`, pg.text.join(' ')); if (!state.read.includes(id)) state.read.push(id);
     open(el('h2', { textContent: pg.title }), storyText(pg), el('div', { className: 'row' },
       el('button', { textContent: 'Read to me', onclick: () => speak(fill(pg.text.join(' '))) }),
-      el('button', { className: 'main', textContent: last, onclick: () => { play('tap'); hush(); hideWord(); done(); } })));
+      el('button', { className: 'main', textContent: last, onclick: () => { play('tap'); hush(); hideWord(); end(); done(); } })));
   });
 }
 
 // The notes of a clue puzzle, as slips of paper. from: the first one to show.
 export function slips(title, k, from, upto, what, end) {
-  return new Promise(done => { const list = k.notes.slice(from, upto); open(el('h2', { textContent: title }), el('div', { className: 'slips' }, ...list.map(n => storyText({ text: [n] }))), what ? el('p', { className: 'ask', textContent: what }) : null, el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(list.join(' ')) }),
-    el('button', { className: 'main', textContent: end, onclick: () => { play('tap'); close(); done(); } }))); });
+  return new Promise(done => { const list = k.notes.slice(from, upto), over = reading(title, list.join(' ')); open(el('h2', { textContent: title }), el('div', { className: 'slips' }, ...list.map(n => storyText({ text: [n] }))), what ? el('p', { className: 'ask', textContent: what }) : null, el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(list.join(' ')) }),
+    el('button', { className: 'main', textContent: end, onclick: () => { play('tap'); close(); over(); done(); } }))); });
 }
 // A trail sign: short, and it can be read again at any time.
 export function sign(s) {
-  return new Promise(done => { open(el('h2', { textContent: s.title }), storyText(s), el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(fill(s.text.join(' '))) }),
-    el('button', { className: 'main', textContent: 'Got it', onclick: () => { play('tap'); close(); done(); } }))); });
+  return new Promise(done => { const end = reading(`sign "${s.title}"`, s.text.join(' ')); open(el('h2', { textContent: s.title }), storyText(s), el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(fill(s.text.join(' '))) }),
+    el('button', { className: 'main', textContent: 'Got it', onclick: () => { play('tap'); close(); end(); done(); } }))); });
 }
 // Speech bubbles, one short thought at a time.
 const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Dot: '#6b4a34', Tumble: '#6fa8c9', Giant: '#8a939e' };
 export async function talk(lines) {
+  const end = reading(`what ${[...new Set(lines.map(l => l[0]))].join(' and ')} said`, lines.map(l => l[1]).join(' '));
   for (const [who, text] of lines) await new Promise(done => {
     const face = el('i', { className: 'face' }); face.style.background = FACE[who];
     const p = open(el('div', { className: 'who' }, face, el('b', { textContent: who })), storyText({ text: [text] }), el('div', { className: 'row' }, el('button', { textContent: 'Read to me', onclick: () => speak(fill(text)) }),
       el('button', { className: 'main', textContent: 'Next', onclick: () => { play('tap'); hush(); done(); } })));
     p.classList.add('talk'); world.inset = [0, 0];
   });
-  close();
+  end(); close();
 }

@@ -1,6 +1,6 @@
 # The Ember Trail
 
-A reading and maths adventure for iPad, set in a mysterious forest made of blocks. Six embers vanish from the mountain beacon, and a young scout and a wombat called Moss must find their own way to camp. Chapter 1, The Dark Beacon, is playable from start to finish. The trail forks three times, so there are seven routes to try, and it gets harder on the way: the edge of the forest, the deep forest, the mountain and the summit. Chapter 2, The Crystal Caves, opens after that: fading crystals, bouncing mushrooms, mine carts, dark rooms, a giant moth and a mystery solved by reading Wren's notes. Chapter 3, The Fire Fields, has falling rocks, flying reptiles, a scout whistle, a magma river with a three-cable zip line, a nest and an eruption. Chapter 4, The Misty Marsh, is a reading mystery: short notes must be put together to choose the right door, boat or order, and Nell's notebook holds the clues to who took the fourth ember. Chapter 5, The Snowy Mountain, is mostly action: slippery ice, giant snowballs, a windy ridge, a blizzard, a snowball fight with a yeti, and a sled ride home in front of an avalanche.
+A reading and maths adventure for iPad, set in a mysterious forest made of blocks. Six embers vanish from the mountain beacon, and a young scout and a wombat called Moss must find their own way to camp. Chapter 1, The Dark Beacon, is playable from start to finish. The trail forks three times, so there are seven routes to try, and it gets harder on the way: the edge of the forest, the deep forest, the mountain and the summit. Chapter 2, The Crystal Caves, opens after that: fading crystals, bouncing mushrooms, mine carts, dark rooms, a giant moth and a mystery solved by reading Wren's notes. Chapter 3, The Fire Fields, has falling rocks, flying reptiles, a scout whistle, a magma river with a three-cable zip line, a nest and an eruption. Chapter 4, The Misty Marsh, is a reading mystery: short notes must be put together to choose the right door, boat or order, and Nell's notebook holds the clues to who took the fourth ember. Chapter 5, The Snowy Mountain, is mostly action: slippery ice, giant snowballs, a windy ridge, a blizzard, a snowball fight with a yeti, and a sled ride home in front of an avalanche. Chapter 6, The Sky Islands, has a star cannon, a lantern that throws light at shadow moths, a turning star wheel and the Stone Giant, who is beaten in three stages. His boots then give a second jump in the air on every trail, but not over number stones, signs or doors.
 
 ## Play it
 
@@ -8,7 +8,9 @@ It is a plain website with no build step. From this folder, run `python3 -m http
 
 Slide the left thumb to run, tap Jump, and drag elsewhere to look around. On a computer, use the arrow keys and the space bar.
 
-Progress is saved only in the browser on that device. There are no accounts, ads or tracking.
+Progress is saved only in the browser on that device. There are no accounts or ads, and nothing is sent anywhere.
+
+The game also keeps play notes on the device: each answer, how long it took, where lives were lost and what was read. They never hold the scout's name. Under "For grown-ups" there is a short summary, and a grown-up can share or copy the whole play report by hand, or clear it.
 
 ## Where things are
 
@@ -25,6 +27,8 @@ Progress is saved only in the browser on that device. There are no accounts, ads
 | `js/fire.js` | Chapter 3, the Fire Fields, and its obstacles |
 | `js/marsh.js` | Chapter 4, the Misty Marsh: the clue puzzles, the crocs and the boat ride |
 | `js/snow.js` | Chapter 5, the Snowy Mountain: its obstacles, Tumble the yeti and the sled |
+| `js/sky.js` | Chapter 6, the Sky Islands: its obstacles, the star lantern and the flying rides |
+| `js/giant.js` | The Stone Giant at the end of chapter 6 |
 | `js/moth.js` | The giant moth at the end of chapter 2 |
 | `js/badges.js` | The scout badges and what they unlock |
 | `js/chance.js` | Random choices that can be repeated |
@@ -32,10 +36,12 @@ Progress is saved only in the browser on that device. There are no accounts, ads
 | `js/main.js` | The order of the chapter, menus and free building |
 | `js/world.js` | The camp, people, light and camera |
 | `js/ui.js` | Panels, tap-a-word help, speech and sounds |
+| `js/log.js` | The play notes: what is kept, and for how long |
+| `js/report.js` | The summary for grown-ups and the play report, made from the play notes |
 | `js/save.js` | Saving, and the results shown under "For grown-ups" |
 
 ## Test it
 
-`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Plans `e` and `f` go through the Crystal Caves, on the normal and the hard trail, and `g` and `h` do the same in the Fire Fields. Plans `k` and `l` take the two ways across the Misty Marsh, on the normal and the hard trail, and `m` and `n` do the same up the Snowy Mountain. Plan `i` guesses, and checks that guessing never gets past a sum or a clue puzzle. Plan `j` does awkward things, such as pausing on a ride, turning back, skipping a chapter and closing the game half way. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
+`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Plans `e` and `f` go through the Crystal Caves, on the normal and the hard trail, and `g` and `h` do the same in the Fire Fields. Plans `k` and `l` take the two ways across the Misty Marsh, on the normal and the hard trail, `m` and `n` do the same up the Snowy Mountain, and `o` and `p` over the Sky Islands. Add `boots` to play with the giant's boots on. Plan `i` guesses, and checks that guessing never gets past a sum or a clue puzzle. Plan `j` does awkward things, such as pausing on a ride, turning back, skipping a chapter and closing the game half way. Plan `log` checks the play notes and the play report. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
 
 The 3D library is [three.js](https://threejs.org) 0.170.0 (MIT licence, in `vendor/`). All the art and music is original and made by the code.

@@ -2,6 +2,7 @@
 import { el, open, close, play, speak, storyText, words, world } from './ui.js';
 import { note, save, state } from './save.js';
 import { READING } from './story.js';
+import { watch } from './log.js';
 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)], int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -100,7 +101,7 @@ export function draw(topic) {
   return t === 'read' && at > 1 ? pick([1, 2]) : levelOf(topic);
 }
 const name = q => `${q.clue || ''}|${q.ask}`;
-export const create = (topic, level) => ({ ...(topic === 'read' ? reading(level) : { skill: topic, ...MAKE[topic](level) }), topic });
+export const create = (topic, level) => ({ ...(topic === 'read' ? reading(level) : { skill: topic, level, ...MAKE[topic](level) }), topic });
 // Missed questions wait in a list. One comes back at each later gate, until it is right the first time.
 function next(topic, skip) {
   const old = !skip.size && learn().again.find(q => track(q.topic) === track(topic)); if (old) return { ...old, back: true };
@@ -144,7 +145,7 @@ function one(title, q, { done: at, of, end, go, missed, extra, story }) {
     const dots = el('div', { className: 'dots' }, ...Array.from({ length: of }, (_, i) => el('i', { className: i < at ? 'on' : '' })));
     const buttons = order.map(k => { const b = el('button', { onclick: () => choose(k) }); b.append(el('span', { textContent: q.options[k] })); b.k = k; return b; }); row.append(...buttons);
     const choose = k => {
-      const ok = k === 0, hint = !ok && q.hint && go === 0; note(q.skill, ok ? 'done' : 'wrong'); learned(q, ok, go); const praise = hooks.answered(ok && go === 0); play(ok ? 'good' : 'no'); row.inert = true;
+      const ok = k === 0, hint = !ok && q.hint && go === 0; note(q.skill, ok ? 'done' : 'wrong', { lv: q.level, go, back: !!q.back, clue: q.clue, ask: q.ask, right: q.options[0], said: q.options[k], ...seen() }); learned(q, ok, go); const praise = hooks.answered(ok && go === 0); play(ok ? 'good' : 'no'); row.inert = true;
       for (const b of buttons) b.classList.add(b.k === 0 && !hint ? 'right' : b.k === k ? 'wrong' : 'rest'); if (ok) dots.children[at].className = 'on';
       const more = el('button', { className: 'main', textContent: ok ? (at + 1 < of ? 'Next' : end) : story ? 'Try again' : 'Try another one', disabled: !ok, onclick: () => { play('tap'); done(ok); } });
       result.className = 'result ' + (ok ? 'yes' : 'no'); result.replaceChildren(el('b', { textContent: ok ? 'Correct!' : 'Not this time.' }), el('span', { textContent: (hint ? q.hint : q.why).replace(/[^.!?]$/, '$&.') }), more, praise || !ok ? el('p', { textContent: ok ? praise : story ? (extra ? 'Try it again. Then answer one more.' : 'Read it again slowly.') : 'Now get 2 right in a row.' }) : ''); result.hidden = false; result.scrollIntoView({ block: 'nearest' });
@@ -152,7 +153,8 @@ function one(title, q, { done: at, of, end, go, missed, extra, story }) {
       if (!ok) setTimeout(() => more.disabled = false, 2500);
     };
     // After a mistake, the answers wait until there has been time to read the next question.
-    if (missed) { row.inert = true; row.classList.add('wait'); setTimeout(() => { row.inert = false; row.classList.remove('wait'); }, Math.min(5000, 1000 + 180 * name(q).split(' ').length)); }
+    const pause = missed ? Math.min(5000, 1000 + 180 * name(q).split(' ').length) : 0, seen = watch(pause / 1000);
+    if (missed) { row.inert = true; row.classList.add('wait'); setTimeout(() => { row.inert = false; row.classList.remove('wait'); }, pause); }
     const p = open(el('div', { className: 'top' }, el('b', { textContent: title }), dots, q.back ? el('em', { textContent: 'This one is back!' }) : '', el('button', { textContent: 'Read to me', onclick: () => speak([DO[q.skill], q.clue, q.ask.replace('×', 'times').replace('÷', 'divided by').replace('−', 'minus').replace('? =', 'what equals').replace('= ?', 'equals what?').replace(', ?', ', what number')].filter(Boolean).join(' ')) })),
       el('p', { className: 'do', textContent: DO[q.skill] || 'Work it out. Then tap the answer.' }), q.clue ? storyText({ text: [q.clue] }) : null, ...Object.entries(q.pic || {}).map(([k, v]) => el('div', { className: 'pic', innerHTML: PICS[k](v) })), el('p', { className: 'ask' }, ...(DO[q.skill] ? words(q.ask) : [q.ask])), row, result);
     p.classList.add('quiz'); world.inset = [0, 0];

@@ -112,8 +112,8 @@ export class Trail {
       const row = { k, miss: 0, cells: [], right: k * table }, ff = f0 + 1.7 + r * 2.7; row.sign = this.label(ask(k), 0, ff + 1.1, T + 2.5, { flat: false, size: .85, wide: 3.4, bg: '#ffc247' });
       [-2.5, 0, 2.5].forEach(x => { const ref = { thin: true, x }; row.cells.push(ref); this.step(x, ff, size, size, T, STONE, ref);
         ref.land = p => { if (ref.gone || this.wet) return; const early = rows.slice(0, r).some(o => !o.done);
-          if (ref.n === row.right && !early) { if (row.done) return; row.done = true; play('place'); row.clean = !row.miss; if (rows.every(o => o.clean)) this.onStones?.(); note('stones', 'right'); toast(`${table} × ${k} = ${ref.n}`, 1500, 'good'); this.hold = { wx: X + x, f: ff, top: T }; show(); this.onRow?.(); }
-          else { if (!early) { row.miss++; note('stones', 'wrong'); } toast(early ? 'Don\'t skip a row!' : `${table} × ${k} is not ${ref.n}.`, 4000, 'bad'); this.trip(p); this.sink(ref, .05, () => { if (!early) fill(); }); } }; });
+          if (ref.n === row.right && !early) { if (row.done) return; row.done = true; play('place'); row.clean = !row.miss; if (rows.every(o => o.clean)) this.onStones?.(); note('stones', 'right', { ask: ask(k), go: row.miss }); toast(`${table} × ${k} = ${ref.n}`, 1500, 'good'); this.hold = { wx: X + x, f: ff, top: T }; show(); this.onRow?.(); }
+          else { if (!early) { note('stones', 'wrong', { ask: ask(k), right: row.right, said: ref.n, go: row.miss }); row.miss++; } toast(early ? 'Don\'t skip a row!' : `${table} × ${k} is not ${ref.n}.`, 4000, 'bad'); this.trip(p); this.sink(ref, .05, () => { if (!early) fill(); }); } }; });
       const fill = () => { const keep = [this.cx, this.top]; this.cx = X - X0; this.top = T; const right = row.right, ns = shuffle([pick([right - table, right + table].filter(n => n > 0)), pick([right - 2, right - 1, right + 1, right + 2])]);
         // The right stone is never more than one column away from the ones before and after it, so every jump is possible.
         const cols = [0, 1, 2].filter(c => [rows[r - 1], rows[r + 1]].every(o => !o || Math.abs(o.col - c) < 2)); row.col = pick(cols); ns.splice(row.col, 0, right);
@@ -154,7 +154,7 @@ export class Trail {
   }
   choice(kinds, build) { shuffle(kinds).forEach((k, i) => build(k, [-3.2, 0, 3.2][i])); }
   // A wrong tower or bridge comes back after it breaks, so the sign has to be read.
-  loose(ref, why) { ref.land = p => { if (ref.gone) return; note('signs', 'wrong'); toast(why, 6000, 'bad'); this.trip(p); this.sink(ref, .05, () => {}); }; }
+  loose(ref, why) { ref.land = p => { if (ref.gone) return; note('signs', 'wrong', { why }); toast(why, 6000, 'bad'); this.trip(p); this.sink(ref, .05, () => {}); }; }
   towers(kinds) {
     const f = this.gap(7), T = this.top;
     this.choice(kinds, (k, x) => { [1, 2, 3].forEach(n => { const ref = {}; this.step(x, f + 1.2 + (n - 1) * 2, 1.7, 1.7, T + n, k.cols, ref); if (k.safe) { if (n === 3) ref.land = () => note('signs', 'done'); } else if (n > 1) this.loose(ref, k.why); if (k.safe) this.way(x, f + 1.2 + (n - 1) * 2, T + n); });
