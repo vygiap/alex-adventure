@@ -195,6 +195,11 @@ export class World {
       for (let a = -1; a < 2; a++) for (let b = 0; b < 2; b++) l.push([x + a * .4, .2, z + b * .4 - .2, 0x8a5a33], name === 'chest' ? [x + a * .4, .6, z + b * .4 - .2, 0xa8713f] : [x + a * .4, .6 + b * -.0, z - .6, 0xa8713f]);
       l.push([x, .45, z + .35, 0xffc247]); part(l, { size: 0.4 }); this.block(x, z);
     }
+    if (name === 'ember6') part([[16.2, 10.6, 4, 0xffc247], [17.8, 10.6, 4, 0xffa52e], [17, 11.6, 4, 0xfff3a0]], { size: 0.8, glow: true });
+    // The trophy place: a stand for the boss of each chapter. Only the giant's boots are there now.
+    if (name === 'trophies') { const l = [], a = []; for (let i = 0; i < 6; i++) { l.push([13.3 + i, .35, 12, i % 2 ? 0x8f9793 : 0x9aa3ad]); this.block(Math.round(13.3 + i), 12); } for (const x of [0, .46]) a.push([18.07 + x, .86, 12, 0x8a939e], [18.07 + x, .86, 12.2, 0x8a939e], [18.07 + x, 1.1, 12, 0xffc247]); part(l, { size: .84 }); part(a, { size: .32 }); }
+    // The Stone Giant sits beside the beacon and guards it with everybody else.
+    if (name === 'giant') { const S = [0x9aa3ad, 0x8a939e, 0x7c8591], l = []; for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 2; z++) l.push([11 + x, 1.5 + y, 5 + z, S[(x + y + z) % 3]]); for (const x of [10, 14]) l.push([x, 3.5, 6, S[0]], [x, 2.5, 6.4, S[1]], [x, 1.5, 7, S[2]]); for (const x of [11, 13]) l.push([x, .5, 7, S[1]], [x, .5, 8, S[0]], [x, .5, 6, S[2]]); for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let z = 0; z < 2; z++) l.push([11.5 + a, 5 + b, 5.2 + z, S[(a + b + z) % 3]]); part(l.map(([x, y, z, c]) => [x + 12, y, z - 3, c])); part([[23.6, 6.3, 2.2, 0x5c9a4f], [24.4, 6.3, 2.8, 0x5c9a4f], [24.6, 7, 2.4, 0xd68ad0], [24.6, 7.6, 2.4, 0xe6a3c8]], { size: .9 }); part([[23.65, 5.3, 3.62, 0x9fe4ff], [24.35, 5.3, 3.62, 0x9fe4ff]], { size: .3, glow: true }); part([[24, 2.9, 3.4, 0xffd98a]], { size: .6, glow: true }); for (let x = 22; x < 27; x++) for (let z = 2; z < 6; z++) this.block(x, z); }
     if (name === 'ember5') part([[17, 8.7, 4.4, 0xff8d24], [17, 10.9, 4, 0xffc247]], { size: 0.7, glow: true });
     // Somebody left a snowman by the campfire.
     if (name === 'snowman') { part([[14, .42, 20, 0xf6fafc]], { size: 1.05 }); part([[14, 1.25, 20, 0xffffff]], { size: 0.8 }); part([[14, 1.88, 20, 0xffffff]], { size: 0.6 }); part([[13.86, 1.98, 20.28, 0x15191b], [14.18, 1.98, 20.28, 0x15191b], [14, 1.84, 20.34, 0xf0932e], [14.1, 1.62, 20.38, 0xd64933], [14.1, 1.45, 20.38, 0xd64933], [13.9, 1.62, 20.38, 0xd64933]], { size: 0.13 }); this.block(14, 20); }
@@ -219,7 +224,7 @@ export class World {
   }
 
   // People and Moss are small groups of boxes with swinging legs.
-  person(id, [x, z], { skin = 0xe0ac7e, hair = 0x3a2a20, shirt = 0x3f7fc4, scarf = 0xffc247, hat = null, legs = 0x37474f, size = 1, dust = false, torch = false, rope = false, cape = null, top = null }) {
+  person(id, [x, z], { skin = 0xe0ac7e, hair = 0x3a2a20, shirt = 0x3f7fc4, scarf = 0xffc247, hat = null, legs = 0x37474f, size = 1, dust = false, torch = false, rope = false, boots = false, cape = null, top = null }) {
     this.removePerson(id);
     const g = new THREE.Group(), box = (w, h, d, c, px, py, pz, par = g) => {
       const m = new THREE.Mesh(this.cube, new THREE.MeshLambertMaterial({ color: c })); m.scale.set(w, h, d); m.position.set(px, py, pz); m.castShadow = true; par.add(m); return m;
@@ -232,6 +237,7 @@ export class World {
     box(.08, .1, .02, 0x1d2529, -.13, 1.38, .26); box(.08, .1, .02, 0x1d2529, .13, 1.38, .26); box(.16, .04, .02, 0xa8503c, 0, 1.23, .26);
     if (hat !== null) { box(.64, .16, .6, hat, 0, 1.7, 0); box(.5, .06, .18, hat, 0, 1.66, .34); }
     if (id === 'hazel') box(.95, .06, .95, 0x7a5230, 0, 1.64, 0), box(.5, .26, .5, 0x7a5230, 0, 1.78, 0);
+    if (boots) for (const l of L) { box(.3, .2, .38, 0x8a939e, 0, -.4, .04, l); box(.32, .08, .4, 0xffc247, 0, -.3, .04, l); }
     if (torch) { box(.62, .07, .58, 0x1d2529, 0, 1.58, 0); box(.2, .18, .12, 0xfff1a8, 0, 1.6, .32).material.emissive.set(0xffd76a); }
     if (rope) for (let i = -2; i < 3; i++) box(.14, .14, .46, 0xf0d28c, i * .12, .78 + i * .1, 0);
     if (cape) { const [c, kind] = cape; if (kind === 'wings') for (const s of [-1, 1]) { box(.5, .62, .05, c, s * .38, .98, -.26).rotation.z = s * -.35; box(.34, .36, .05, 0xbfd3ee, s * .32, .58, -.26).rotation.z = s * .3; box(.12, .12, .06, 0x5a6f9a, s * .42, 1.02, -.29); } else { box(.62, .82, .07, c, 0, .68, -.27).rotation.x = .12; box(.66, .1, .2, c, 0, 1.08, -.18); if (kind) for (const [a, b] of [[-.18, .9], [.14, .8], [-.06, .62], [.2, .5], [-.2, .42]]) box(.07, .07, .03, 0xffe27a, a, b, -.29 - (.9 - b) * .12).material.emissive.set(0xffc247); } }
@@ -240,6 +246,8 @@ export class World {
     if (top === 'feather') { box(.66, .16, .64, 0x7a3a2a, 0, 1.72, 0); box(.12, .6, .06, 0xffb03a, .2, 2.02, -.2); box(.12, .5, .06, 0xd64933, .02, 1.98, -.26); }
     if (top === 'frog') { box(.66, .24, .62, 0x5bab52, 0, 1.76, 0); for (const s of [-1, 1]) { box(.22, .22, .22, 0x5bab52, s * .2, 1.96, .14); box(.12, .12, .04, 0xffffff, s * .2, 1.98, .26); box(.06, .06, .03, 0x15191b, s * .2, 1.98, .29); } box(.4, .04, .03, 0x2f6b35, 0, 1.72, .32); }
     if (top === 'yeti') { box(.68, .3, .64, 0xf4f8fa, 0, 1.78, -.02); for (const s of [-1, 1]) { box(.1, .24, .1, 0xb9a88a, s * .24, 2.02, 0); box(.1, .5, .5, 0xf4f8fa, s * .34, 1.5, -.04); } }
+    if (top === 'stone') { box(.7, .34, .66, 0x8a939e, 0, 1.76, 0); box(.72, .1, .68, 0x5c9a4f, 0, 1.95, 0); box(.08, .24, .08, 0x7a5230, .16, 2.1, 0); box(.32, .24, .32, 0xd68ad0, .16, 2.3, 0); }
+    if (top === 'star') { box(.66, .14, .62, 0x4a3a78, 0, 1.72, 0); for (const r of [0, Math.PI / 4]) box(.44, .44, .1, 0xffc247, 0, 2.02, .1).rotation.z = r; }
     if (top === 'bobble') { box(.66, .24, .62, 0x3f7fc4, 0, 1.78, 0); box(.68, .1, .64, 0xffffff, 0, 1.68, 0); box(.24, .24, .24, 0xffffff, 0, 2.0, 0); }
     if (top === 'detective') { box(.66, .22, .62, 0x8a6a45, 0, 1.76, 0); box(.5, .1, .5, 0x9a7a52, 0, 1.92, 0); for (const z of [-.42, .42]) box(.5, .06, .24, 0x7a5a38, 0, 1.68, z); for (const x of [-.2, 0, .2]) box(.05, .23, .63, 0x5a4230, x, 1.765, 0); box(.2, .1, .1, 0xd64933, 0, 2.01, 0); }
     if (top === 'goggles') { box(.68, .14, .66, 0x3a2c30, 0, 1.62, 0); for (const s of [-.16, .16]) box(.24, .2, .08, 0x5fe0ff, s, 1.64, .35); }
@@ -353,7 +361,7 @@ export class World {
     }
     // Day fades to night.
     this.night += (this.nightTo - this.night) * (1 - Math.exp(-dt * 1.2)); const n = this.night;
-    this.dark = (this.dark || 0) + ((crsDark(this) - (this.dark || 0)) * (1 - Math.exp(-dt * 2.5))); const lit = 1 - this.dark * .9; this.hemi.intensity = (1.7 - n * .75) * lit; this.hemi.color.setRGB(1 - n * .45, .95 - n * .3, .86 + n * .14); if (this.course?.caves === 'fire') { this.hemi.color.setRGB(1, .74, .62); this.hemi.intensity = 1.5; } if (this.course?.caves === 'marsh') { this.hemi.color.setRGB(.78, 1, .96); this.hemi.intensity = 1.45; } if (this.course?.caves === 'snow') { this.hemi.color.setRGB(.86, .94, 1); this.hemi.intensity = 2.7; }
+    this.dark = (this.dark || 0) + ((crsDark(this) - (this.dark || 0)) * (1 - Math.exp(-dt * 2.5))); const lit = 1 - this.dark * .9; this.hemi.intensity = (1.7 - n * .75) * lit; this.hemi.color.setRGB(1 - n * .45, .95 - n * .3, .86 + n * .14); if (this.course?.caves === 'fire') { this.hemi.color.setRGB(1, .74, .62); this.hemi.intensity = 1.5; } if (this.course?.caves === 'marsh') { this.hemi.color.setRGB(.78, 1, .96); this.hemi.intensity = 1.45; } if (this.course?.caves === 'snow') { this.hemi.color.setRGB(.86, .94, 1); this.hemi.intensity = 2.7; } if (this.course?.caves === 'sky') { this.hemi.color.setRGB(.84, .8, 1); this.hemi.intensity = 2.3; }
     this.sun.intensity = (2.4 - n * 1.6) * lit; this.sun.color.setRGB(1 - n * .4, .84 - n * .1, .66 + n * .34);
     this.fireLight.intensity = (10 + n * 45) * (.9 + Math.sin(t * 11) * .06 + Math.sin(t * 17) * .05); this.lampLight.intensity = n * (hero?.torch ? 26 : 13);
     this.flames.scale.set(1, 1 + Math.sin(t * 12) * .14, 1); this.water.position.y = Math.sin(t * 1.3) * .04;
@@ -366,7 +374,7 @@ export class World {
     if (this.tapRing.visible) { this.tapRing.material.opacity -= dt * 1.6; this.tapRing.scale.addScalar(dt); if (this.tapRing.material.opacity <= 0) this.tapRing.visible = false; }
     // Camera follows the hero, shifted so panels never cover them.
     const hp = hero?.g.position, crs = this.course;
-    const desk = crs && this.desk, near = 1 - Math.exp(-dt * 5); if (desk) this.turnBack = 1.5; else this.turnBack = Math.max(0, (this.turnBack || 0) - dt); if (this.turnBack) this.yaw += ((desk ? desk.yaw : .08) - this.yaw) * near; this.dist = (this.dist ?? 11.5) + ((desk ? desk.d : 11.5) - (this.dist ?? 11.5)) * near;
+    const desk = crs && this.desk, near = 1 - Math.exp(-dt * 5); if (desk) this.turnBack = 1.5; else this.turnBack = Math.max(0, (this.turnBack || 0) - dt); if (this.turnBack) this.yaw += ((desk ? desk.yaw : .08) - this.yaw) * near; const back = desk ? desk.d : crs?.now.far ?? 11.5; this.dist = (this.dist ?? 11.5) + (back - (this.dist ?? 11.5)) * near;
     const f = desk ? desk.at : this.building ? [PLOT.x + 2.5, 1.5, PLOT.z + 2.5] : this.look ?? (this.title && !crs ? [15, 3, 11] : hp ? (crs ? [hp.x, hp.y * .9 + (crs.floorY = (crs.floorY ?? hp.y) + (hp.y - (crs.floorY ?? hp.y)) * .1) * .1 + 1.5, hp.z - 3] : [hp.x, .8 + hp.y * .6, hp.z]) : [18, 1, 15]);
     const goal = new THREE.Vector3(...f); if (this.cut || goal.distanceTo(this.focus) > 60) { this.focus.copy(goal); this.cut = false; } else this.focus.lerp(goal, crs ? 1 - Math.exp(-dt * 7) : ease * .7);
     const d = (this.building ? 14 : this.title && !crs ? 25 : crs ? this.dist : 17) * (this.cam.aspect < 1 ? 1.2 : 1), a = crs ? crs.pitch : .785, up = crs ? Math.sin(a) : .72, out = crs ? Math.cos(a) : .72, fov = crs ? 54 : 38;
@@ -374,7 +382,7 @@ export class World {
     this.cam.position.set(this.focus.x + Math.sin(this.yaw) * d * out, this.focus.y + d * up, this.focus.z + Math.cos(this.yaw) * d * out);
     // Rise above the trees to look at the beacon on its mountain.
     this.rise = crs ? (this.rise || 0) + ((this.vista && crs.mark ? 1 : 0) - (this.rise || 0)) * (1 - Math.exp(-dt * 1.8)) : 0; const peak = crs?.mark?.position, high = this.rise;
-    if (high > .002) { this.cam.position.lerp(new THREE.Vector3(peak.x - 14, peak.y + 30, this.focus.z - 4), high); this.cam.lookAt(this.focus.clone().lerp(new THREE.Vector3(peak.x, peak.y + 20, peak.z), high)); } else this.cam.lookAt(this.focus);
+    if (high > .002) { this.cam.position.lerp(new THREE.Vector3(peak.x - 14, peak.y + 30, this.focus.z - 4), high); this.cam.lookAt(this.focus.clone().lerp(new THREE.Vector3(peak.x, peak.y + 20, peak.z), high)); } else { this.lookUp = (this.lookUp || 0) + ((desk ? 0 : crs?.now.up || 0) - (this.lookUp || 0)) * near; this.cam.lookAt(this.focus.x, this.focus.y + this.lookUp, this.focus.z); }
     this.insetNow = this.insetNow.map((v, i) => v + (this.inset[i] - v) * ease);
     this.cam.setViewOffset(innerWidth, innerHeight, this.insetNow[0] / 2, this.insetNow[1] / 2, innerWidth, innerHeight);
     this.sun.position.set(this.focus.x - 14, 26, this.focus.z + 10); this.sun.target.position.copy(this.focus);
@@ -382,7 +390,7 @@ export class World {
     if (this.shake > 0) { this.shake -= dt; const s = Math.min(.22, this.shake * .16); this.cam.position.x += Math.sin(t * 71) * s; this.cam.position.y += Math.sin(t * 57) * s; }
     this.cam.updateMatrixWorld();
     // Fog closes in as night falls, and the trees in front of the player fade.
-    if (crs && hp) { this.fog ??= new THREE.Fog(0, 1, 2); this.scene.fog = this.fog; this.fog.color.setRGB(.52 - n * .44, .50 - n * .33, .50 - n * .2); if (crs.caves === 'fire') this.fog.color.setRGB(.2, .085, .075); else if (crs.caves === 'marsh') this.fog.color.setRGB(.24, .36, .37); else if (crs.caves === 'snow') this.fog.color.setRGB(.58, .72, .82); else if (crs.caves) this.fog.color.setRGB(.075 - this.dark * .05, .065 - this.dark * .045, .15 - this.dark * .1); this.fog.near = 34 - n * 12; this.fog.far = 92 - n * 14; if (crs.caves === 'marsh' || crs.caves === 'snow') { this.mist = (this.mist ?? 0) + ((crs.now.mist ? 1 : 0) - (this.mist ?? 0)) * (1 - Math.exp(-dt * .8)); this.fog.near = 17 - this.mist * 4; this.fog.far = 62 - this.mist * 28; if (crs.caves === 'snow') { this.fog.near = 34 - this.mist * 21; this.fog.far = 92 - this.mist * 56; } }
+    if (crs && hp) { this.fog ??= new THREE.Fog(0, 1, 2); this.scene.fog = this.fog; this.fog.color.setRGB(.52 - n * .44, .50 - n * .33, .50 - n * .2); if (crs.caves === 'fire') this.fog.color.setRGB(.2, .085, .075); else if (crs.caves === 'marsh') this.fog.color.setRGB(.24, .36, .37); else if (crs.caves === 'snow') this.fog.color.setRGB(.58, .72, .82); else if (crs.caves === 'sky') this.fog.color.setRGB(.2, .16, .38); else if (crs.caves) this.fog.color.setRGB(.075 - this.dark * .05, .065 - this.dark * .045, .15 - this.dark * .1); this.fog.near = 34 - n * 12; this.fog.far = 92 - n * 14; if (crs.caves === 'sky') { this.fog.near = 40; this.fog.far = 104; } if (crs.caves === 'marsh' || crs.caves === 'snow') { this.mist = (this.mist ?? 0) + ((crs.now.mist ? 1 : 0) - (this.mist ?? 0)) * (1 - Math.exp(-dt * .8)); this.fog.near = 17 - this.mist * 4; this.fog.far = 62 - this.mist * 28; if (crs.caves === 'snow') { this.fog.near = 34 - this.mist * 21; this.fog.far = 92 - this.mist * 56; } }
       const v = new THREE.Vector3(hp.x, hp.y + .9, hp.z), depth = -v.clone().applyMatrix4(this.cam.matrixWorldInverse.copy(this.cam.matrixWorld).invert()).z; v.project(this.cam); const b = this.renderer.getDrawingBufferSize(new THREE.Vector2()); crs.hole.value.set((v.x + 1) / 2 * b.x, (v.y + 1) / 2 * b.y, depth, b.y * .2); } else this.scene.fog = null;
   }
   render() { this.renderer.render(this.scene, this.cam); }

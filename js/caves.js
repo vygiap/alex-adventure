@@ -10,7 +10,7 @@ import { Moth } from './moth.js';
 const GLOW = [0x5fe0ff, 0xc58bff], WOOD = [0xa8713f, 0x9a6538], LANES = [-2, 0, 2];
 
 // Crystals that shine, flicker and fade. They light up one after the other, like a wave.
-function blink(t, spots, on = 2.6, off = 1.1) {
+export function blink(t, spots, on = 2.6, off = 1.1) {
   if (t.hard) { on *= .82; off *= 1.15; } const f = t.gap(spots.length * 3 + 1);
   spots.forEach(([x, y = 0], i) => {
     const ff = f + 2 + i * 3, ref = { thin: true }, col = GLOW[i % 2], m = t.step(x, ff, 2.1, 2, t.top + y, [col], ref), core = t.mesh(x, ff, 1.5, .1, 1.4, t.top + y + .02, 0xffffff, true), left = () => { const k = (((t.clock - i * .9) % (on + off)) + on + off) % (on + off); return k < on ? on - k : k - on - off; };
@@ -21,11 +21,11 @@ function blink(t, spots, on = 2.6, off = 1.1) {
   });
 }
 // Mushrooms that throw the player into the air, up to a higher part of the cave.
-function bounce(t, n, rise = 1.5) {
+export function bounce(t, n, rise = 1.5, { stem = 0xf0e2cc, caps = [0xe0528a, 0xd64933], dots = 0xfff4dc } = {}) {
   const f = t.gap(Math.ceil(n * 4.2 + .6)), T = t.top;
   for (let i = 0; i < n; i++) {
-    const x = i % 2 ? .9 : -.9, ff = f + 2 + i * 4.2, y = T + i * rise, ref = {}; t.mesh(x, ff, .8, 2.4 + i * rise, .8, y - 1.6 - i * rise / 2, 0xf0e2cc);
-    const cap = t.mesh(x, ff, 2.5, .6, 2.5, y - .3, pick([0xe0528a, 0xd64933])), spots = [[-.7, .6], [.6, .7], [.1, -.5], [-.6, -.8], [.9, -.4]].map(([a, b]) => t.mesh(x + a, ff + b, .4, .06, .4, y + .01, 0xfff4dc)); t.solid(x, ff, 2.5, 2.5, y, .6, ref); let k = 0;
+    const x = i % 2 ? .9 : -.9, ff = f + 2 + i * 4.2, y = T + i * rise, ref = {}; if (stem !== null) t.mesh(x, ff, .8, 2.4 + i * rise, .8, y - 1.6 - i * rise / 2, stem);
+    const cap = t.mesh(x, ff, 2.5, .6, 2.5, y - .3, pick(caps)), spots = [[-.7, .6], [.6, .7], [.1, -.5], [-.6, -.8], [.9, -.4]].map(([a, b]) => t.mesh(x + a, ff + b, .4, .06, .4, y + .01, dots)); t.solid(x, ff, 2.5, 2.5, y, .6, ref); let k = 0;
     ref.land = p => { p.vy = 13.5; p.ground = null; p.air = 1; k = 1; play('bounce'); };
     t.moving.push({ move: dt => { if (k <= 0) return; k = Math.max(0, k - dt * 2.5); const d = Math.sin(k * 9) * k * .22; cap.position.y = y - .3 - Math.max(0, d); for (const s of spots) s.position.y = y + .01 - Math.max(0, d); } });
     t.way(x, ff, y, { bounce: true }); t.spark(x, ff, i * rise + 3);

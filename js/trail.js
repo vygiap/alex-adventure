@@ -10,6 +10,7 @@ import { dig, ride, asking } from './caves.js';
 import { burn, volcanoes } from './fire.js';
 import { wade } from './marsh.js';
 import { trek, snowfall } from './snow.js';
+import { soar, islands, heavens } from './sky.js';
 import { pick, shuffle, seeded, partners } from './chance.js';
 
 const rnd = (x, z, k = 0) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -22,15 +23,17 @@ const LAND = {
   fire: { path: [0x6e5c5c, 0x645253], side: [0x3f2f34, 0x382a2f, 0x483639], leaf: [0xff7a1c, 0xffb03a, 0xff5a1c], trunk: [0x3a2c30, 0x443438], trees: .3 },
   marsh: { path: [0xa08a62, 0x957f58], side: [0x4a6b4a, 0x426244, 0x527552], leaf: [0x6f9a52, 0x86ab5c, 0x5d8a4a], trunk: [0xd8d2c0, 0xc4bca8], trees: .3 },
   snow: { path: [0xdbe6ee, 0xd0dee8], side: [0xf4f8fa, 0xe9f0f5, 0xffffff], leaf: [0x2b6b5c, 0x347865, 0x225a4e], trunk: [0x5a4030, 0x4d3628], trees: .15 },
+  sky: { path: [0xcfc6e8, 0xc3b9e0], side: [0x5fb0a0], leaf: [0xd68ad0], trunk: [0x6a5078], trees: 0 },
+  keep: { path: [0x8d87b0, 0x827ca6], side: [0x6a6490], leaf: [0x6a6490], trunk: [0x5f5984], trees: 0 },
   ice: { path: [0xb4d3e4, 0xa6c8dc], side: [0x6f9fc4, 0x6593ba, 0x7cabcd], leaf: [0xd8f6ff, 0x9fe4ff, 0xb9c8ff], trunk: [0x86b4d4, 0x78a7ca], trees: .3 }
 };
 
 export class Trail {
-  // day: the date of a Daily Trail, or nothing for the story trail. caves: true for chapter 2, 'fire' for chapter 3, 'marsh' for chapter 4, 'snow' for chapter 5.
-  constructor(world, hard, day, caves) {
-    Object.assign(this, { world, hard, day, caves, carts: [], notes: [], safe: 0, stick: () => ({ x: 0, y: 0 }), rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, time: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
+  // day: the date of a Daily Trail, or nothing for the story trail. caves: true for chapter 2, 'fire' for chapter 3, 'marsh' for chapter 4, 'snow' for chapter 5, 'sky' for chapter 6. stage: how much of the Stone Giant is already beaten.
+  constructor(world, hard, day, caves, stage = 0) {
+    Object.assign(this, { world, hard, day, caves, stage, from: 0, carts: [], notes: [], safe: 0, stick: () => ({ x: 0, y: 0 }), rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, time: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
-    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); this.forest(); if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
+    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
   }
   remove() { this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
 
@@ -262,7 +265,7 @@ export class Trail {
     // The moths chase the ember down to the zip line.
     this.cp('Run! The moths want the ember!', { chase: true }); this.path(7, { quiet: true, to: 3 }); this.hurdles(3); this.hops([[1], [-.8, .2], [.8, .4], [0, .2]]); this.path(6, { quiet: true, to: 0 }); this.hurdles(1); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
   }
-  buildCaves() { this.caves === 'snow' ? trek(this) : this.caves === 'marsh' ? wade(this) : this.caves === 'fire' ? burn(this) : dig(this); this.props(); }
+  buildCaves() { this.caves === 'sky' ? soar(this) : this.caves === 'snow' ? trek(this) : this.caves === 'marsh' ? wade(this) : this.caves === 'fire' ? burn(this) : dig(this); this.props(); }
   buildDay() { lay(this); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props(); }
   props() {
     const at = (x, f) => { this.cx = x - X0; return f; };
@@ -282,7 +285,7 @@ export class Trail {
 
   // Animals live on the open parts of the path. Each one has its own fact to find.
   herd() {
-    if (this.caves === 'fire') return; // The flyers live here instead.
+    if (this.caves === 'fire' || this.caves === 'sky') return; // The flyers and the shadow moths live here instead.
     const who = { edge: ['cow', 'chicken', 'kangaroo'], deep: ['wombat', 'chicken', 'bat', 'cow', 'kangaroo'], mount: ['kangaroo', 'bat', 'wombat', 'cow'], cave: ['bat', 'wombat'], marsh: ['duck', 'wombat', 'duck', 'bat', 'duck'], snow: ['hare', 'goat', 'hare'], ice: ['hare'] }, rate = { edge: 1.1, deep: 1.35, mount: 1.6, cave: 1.5, marsh: 1.45, snow: 1.15, ice: 1.15 }, n = {}, turn = {}, last = {};
     for (const s of this.spots.filter(s => s.f < this.end && (!s.lane || s.f > this.cps.find(c => c.route === s.lane).f) && !this.cps.some(c => c.lane === s.lane && Math.abs(c.f - s.f) < 2.5))) {
       if (s.f - (last[s.lane] ?? -99) < 9) continue; last[s.lane] = s.f; const r = this.rows.get(s.f).find(r => r.lane === s.lane), list = who[s.land]; turn[s.land] = (turn[s.land] ?? -1) + 1; const kind = list[turn[s.land] % list.length], i = n[kind] = (n[kind] ?? -1) + 1;
@@ -292,7 +295,7 @@ export class Trail {
   // Trees, banks and water, filled in around whatever trail was built.
   forest() {
     const max = Math.max(...this.rows.keys());
-    for (let c = 0; c <= max; c += 20) {
+    for (let c = this.from; c <= max; c += 20) {
       const ground = [], trees = [], water = [], glow = [];
       for (let f = c; f < Math.min(c + 20, max + 1); f++) for (const r of this.rows.get(f) || []) {
         const L = LAND[r.land]; if (r.magma) { glow.push([X0 + r.cx, r.top - 1.35 + rnd(f, 9) * .08, f + .5, 13, .5, 1.02, pick([0xff7a1c, 0xff8d24, 0xf56a14, 0xffa52e])]); continue; } if (r.gap) { water.push([X0 + r.cx, r.top - (r.deep ? 6 : 1.35) + rnd(f, 9) * .05, f + .5, 13, .5, 1.02, pick(r.land === 'marsh' ? MURK : [0x3f9fc2, 0x49a8ca, 0x3a97ba])]); ground.push([X0 + r.cx, r.top - (r.deep ? 7 : 2.4), f + .5, 13, 1, 1, 0x4a5a50]); continue; }
@@ -361,7 +364,7 @@ export class Trail {
   crash(p, say) { if (this.safe > 0 || this.wet) return false; this.safe = 1.6; this.calm = Math.max(this.calm || 0, 1.6); this.splashes++; this.tries++; play('bump'); this.world.burst(p.x, p.y + .8, p.z, [0xff5a5f, 0xffc247]); this.onSplash?.({ say }); return true; }
   stars(lane) { const s = this.sparks.filter(s => s.lane === lane); return [true, this.splashes <= 1, s.every(q => q.got)]; }
   // Lose a life, by falling in or by touching a wild animal.
-  splash(p, animal) { this.wet = .75; this.splashes++; this.tries++; const hot = this.caves === 'fire'; play(animal ? 'bump' : hot ? 'sizzle' : 'splash'); this.world.burst(p.x, p.y + (animal ? .8 : 0), p.z, animal || hot ? [0xff5a5f, 0xffc247] : 0xbfe6f5); this.onSplash?.(animal); }
+  splash(p, animal) { this.wet = .75; this.splashes++; this.tries++; const hot = this.caves === 'fire'; play(animal ? 'bump' : hot ? 'sizzle' : this.caves === 'sky' ? 'bounce' : 'splash'); this.world.burst(p.x, p.y + (animal ? .8 : 0), p.z, animal || hot ? [0xff5a5f, 0xffc247] : this.caves === 'sky' ? 0xf3f0ff : 0xbfe6f5); this.onSplash?.(animal); }
   update(dt, p) {
     const f = -p.z; for (const m of [...this.moving]) m.move(dt, p);
     p.crouch = this.zones.some(([a, b, l]) => f > a && f < b && l === this.on);
@@ -407,7 +410,7 @@ export class Trail {
     this.world.darkTo = this.now.dark ? 1 : 0;
     let over = false; for (let i = -1; i < 7; i++) if (this.rows.get(Math.floor(f) + i)?.some(r => r.gap && !r.fly && Math.abs(p.x - X0 - r.cx) < 7)) over = true;
     // In the low tunnels the camera looks down from above.
-    this.pitch += ((this.world.desk ? this.world.desk.pitch : p.crouch ? 1.05 : p.riding ? .3 : over ? .56 : .34) - this.pitch) * (1 - Math.exp(-dt * (this.world.desk ? 5 : 2.2)));
+    this.pitch += ((this.world.desk ? this.world.desk.pitch : p.crouch ? 1.05 : p.riding ? .3 : over ? .56 : this.now.view ?? .34) - this.pitch) * (1 - Math.exp(-dt * (this.world.desk ? 5 : 2.2)));
   }
   get asking() { for (const c of this.carts) if (asking(c)) return asking(c); return null; }
   // Moss carries the player to the next checkpoint, or to the end after the last one. A route finished this way still counts.

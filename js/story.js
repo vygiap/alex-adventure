@@ -23,6 +23,10 @@ export const TALK = {
   fight: [['Tumble', 'Hee hee! Can you catch THIS?'], ['Moss', 'A yeti! Run off the blue marks. When he has no snowballs left, run to the yellow square and make your own!']],
   yeti: [['Tumble', 'Please take that hot thing away! But will you come back and play?'], ['Moss', 'Every winter. That is a scout promise!']],
   slide: [['Tumble', 'HOORAY! I HAVE FRIENDS!'], ['Moss', 'Uh-oh. That shout shook the whole mountain. The snow is sliding down. RUN!']],
+  // Chapter 6.
+  sky: [['Moss', 'Look up, {hero}! There are islands in the clouds. The last ember is shining up there!'], ['Moss', 'Take this star lantern. Tap Throw, and it throws a ball of light. When it is empty, answer a question to fill it up.']],
+  stone: [['Giant', 'STOP, THIEF! NOBODY TAKES THE FIRE!'], ['Moss', 'He is as big as a house! Jump over the dust rings. When his foot gets stuck, throw your light at it.']],
+  giant: [['Giant', 'Take the ember down to the beacon, little scout. That is where it belongs.'], ['Moss', 'But it was your heart! Won\'t you turn cold?'], ['Giant', 'No. You came all this way, and you were kind. That keeps me warm.'], ['Giant', 'The keeper made boots for me, but they were much too small. They will fit you! Tap Jump, and then tap it again in the air.'], ['Giant', 'Now climb up. I want to see the beacon shine!']],
   // Chapter 2.
   cave: [['Moss', 'Look! Small footprints, shiny with silver dust. They go into the Crystal Caves.'], ['Moss', 'These crystals fade in and out. Jump when they shine!']],
   dark2: [['Moss', 'It is so dark in here. Your torch is all we have. Go slowly.']],
@@ -33,6 +37,10 @@ export const TALK = {
 
 // Short pages. They also go in the notebook.
 export const PAGES = {
+  kn1: { title: 'The keeper\'s book: page 1', text: ['"The fire of the beacon must never go out. So I built a giant from old stones to guard it."', '"I gave him an ember for a heart. Then I told him: never let anybody take the fire."'] },
+  kn2: { title: 'The keeper\'s book: the last page', text: ['"I am old now, and I am going home. Oh dear! I forgot to tell the giant that his work is done."', '"If you meet him, look for the weak stones. And please be kind. He has been alone up here for a hundred years."'] },
+  giant: { title: 'The giant wakes up', text: ['The giant blinks. He looks at the ember in your hands. Then he looks at the dark forest, far below.', '"It is so dark down there," he says slowly. "I kept the fire safe. But nobody could see it."'] },
+  home6: { title: 'Six embers home', text: ['Ranger Hazel puts the last ember in the beacon. Light shines over the forest, the caves, the fire, the marsh and the snow.', 'The giant sits down next to the beacon. "I will still guard it," he says. "But not alone."'] },
   snote1: { title: 'Ida\'s diary: Monday', text: ['"Somebody threw a snowball at my window last night. I heard a giggle, but nobody was there."', '"In the snow I found a footprint. It was longer than my sled!"'] },
   snote2: { title: 'Ida\'s diary: Thursday', text: ['"Now there are five snowmen on the hill. Each one has a scarf, a smile and a snowball in its hand."', '"At night I hear somebody singing up there. It is always one voice, all alone."'] },
   yeti: { title: 'Tumble the yeti', text: ['The yeti falls over in the snow and laughs. "Again! Again! Nobody ever throws one back," he says.', 'Behind him the fifth ember glows in a puddle. Water drips from the roof of his snow house.'] },
@@ -60,6 +68,10 @@ export const PAGES = {
 // Questions about the story: the first option is always the right one. The hint comes after a first mistake.
 const Q = (skill, clue, ask, options, why, level) => ({ skill, clue, ask, options, why, level }), H = (hint, q) => ({ ...q, hint });
 export const ASK = {
+  kn1: [H('What did the keeper tell him to do?', Q('predict', '"I told him: never let anybody take the fire."', 'What will the giant do when he sees you?', ['Try to stop you', 'Give you the ember', 'Hide from you'], 'He was told to guard the fire, so he will think that you are a thief'))],
+  kn2: [H('What did the keeper forget?', Q('infer', '"I forgot to tell the giant that his work is done."', 'Why is the giant still guarding the fire?', ['Nobody told him to stop', 'He wants it for himself', 'He is waiting for a prize'], 'He is still doing his job, because the keeper forgot to tell him'))],
+  giant: [H('What is a beacon for?', Q('infer', '"I kept the fire safe. But nobody could see it."', 'What does the giant understand now?', ['The fire should help people see', 'The fire is too hot to hold', 'The fire should stay in the sky'], 'A beacon helps people find their way, so its fire must be seen')),
+    H('Think about how long he was alone, and what he was told', Q('infer', '"STOP, THIEF!" the giant shouted when he first saw you.', 'Why did he fight you?', ['He was doing his job', 'He was hungry', 'He wanted to play a game'], 'The keeper told him never to let anybody take the fire'))],
   snote1: [H('When do people giggle?', Q('infer', '"Somebody threw a snowball at my window. I heard a giggle."', 'Why did somebody throw the snowball?', ['For fun', 'To break the window', 'To scare Ida away'], 'People giggle when they are having fun'))],
   snote2: [H('Think about the singing. How many voices are there?', Q('infer', '"There are five snowmen with smiles. I always hear one voice, all alone."', 'Why did somebody build the snowmen?', ['To have some friends', 'To guard the hill', 'To win a prize'], 'Somebody who is all alone made friends out of snow'))],
   yeti: [H('What did he say when you threw one back?', Q('infer', '"Again! Again! Nobody ever throws one back."', 'Why did Tumble throw snowballs at you?', ['He wanted to play', 'He wanted you to go home', 'He wanted to keep the ember'], 'He laughed and asked for more, so it was a game')),
@@ -192,6 +204,21 @@ export const CLUES = {
 };
 export const PICTURES = ['fish', 'moon', 'leaf', 'star'];
 
+// The stones on the Stone Giant's hand. The first stone of each set is the weak one, and `why` says what is wrong with the others.
+// row: the order matters, so the stones stay next to each other in this order, or in the mirror of it.
+const ST = (c, has, why) => ({ c, has, why });
+export const WEAK = [
+  { clue: 'The weak stone is not red. There is no moss on it.', stones: [ST('blue'), ST('red', '', 'The weak stone is not red.'), ST('blue', 'moss', 'The weak stone has no moss.')] },
+  { clue: 'The weak stone is the colour of a banana. It has no star.', stones: [ST('yellow'), ST('yellow', 'star', 'That stone is yellow, but it has a star.'), ST('green', '', 'A banana is yellow, but that stone is green.')] },
+  { clue: 'The weak stone has a crack. It is the same colour as grass.', stones: [ST('green', 'crack'), ST('green', '', 'That stone is green, but it has no crack.'), ST('blue', 'crack', 'Grass is green, but that stone is blue.')] },
+  { clue: 'Moss grows on two of the stones. The weak stone is the other one.', stones: [ST('red'), ST('blue', 'moss', 'That stone has moss on it.'), ST('yellow', 'moss', 'That stone has moss on it.')] },
+  { clue: 'The red stone is too hard. The weak one has a crack.', stones: [ST('yellow', 'crack'), ST('red', 'crack', 'That stone has a crack, but red is too hard.'), ST('blue', '', 'That stone has no crack.')] },
+  { clue: 'The weak stone is the colour of a clear sky. It has a star.', stones: [ST('blue', 'star'), ST('blue', '', 'That stone is blue, but it has no star.'), ST('red', 'star', 'A clear sky is blue, but that stone is red.')] },
+  { clue: 'The weak stone is next to the red one. It has a crack.', row: true, stones: [ST('red', '', 'That is the red stone. The weak one is next to it.'), ST('yellow', 'crack'), ST('blue', 'crack', 'That stone is not next to the red one.')] },
+  { clue: 'The weak stone is at one end. It is not the blue one.', row: true, stones: [ST('blue', '', 'That stone is at one end, but it is blue.'), ST('red', '', 'That stone is in the middle, not at one end.'), ST('green')] },
+  { clue: 'The weak stone has a star. It is not next to the green one.', row: true, stones: [ST('yellow', 'star'), ST('blue', 'star', 'That stone is next to the green one.'), ST('green', '', 'That stone has no star.')] }
+];
+
 // Animals on the trail. The notebook keeps their facts. A touch from a wild one costs a life, and `tip` says how to get past it.
 export const ANIMALS = {
   cow: { name: 'Cow', facts: ['No two spotted cows have the same pattern.', 'A cow has one big stomach with four parts.', 'Cows feel calmer when a friend is close by.', 'A cow chews its food, swallows it, then brings it back up to chew again!'] },
@@ -215,6 +242,7 @@ export const SIGNS = {
   fire: { title: 'Two ways up', text: ['High ridge: watch out for flyers and run over falling planks.', 'Lava tunnel: jump on the right answers and wait for flames.'], goal: 'Choose a path' },
   marsh: { title: 'Two ways across', text: ['Croc bend: jump on sleepy crocs and find the right order.', 'Old boats: dodge the swinging bags and choose a boat.'], goal: 'Choose a path' },
   snow: { title: 'Two ways up', text: ['Windy ridge: hide from the wind and run over falling planks.', 'Ice cave: watch out for icicles and jump on the right answers.'], goal: 'Choose a path' },
+  sky: { title: 'Two ways across', text: ['Sinking clouds: keep hopping, and wait for the crystals to shine.', 'Star wheel: ride round on the wheel and jump on the right answers.'], goal: 'Choose a path' },
   cave: { title: 'Two ways down', text: ['The river path has crystals that fade. The old mine has a fast cart.'], goal: 'Choose a path' },
   bridges: { title: 'Only one bridge is safe', text: ['The safe bridge has no lanterns and no flowers.'], goal: 'Safe bridge: no lanterns, no flowers',
     kinds: [{ lamps: true, why: 'SNAP! The safe bridge has no lanterns.' }, { flowers: true, why: 'SNAP! The safe bridge has no flowers.' }, { gap: true, safe: true }] }
@@ -222,6 +250,7 @@ export const SIGNS = {
 // The seven routes, in the order the forks appear.
 export const FORKS = [['The edge of the forest', [['stream', 'Stream'], ['giants', 'Giants']]], ['The deep forest', [['falls', 'Waterfall'], ['tunnels', 'Tunnels'], ['trees', 'Treetops']]], ['The mountain', [['cliff', 'Cliff'], ['ravine', 'Ravine']]]];
 
+export const SKY = ['The Sky Islands', [['puffs', 'Sinking clouds'], ['wheel', 'Star wheel']]]; // Chapter 6
 export const SNOW = ['The Snowy Mountain', [['windy', 'Windy ridge'], ['icicle', 'Ice cave']]]; // Chapter 5
 // Chapter 2.
 export const MARSH = ['The Misty Marsh', [['reeds', 'Croc bend'], ['boats', 'Old boats']]]; // Chapter 4
@@ -229,6 +258,7 @@ export const FIRE = ['The Fire Fields', [['ridge', 'High ridge'], ['tube', 'Lava
 export const CAVES = ['The Crystal Caves', [['river', 'River'], ['mine', 'Old mine']]];
 
 export const WORDS = {
+  giant: 'A huge person from old stories.', cannon: 'A big, heavy tube that fires things into the air.', thief: 'Somebody who takes things that are not theirs.', guard: 'Watch something to keep it safe.', keeper: 'Somebody who looks after a place.',
   yeti: 'A big, furry snow monster from old stories.', avalanche: 'A lot of snow that slides down a mountain very fast.', blizzard: 'A storm with strong wind and lots of snow.', icicles: 'Long, pointed pieces of ice that hang down.', giggle: 'A small, happy laugh.', diary: 'A book where you write what happens each day.', ridge: 'The long, narrow top of a hill.', sled: 'A seat that slides over snow.', drips: 'Falls in small drops.', puddle: 'A small pool of water.',
   marsh: 'Soft, wet land where reeds grow.', mist: 'A thin cloud close to the ground.', webbed: 'With skin between the toes, like a duck\'s feet.', pelican: 'A big water bird with a very large beak.', platypus: 'An animal with a flat tail and a beak like a duck\'s. It swims well.',
   lantern: 'A lamp that you can carry or hang up.', ducklings: 'Baby ducks.', dam: 'A wall that holds back water.', oars: 'Long poles with flat ends, used to row a boat.', cupboard: 'A small space with a door, where things are kept.', crocs: 'Crocodiles.', leaks: 'Lets water in.', rowed: 'Moved a boat with oars.',
