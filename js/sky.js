@@ -158,7 +158,7 @@ export function soar(t) {
   t.level = 3; t.gate('The star gate', h ? ['read', 'maths'] : ['read']); t.cp('Giant feet! Run off the red marks'); footsteps(t, 26); t.path(4, { quiet: true }); story('kn2', 'Read the next page'); t.land = 'keep';
   t.cp('Run! The planks fall'); t.path(3, { quiet: true }); t.crumble(h ? [0, 1.2, 0, -1.2, 0] : [0, 1, 0, -1], .7); t.path(4, { quiet: true }); t.cp('Shadow moths! Tap Throw'); shades(t, 20, h ? 3 : 2); t.site('bridge'); t.path(4, { quiet: true }); if (h) { t.cp('Ride the wheel to the other side'); t.path(3, { quiet: true }); wheel(t); t.path(4, { quiet: true }); } mug(t);
   // Level 4: the Stone Giant, and the way home.
-  t.level = 4; t.gate('The giant\'s gate', h ? ['maths', 'maths'] : ['maths']); t.path(3, { quiet: true }); t.cp('The Stone Giant! Jump over his dust rings', { boss: true, camp: true, event: 'stone', view: .2, far: 16.5, up: 2.6 }); t.giant = new Giant(t, t.stage);
+  t.level = 4; t.gate('The giant\'s gate', h ? ['maths', 'maths'] : ['maths']); t.path(3, { quiet: true }); t.cp('Jump over the dust rings!', { boss: true, camp: true, event: 'stone', view: .2, far: 16.5, up: 2.6 }); t.giant = new Giant(t, t.stage);
   t.cp('Talk to the giant', { event: 'giant' }); t.path(4, { hw: 6, quiet: true }); t.cp('Climb on his shoulder!', { far: 16 }); flight(t, h ? 'RSRRSRS' : 'RCSRS', { rise: -t.top, giant: t.giant }); t.giant.cart = t.carts.at(-1);
   t.summit = t.from = t.f - 4; for (let f = t.from; f < t.f; f++) t.rows.get(f)[0].land = 'edge'; t.land = 'edge'; t.gapStyle = null; t.cp('You are nearly home!'); t.path(6, { quiet: true }); t.end = t.f - 1; t.path(34, { hw: 6, quiet: true }); noteStones(t);
 }

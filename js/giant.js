@@ -100,7 +100,7 @@ export class Giant {
       else { this.mode = 'kneel'; this.kneeling = true; show(this.board, true); play('check'); t.onGiant?.('kneel'); }
     } else if (this.mode === 'lift') {
       foot.position.y = this.wait > .16 ? Math.min(1.7, foot.position.y + dt * 4) : Math.max(0, foot.position.y - dt * 14); if (this.wait > 0) return; foot.position.y = 0; show(this.sole, false); this.boom(this.X + this.foot * 1.3 * SIZE);
-      if (this.two) { this.two = false; this.wait = .85; foot.position.y = 0; this.warn(); return; } if (this.last) { this.last = false; this.mode = 'stuck'; this.wait = t.hard ? 9 : 13; foot.position.y = -.35; play('check'); t.onGiant?.('stuck'); return; } this.mode = 'rest'; this.wait = .5;
+      if (this.two) { this.two = false; this.wait = t.hard ? .85 : 1.05; foot.position.y = 0; this.warn(); return; } if (this.last) { this.last = false; this.mode = 'stuck'; this.wait = t.hard ? 9 : 13; foot.position.y = -.35; play('check'); t.onGiant?.('stuck'); return; } this.mode = 'rest'; this.wait = .5;
     } else if (this.mode === 'stuck') { foot.rotation.z = Math.sin(k * 16) * .06; if (this.wait > 0 || this.flying) return; foot.rotation.z = 0; this.mode = 'rest'; this.i = 0; this.wait = 1; t.onGiant?.('free'); } // Too slow: he pulls his foot out and starts again.
     else if (this.mode === 'aim') { const w = this.hands[this.hand > 0 ? 1 : 0]; if (this.wait > .22) go(w, X + this.hand * 3, T + 7.5, this.f0 + 10.5, 4); else { this.mode = 'slam'; this.wait = .22; } }
     else if (this.mode === 'slam') {

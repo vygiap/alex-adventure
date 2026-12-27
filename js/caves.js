@@ -39,8 +39,9 @@ export function sums(t, f, topics, label) {
   b.set = () => { const keep = t.cx; t.cx = X; for (const m of b.tags || []) { t.g.remove(m); m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); } const q = b.q = create(pick(topics), levelOf(topics[0])), o = shuffle([0, 1, 2]); b.tags = o.map((n, i) => label(q.options[n], LANES[i])); b.lanes = o.map(n => n === 0); t.cx = keep; };
   b.set(); return b;
 }
-export const pace = (c, dt, top) => { const max = c.bars.some(b => b.q && b.told && !b.past) ? 4 : top; c.v = c.v > max ? Math.max(max, c.v - dt * 10) : Math.min(max, c.v + dt * 5); };
-export function back(c, b) { c.f = b.f - 36; c.v = 1; b.past = b.told = false; b.set(); }
+// After a wrong sum the ride creeps along for a moment, so that there is time to read why.
+export const pace = (c, dt, top) => { c.slow = Math.max(0, (c.slow || 0) - dt); const max = c.slow ? 1.5 : c.bars.some(b => b.q && b.told && !b.past) ? 4 : top; c.v = c.v > max ? Math.max(max, c.v - dt * 10) : Math.min(max, c.v + dt * 5); };
+export function back(c, b) { c.f = b.f - 36; c.v = 1; c.slow = 3; b.past = b.told = false; b.set(); }
 
 // --- the mine cart ----------------------------------------------------------------------
 // plan: one letter for each thing on the track. R: rocks with one free lane. L: a log to jump. S: a sum with three arches.
