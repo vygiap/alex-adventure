@@ -11,7 +11,7 @@ import { burn, volcanoes } from './fire.js';
 import { wade } from './marsh.js';
 import { trek, snowfall } from './snow.js';
 import { soar, islands, heavens } from './sky.js';
-import { pick, shuffle, seeded } from './chance.js';
+import { pick, shuffle, seeded, partners } from './chance.js';
 
 const rnd = (x, z, k = 0) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 const WOOD = [0xa8713f, 0x9a6538], STONE = [0xc3cbc6, 0xb4beb8], X0 = 400, VIEW = 88, MURK = [0x3f7f78, 0x458880, 0x3a766f], LILY = [0x4f9a4c, 0x5bab52];
@@ -194,7 +194,7 @@ export class Trail {
       this.solid(0, this.f + .5, 6, 1, T + q.high, q.high + 1); this.top = T + q.high;
     } else { this.gap(q.len); for (let j = 0; j < q.len; j++) for (let i = 0; i < w; i++) slot(i, j, 0); }
     const n = steps ? q.high : q.len, side = (steps ? 1 : -1) * (w / 2 * B + .6), mid = f0 + n * B / 2; (this.clear ??= []).push([X, mid, steps ? 13 : 9]);
-    for (let j = 0; j < n; j++) { const t = this.label(steps ? j + 1 : (j + 1) * w, side, f0 + (j + .5) * B, T + .12, { size: .8, bg: '#ffc247' }); t.visible = false; t.userData.off = true; tags.push(t); this.way(0, f0 + (j + .5) * B, steps ? T + j + 1 : T); }
+    for (let j = 0; j < n; j++) { const t = this.label(steps ? j + 1 : (j + 1) * (q.each || w), side, f0 + (j + .5) * B, T + .12, { size: .8, bg: '#ffc247' }); t.visible = false; t.userData.off = true; tags.push(t); this.way(0, f0 + (j + .5) * B, steps ? T + j + 1 : T); }
     // The numbers beside the work. The last one is the answer to a bridge, so it only shows after the third mistake.
     s.hint = n => tags.slice(0, steps || n > 2 ? tags.length : n > 1 ? -1 : 2).forEach(t => { t.visible = true; t.userData.off = false; });
     // Where the camera sits while building.
@@ -236,9 +236,9 @@ export class Trail {
 
   // --- the whole trail ------------------------------------------------------------------
   build() {
-    const h = this.hard, S = SIGNS, nums = n => shuffle([3, 4, 6, 7, 8, 9]).slice(0, n), [a, b, c] = h ? [6, 4, 8] : [4, 3, 6];
+    const h = this.hard, S = SIGNS, [a, b, c] = h ? [6, 4, 8] : [4, 3, 6];
     const key = n => this.gate('Key door', [ASK.keys[n - 1]], n);
-    const table = (t, n, size) => { this.cp('Jump on the answers'); this.path(4); this.stones(t, nums(n), size); this.path(3); };
+    const table = (t, n, size) => { this.cp('Jump on the answers'); this.path(4); this.stones(t, partners(t, n), size); this.path(3); };
     // Level 1: the edge of the forest.
     this.level = 1; this.path(4); this.cp('Follow the trail into the forest', { event: 'start' }); this.path(7, { to: -3 }); this.path(8, { to: 2 }); this.cp('Jump over the fallen logs'); this.hurdles(2); this.cp('Hop across the stream'); this.path(3); this.hops([[0], [1, .2], [-.5, .3]]); this.path(3, { quiet: true }); this.gate('The first gate', ['maths']); this.path(6, { to: -2 });
     this.fork(S.fork1, [

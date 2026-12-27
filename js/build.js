@@ -7,26 +7,23 @@ import { blocks } from './badges.js';
 import { pick, int, shuffle } from './chance.js';
 
 
-// Year 3 sums for most jobs. Broken bridges, and every job on the hard trail, can stretch into Year 4.
+// Every job is a times table that he can do in his head, or a few small numbers to add. Broken bridges, and every job on the hard trail, can be a little bigger.
 const levelNow = (kind, hard) => { const at = state.learn.levels.maths || 2; return at < 3 ? at : kind === 'repair' ? at : hard ? 3 : 2; };
 
 // Plans for each kind of building. `need` is the answer, and `why` shows how to work it out.
 // A gap is never shorter than 5 blocks, so it can't be jumped.
 export const PLANS = {
   bridge(level) {
-    const [w, len] = [[int(3, 4), int(5, 6)], [int(4, 5), int(5, 7)], [int(4, 6), int(6, 7)], [6, int(6, 8)]][level - 1];
+    const [w, len] = [[int(3, 4), int(5, 6)], [int(4, 5), int(5, 7)], [int(4, 5), int(6, 8)], [int(4, 5), int(7, 8)]][level - 1];
     return { kind: 'bridge', w, len, left: [], need: w * len, goal: 'Build a bridge', title: 'Build a bridge', text: `The gap is ${len} blocks long and ${w} blocks wide.`, ask: 'How many blocks fill the gap?', why: `${len} × ${w} = ${w * len}`, clue: `Each row across has ${w} blocks. Count in ${w}s.`, how: `There are ${len} rows with ${w} blocks in each. Work out ${len} × ${w}.` };
   },
-  // Part of this bridge is still there.
+  // One strip of this bridge is still there, so the missing part is a times table too.
   repair(level) {
-    const w = [3, 4, 4, 6][level - 1], len = int(5, level > 2 ? 7 : 6), all = w * len, spots = Array.from({ length: all }, (_, i) => i);
-    if (level < 3) { const n = level < 2 ? int(4, 6) : int(6, 9); return { kind: 'repair', w, len, left: shuffle(spots).slice(0, n), need: all - n, goal: 'Fix the broken bridge', title: 'Fix the broken bridge', text: `The bridge is ${len} blocks long and ${w} blocks wide. ${n} blocks are still there.`, ask: 'How many blocks are missing?', why: `${len} × ${w} = ${all}, then ${all} − ${n} = ${all - n}`, clue: `Count the whole bridge in ${w}s. Then take away the ${n} that are there.`, how: `First work out ${len} × ${w}. Then take away ${n}.` }; }
-    // Whole lanes are missing, so the fraction can be seen.
-    const [n, d] = pick(level < 4 ? [[1, 4], [3, 4], [1, 2]] : [[2, 3], [5, 6], [1, 3]]), gone = w / d * n;
-    return { kind: 'repair', w, len, left: spots.filter(i => i % w >= gone), need: all / d * n, goal: 'Fix the broken bridge', title: 'Fix the broken bridge', text: `The whole bridge needs ${all} blocks. ${n}/${d} of them fell into the water.`, ask: 'How many blocks are missing?', why: `${all} ÷ ${d} = ${all / d}${n > 1 ? `, then ${all / d} × ${n} = ${all / d * n}` : ''}`, clue: `Share ${all} into ${d} equal parts. ${n === 1 ? 'One part is' : `${n} parts are`} missing.`, how: `First work out ${all} ÷ ${d}.${n > 1 ? ` Then times your answer by ${n}.` : ''}` };
+    const [gone, len] = [[int(2, 3), 5], [int(3, 4), int(5, 6)], [int(3, 4), int(6, 7)], [int(4, 5), int(6, 7)]][level - 1], w = gone + 1;
+    return { kind: 'repair', w, len, each: gone, left: Array.from({ length: w * len }, (_, i) => i).filter(i => i % w >= gone), need: gone * len, goal: 'Fix the broken bridge', title: 'Fix the broken bridge', text: `Part of the bridge fell into the water. The hole is ${len} blocks long and ${gone} blocks wide.`, ask: 'How many blocks are missing?', why: `${len} × ${gone} = ${gone * len}`, clue: `Each row across needs ${gone} blocks. Count in ${gone}s.`, how: `There are ${len} rows with ${gone} missing from each. Work out ${len} × ${gone}.` };
   },
   steps(level) {
-    const high = [3, 4, 4, 5][level - 1], w = level < 3 ? 1 : 2, l = Array.from({ length: high }, (_, i) => i + 1), one = l.reduce((a, b) => a + b), list = l.slice(0, -1).join(', ') + ' and ' + high;
+    const high = [3, 4, 3, 4][level - 1], w = level < 3 ? 1 : 2, l = Array.from({ length: high }, (_, i) => i + 1), one = l.reduce((a, b) => a + b), list = l.slice(0, -1).join(', ') + ' and ' + high;
     return { kind: 'steps', w, high, left: [], need: one * w, goal: 'Build steps up the cliff', title: 'Build steps up the cliff', text: `The steps are ${list} blocks high.${w > 1 ? ' Each step is 2 blocks wide.' : ''}`, ask: 'How many blocks do you need altogether?', why: l.join(' + ') + ` = ${one}${w > 1 ? `, then ${one} × 2 = ${one * w}` : ''}`, clue: 'Add the numbers on the steps.' + (w > 1 ? ' Then double it.' : ''), how: `Work out ${l.join(' + ')}.${w > 1 ? ' Then double it, because each step is 2 blocks wide.' : ''}` };
   }
 };

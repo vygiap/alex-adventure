@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { SIGNS } from './story.js';
 import { play } from './ui.js';
-import { pick, shuffle, chance } from './chance.js';
+import { pick, chance, partners } from './chance.js';
 import { noteStones, sums, pace, back, bounce, blink } from './caves.js';
 import { sinkers } from './fire.js';
 import { mug } from './snow.js';
@@ -151,7 +151,7 @@ export function soar(t) {
   t.level = 2; t.cp('Shadow moths! Tap Throw'); shades(t, 24, h ? 3 : 2, { to: 2 }); t.site('repair'); t.path(4, { quiet: true, to: 0 });
   t.fork(SIGNS.sky, [
     { id: 'puffs', tip: 'Clouds and crystals', short: 'Sinking clouds', col: 0x6f8fd0, goal: 'Go out on the clouds', build: () => { t.cp('Keep hopping! The clouds sink'); t.path(3, { quiet: true }); sinkers(t, h ? [0, 1.2, -.2, -1.2, 0] : [0, 1, 0, -1], PUFF); t.path(4, { quiet: true }); t.cp('Jump on the crystals while they shine'); t.path(3, { quiet: true }); blink(t, h ? [[0], [1.1, .2], [-.3, .4], [1, .6], [0, .4]] : [[0], [1, .2], [-.4, .3], [.6, .2]]); t.path(4, { quiet: true }); } },
-    { id: 'wheel', tip: 'Turning wheel and numbers', short: 'Star wheel', col: 0x8a5fc0, goal: 'Find the star wheel', build: () => { t.cp('Ride the wheel to the other side'); t.path(3, { quiet: true }); wheel(t); t.path(4, { quiet: true }); t.cp('Jump on the answers'); t.path(4, { quiet: true }); t.stones(h ? 7 : 4, shuffle([3, 4, 6, 7, 8, 9]).slice(0, h ? 4 : 3), 1.8); t.path(4, { quiet: true }); if (h) { t.cp('Ride the wheel to the other side'); t.path(3, { quiet: true }); wheel(t); t.path(4, { quiet: true }); } } }
+    { id: 'wheel', tip: 'Turning wheel and numbers', short: 'Star wheel', col: 0x8a5fc0, goal: 'Find the star wheel', build: () => { t.cp('Ride the wheel to the other side'); t.path(3, { quiet: true }); wheel(t); t.path(4, { quiet: true }); t.cp('Jump on the answers'); t.path(4, { quiet: true }); t.stones(h ? 7 : 4, partners(h ? 7 : 4, h ? 4 : 3), 1.8); t.path(4, { quiet: true }); if (h) { t.cp('Ride the wheel to the other side'); t.path(3, { quiet: true }); wheel(t); t.path(4, { quiet: true }); } } }
   ]);
   camp(t);
   // Level 3: the giant's bridge.

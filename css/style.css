@@ -122,10 +122,9 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .quiz .story p{font-size:26px;line-height:1.45;margin:14px 0 0}.quiz .ask{font-size:32px;font-weight:800;line-height:1.2;margin:14px 0 18px}
 .answers{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 #panel .answers button{min-height:92px;font-size:24px;line-height:1.2;padding:12px;display:grid;gap:8px;place-items:center;align-content:center;border:4px solid transparent}
-#panel .answers .right{background:#2f9e55;color:#fff}#panel .answers .right span:not(.bar)::before{content:"✓ "}
-#panel .answers .wrong{background:#d23b32;color:#fff}#panel .answers .wrong span:not(.bar)::before{content:"✗ "}#panel .answers .rest{opacity:.35}
+#panel .answers .right{background:#2f9e55;color:#fff}#panel .answers .right span::before{content:"✓ "}
+#panel .answers .wrong{background:#d23b32;color:#fff}#panel .answers .wrong span::before{content:"✗ "}#panel .answers .rest{opacity:.35}
 .result{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;border-radius:16px;padding:14px 18px;margin-top:16px;font-size:21px}.result b{font-size:24px}.result span{flex:1 1 220px}.result.yes{background:#dcf3e2}.result.yes b{color:#1f7a3f}.result.no{background:#fbe3e0}.result.no b{color:#b3261e}
-.bar{display:flex;width:100%;max-width:200px;height:26px;border:3px solid var(--ink);border-radius:6px;overflow:hidden;background:#fff}.bar i{flex:1;border-right:2px solid var(--ink)}.bar i:last-child{border:0}.bar .on{background:var(--gold)}.pic .bar{max-width:320px;height:40px;margin-top:14px}
 #toast.good{background:#1f7a3f}#toast.good::before{content:"✓ ";font-weight:800}#toast.bad{background:#b3261e}#toast.bad::before{content:"✗ ";font-weight:800}
 @media(max-width:620px){.quiz .ask{font-size:26px}.quiz .story p{font-size:22px}#panel .answers button{font-size:20px;min-height:76px}}
 .quiz .top em{font-style:normal;font-weight:700;font-size:16px;background:var(--gold);color:var(--ink);border-radius:10px;padding:3px 10px}.result p{flex:1 0 100%;margin:0;font-weight:700;color:#1f7a3f}
@@ -156,7 +155,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 /* What to do, pictures for questions, and the short wait after a mistake */
 .do{margin:10px 0 0;font-size:18px;font-weight:600;color:var(--forest)}.make .do{margin:0 0 8px}.quiz .do+.story p{margin-top:6px}
 .answers{transition:opacity .2s}.answers.wait{opacity:.45}.result.no p{color:#b3261e}
-.clock{width:min(190px,24vh);display:block;margin-top:10px}.grid{display:grid;gap:2px;margin-top:12px}.grid i{aspect-ratio:1;background:var(--gold);border:2px solid var(--ink);border-radius:3px}
+.grid{display:grid;gap:2px;margin-top:12px}.grid i{aspect-ratio:1;background:var(--gold);border:2px solid var(--ink);border-radius:3px}
 .graph{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;margin-top:12px;font-size:20px}.graph span{display:flex;gap:3px;border-left:3px solid var(--ink);padding-left:4px}.graph i,.key i{display:inline-block;width:26px;height:26px;border-radius:5px;background:#3f7fc4}.key{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:18px;font-weight:700}
 /* Held upright, the buttons at the top take two rows, so messages start below them */
 @media(orientation:portrait){#goal{max-width:240px}#toast,.building #toast{top:calc(132px + var(--safe-t))}#prize{top:calc(132px + var(--safe-t))}#prize:not([hidden])~#toast{top:calc(358px + var(--safe-t))}}
@@ -171,8 +170,6 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 @media(max-width:1000px){#pins{left:20px;transform:none;bottom:calc(206px + var(--safe-b));max-width:calc(100vw - 210px)}}
 /* The Snowy Mountain */
 .cave.snow #sky,.cave.snow #skynight{background:linear-gradient(#5f8fc0,#a9cbe2 42%,#cfe0ea 58%)}
-/* A square cut into 100 parts, for hundredths */
-.hundred{grid-template-columns:repeat(10,1fr);width:min(200px,24vh);gap:0;border:2px solid var(--ink)}.hundred i{border:1px solid var(--ink);border-radius:0}.hundred .off{background:#fff}
 /* The Sky Islands: the star lantern, and how much stone the giant has left */
 .cave.sky #sky,.cave.sky #skynight{background:linear-gradient(#17123c,#3a2c72 40%,#8a5f9f 60%)}
 #light{position:absolute;right:calc(56px + env(safe-area-inset-right,0px));bottom:calc(196px + var(--safe-b));width:104px;height:104px;border-radius:50%;background:#fff3a0;color:var(--ink);font-size:20px;font-weight:800;line-height:1.1;padding:0;pointer-events:auto;touch-action:manipulation;box-shadow:0 6px 0 #0004}#light b{display:block;font-size:28px}#light.empty{background:#fff}#light.pulse{animation:pulse .9s infinite}
