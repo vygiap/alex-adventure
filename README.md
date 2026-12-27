@@ -8,7 +8,9 @@ It is a plain website with no build step. From this folder, run `python3 -m http
 
 Slide the left thumb to run, tap Jump, and drag elsewhere to look around. On a computer, use the arrow keys and the space bar.
 
-Progress is saved only in the browser on that device. There are no accounts, ads or tracking.
+Progress is saved only in the browser on that device. There are no accounts or ads, and nothing is sent anywhere.
+
+The game also keeps play notes on the device: each answer, how long it took, where lives were lost and what was read. They never hold the scout's name. Under "For grown-ups" there is a short summary, and a grown-up can share or copy the whole play report by hand, or clear it.
 
 ## Where things are
 
@@ -32,10 +34,12 @@ Progress is saved only in the browser on that device. There are no accounts, ads
 | `js/main.js` | The order of the chapter, menus and free building |
 | `js/world.js` | The camp, people, light and camera |
 | `js/ui.js` | Panels, tap-a-word help, speech and sounds |
+| `js/log.js` | The play notes: what is kept, and for how long |
+| `js/report.js` | The summary for grown-ups and the play report, made from the play notes |
 | `js/save.js` | Saving, and the results shown under "For grown-ups" |
 
 ## Test it
 
-`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Plans `e` and `f` go through the Crystal Caves, on the normal and the hard trail, and `g` and `h` do the same in the Fire Fields. Plans `k` and `l` take the two ways across the Misty Marsh, on the normal and the hard trail, and `m` and `n` do the same up the Snowy Mountain. Plan `i` guesses, and checks that guessing never gets past a sum or a clue puzzle. Plan `j` does awkward things, such as pausing on a ride, turning back, skipping a chapter and closing the game half way. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
+`node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Plans `e` and `f` go through the Crystal Caves, on the normal and the hard trail, and `g` and `h` do the same in the Fire Fields. Plans `k` and `l` take the two ways across the Misty Marsh, on the normal and the hard trail, and `m` and `n` do the same up the Snowy Mountain. Plan `i` guesses, and checks that guessing never gets past a sum or a clue puzzle. Plan `j` does awkward things, such as pausing on a ride, turning back, skipping a chapter and closing the game half way. Plan `log` checks the play notes and the play report. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. It needs [Playwright](https://playwright.dev).
 
 The 3D library is [three.js](https://threejs.org) 0.170.0 (MIT licence, in `vendor/`). All the art and music is original and made by the code.

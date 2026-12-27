@@ -39,8 +39,8 @@ class Clue {
   get right() { return this.places.indexOf(0); }
   next() { this.wrong = ''; this.read = 0; this.draw(); this.dress(); }
   // The first mistake at each puzzle is free, except on the hard trail. It costs more reading instead of a life.
-  miss(why) { if (this.wrong || this.done) return; this.wrong = why; this.free = !this.missed && !this.t.hard; this.missed = true; note('clues', 'wrong'); }
-  solve() { if (this.done || this.wrong) return; this.done = true; note('clues', 'done'); this.t.onSolved?.(this); }
+  miss(why) { if (this.wrong || this.done) return; this.wrong = why; this.free = !this.missed && !this.t.hard; this.missed = true; note('clues', 'wrong', { ask: this.kind, why }); }
+  solve() { if (this.done || this.wrong) return; this.done = true; note('clues', 'done', { ask: this.kind, go: this.missed ? 1 : 0 }); this.t.onSolved?.(this); }
   // When the player is back on the path, and whatever sank is up again, the game talks about the mistake.
   move(dt, p) { if (!this.wrong) return; p.stun = Math.max(p.stun, .1); if (!this.t.wet && p.ground && !this.sinking.some(r => r.gone)) this.t.onWrong?.(this); }
 }
