@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { SIGNS } from './story.js';
 import { play } from './ui.js';
-import { pick, shuffle, chance } from './chance.js';
+import { pick, shuffle, chance, partners } from './chance.js';
 import { noteStones, sums, pace, back } from './caves.js';
 import { bombs, lift, sinkers } from './fire.js';
 
@@ -176,7 +176,7 @@ export function trek(t) {
   t.level = 2; t.site('repair'); t.path(4);
   t.fork(SIGNS.snow, [
     { id: 'windy', tip: 'Wind and falling planks', short: 'Windy ridge', col: 0x3f7fa8, goal: 'Climb up to the ridge', build: () => { t.cp('Climb the rocks'); t.path(3); t.climb(3); t.path(3, { quiet: true }); t.cp('Hide behind a wall when the wind blows'); t.path(3, { quiet: true }); windy(t, h ? 4 : 3); t.path(4, { quiet: true }); t.cp('Run! The planks fall'); t.path(3); t.crumble(h ? [0, 1.2, 0, -1.2] : [0, 1, 0], .75); t.path(4); } },
-    { id: 'icicle', land: 'ice', tip: 'Icicles and numbers', short: 'Ice cave', col: 0x5a6fb8, goal: 'Go into the ice cave', build: () => { t.cp('Icicles are falling! Keep off the blue marks'); icicles(t, 24, h ? 3 : 2); t.path(4, { quiet: true }); t.cp('Jump on the answers'); t.path(4); t.stones(h ? 6 : 4, shuffle([3, 4, 6, 7, 8]).slice(0, h ? 4 : 3), 1.8); t.path(4, { quiet: true }); t.cp('Slide on the ice! Steer around the holes'); t.path(3, { quiet: true }); ice(t, h ? 4 : 2); t.path(4); } }
+    { id: 'icicle', land: 'ice', tip: 'Icicles and numbers', short: 'Ice cave', col: 0x5a6fb8, goal: 'Go into the ice cave', build: () => { t.cp('Icicles are falling! Keep off the blue marks'); icicles(t, 24, h ? 3 : 2); t.path(4, { quiet: true }); t.cp('Jump on the answers'); t.path(4); t.stones(h ? 6 : 4, partners(h ? 6 : 4, h ? 4 : 3), 1.8); t.path(4, { quiet: true }); t.cp('Slide on the ice! Steer around the holes'); t.path(3, { quiet: true }); ice(t, h ? 4 : 2); t.path(4); } }
   ]);
   mug(t);
   // Level 3: the blizzard.

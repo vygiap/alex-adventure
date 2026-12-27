@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { ASK, SIGNS } from './story.js';
 import { play } from './ui.js';
-import { pick, shuffle } from './chance.js';
+import { pick, shuffle, partners } from './chance.js';
 import { noteStones, sums, pace, back } from './caves.js';
 
 const HOT = [0xff7a1c, 0xffb03a], ROCK = [0x6b5a5c, 0x5e4e50], LANES = [-2, 0, 2], MOTHER = 0x8a3a5a, wide = { magma: true, wide: true };
@@ -70,7 +70,7 @@ function glide(t, plan, { flyer = false, drop = 5 } = {}) {
   }
   let f = a + 15; for (const k of plan) {
     const ff = k === 'S' ? f + 24 : f, y = at(ff);
-    if (k === 'S') { c.bars.push(sums(t, ff, ['table', 'divide', 'addsub'], (text, x) => t.label(text, x, ff, y + H + .95, { flat: false, size: 1.3, wide: 1.4, bg: '#ffc247' }))); f += 36; }
+    if (k === 'S') { c.bars.push(sums(t, ff, ['table', 'divide'], (text, x) => t.label(text, x, ff, y + H + .95, { flat: false, size: 1.3, wide: 1.4, bg: '#ffc247' }))); f += 36; }
     else {
       const free = pick([0, 1, 2]); t.cx = X - 400; const keep = t.top; t.top = y; t.spark(LANES[free], ff, 1); t.top = keep;
       LANES.forEach((x, i) => { if (i === free) return; const m = t.mesh(x, ff, 1.1, 9, 1.1, y - 2, 0xff8d24, true), n = t.mesh(x, ff, .6, 9, 1.3, y - 1.6, 0xffd060, true); t.moving.push({ move: () => { const s = Math.sin(t.clock * 7 + ff + i) * .7; m.position.y = y - 1.8 + s; n.position.y = y - 1.4 + s; } }); });
@@ -158,7 +158,7 @@ function nest(t) {
 
 // --- the Fire Fields, from start to finish ------------------------------------------------------------
 export function burn(t) {
-  const h = t.hard, table = (n, k) => { t.cp('Jump on the answers'); t.path(4); t.stones(n, shuffle([3, 4, 6, 7, 8, 9]).slice(0, k), 1.7); t.path(3); };
+  const h = t.hard, table = (n, k) => { t.cp('Jump on the answers'); t.path(4); t.stones(n, partners(n, k), 1.7); t.path(3); };
   const note = (event, goal) => { t.cp(goal, { event }); t.notes.push([t.X + 1.7, t.f + 3, t.top]); t.path(6, { quiet: true }); };
   Object.assign(t, { flyers: [], shelters: [], land: 'fire', gapStyle: { magma: true }, level: 1 }); t.hidden = p => t.shelters.some(([a, b, x]) => -p.z > a && -p.z < b && Math.abs(p.x - x) < 3);
   // Level 1: the ash field.

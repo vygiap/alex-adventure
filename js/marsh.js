@@ -3,7 +3,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { CLUES, PICTURES, SIGNS } from './story.js';
 import { note } from './save.js';
 import { play } from './ui.js';
-import { pick, shuffle } from './chance.js';
+import { pick, shuffle, partners } from './chance.js';
 import { noteStones, sums } from './caves.js';
 import { sinkers } from './fire.js';
 
@@ -157,7 +157,7 @@ export function wade(t) {
   ]);
   t.gate('The reed gate', ['maths', 'read']); story('mnote2', 'Read the next page');
   // Level 3: thick mist.
-  t.level = 3; { const c = new Clue(t, 'door3'), from = t.cps.length; slip(t, c, 0); t.cp('Jump on the answers'); t.path(4); t.stones(h ? 8 : 5, shuffle([3, 4, 6, 7, 8, 9]).slice(0, 4), 1.7); t.path(4, { to: -2 }); slip(t, c, 1); t.cp('Ride the floating logs'); t.path(3); t.rafts(2, 1); t.path(4, { to: 0 }); slip(t, c, 2); doors(t, c); for (const q of t.cps.slice(from)) q.mist = true; }
+  t.level = 3; { const c = new Clue(t, 'door3'), from = t.cps.length; slip(t, c, 0); t.cp('Jump on the answers'); t.path(4); t.stones(h ? 8 : 5, partners(h ? 8 : 5, 4), 1.7); t.path(4, { to: -2 }); slip(t, c, 1); t.cp('Ride the floating logs'); t.path(3); t.rafts(2, 1); t.path(4, { to: 0 }); slip(t, c, 2); doors(t, c); for (const q of t.cps.slice(from)) q.mist = true; }
   t.path(4, { quiet: true }); t.site('bridge'); t.path(4, { quiet: true });
   // Level 4: Dot's home, the flood and the boat.
   t.level = 4; t.gate('The village gate', ['maths', 'maths']); story('mnote3', 'Read the last page');
