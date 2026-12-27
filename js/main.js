@@ -121,6 +121,7 @@ async function walk(id, hard = false, run = null, caves = run?.caves) {
     trail.onReach = reached; trail.onSpark = () => { keepRun(); S.save(); hud(); }; trail.onStones = () => { bump('stones'); hud(); }; trail.onRow = hud; trail.onSplash = splashed; trail.onAnimal = greet; trail.onGate = gate; trail.onSite = make; trail.onMoth = moth; trail.onAsk = q => toast(`Steer to the answer: ${q.ask}`, 9000, 'sum'); trail.onRide = c => { bump(c.star ? 'comet' : c.giant ? 'carried' : c.sled ? 'sled' : c.boat ? 'boat' : 'cart'); hud(); }; trail.onWrong = wrongWay; trail.onSolved = solved; trail.onYeti = snowfight; trail.onGiant = giant; trail.onShade = () => { bump('shade'); toast('You lit it up!', 1500, 'good'); hud(); }; trail.onSay = t => toast(t, 3000, 'bad'); trail.onMug = cocoa; for (const k of st().run.mugs || []) trail.mugs?.[k]?.take(); if (trail.treasure && st().seen.includes(caves === 'snow' ? 'yeti' : 'dot')) hideEmber(); trail.onSum = sum; trail.onZip = () => { bump('zip'); hud(); }; if (trail.wrenAt) { const [x, f, T] = trail.wrenAt; world.person('wren', [x, -f], LOOK.wren); world.people.wren.base = T; world.people.wren.turn = 0; } if (trail.ember && st().seen.includes('nest')) trail.ember.material = trail.colMat(0x6b4a44); if (trail.lid && st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive;
   });
   if (!trail) { busy = false; bigText = ''; return hud(); }
+  if (trail.giant && st().run.stage && st().run.stage < 3) trail.cps.find(c => c.boss).goal = STAGE[st().run.stage];
   hello.clear(); $('toast').hidden = true; reached(trail.now, false, null);
 }
 function leave() { world.desk = null; world.darkTo = 0; world.removePerson('wren'); document.body.classList.remove('cave', 'fire', 'marsh', 'snow', 'sky'); world.mist = 0; world.shake = 0; player.riding = player.inCart = false; if (!trail) return; trail.remove(); trail = null; world.course = null; world.mothAt = null; document.body.classList.remove('wild'); $('helpme').hidden = true; }
@@ -203,7 +204,7 @@ async function giant(what, why) {
   if (what === 'stuck') return set('His foot is stuck! Tap Throw 3 times'); if (what === 'clue') return set('Find the weak stone. Tap Throw'); if (what === 'kneel') return set('He is kneeling! Run to the Build sign');
   // Every stage that is won gives a lost life back. The next one starts with an empty lantern.
   if (what === 'stage' || what === 'done') {
-    r.stage = g.round; const more = r.lives < LIVES; if (more) r.lives++; if (what === 'done') { if (!g.hurt && !r.fell) bump('giant'); if (!hasBoots()) { st().trophies.push('giant'); dress(); } S.save(); return set('You beat the Stone Giant!'); }
+    r.stage = g.round; const more = r.lives < LIVES; if (more) r.lives++; if (what === 'done') { if (!r.hurt && !r.fell) bump('giant'); if (!hasBoots()) { st().trophies.push('giant'); dress(); } S.save(); return set('You beat the Stone Giant!'); }
     r.light = 0; S.save(); toast(`Stage ${g.round + 1}! ${more ? 'You won a life back. ' : ''}The wind blew out your lantern.`, 4000, more ? 'good' : ''); return set(STAGE[g.round]);
   }
   if (busy) return; busy = true; controls.reset(); trail.safe = 2.5;
@@ -243,7 +244,7 @@ $('whistle').onpointerdown = e => { e.preventDefault(); whistle(); }; $('whistle
 async function splashed(a) {
   const r = st().run; if (!r || r.lives < 1) return;
   if (trail.now.clue?.wrong && trail.now.clue.free) { trail.splashes--; toast(`${a?.say || 'Splash!'} No life lost this time.`, 3500); return; }
-  r.lives--; r.lost = (r.lost || 0) + 1; r.slips = trail.splashes; if (a?.kind === 'moth') r.caught = true; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || (trail.now.boss && !trail.yeti) || r.lives < 1;
+  if (trail.now.boss && trail.giant) r.hurt = true; r.lives--; r.lost = (r.lost || 0) + 1; r.slips = trail.splashes; if (a?.kind === 'moth') r.caught = true; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || (trail.now.boss && !trail.yeti) || r.lives < 1;
   const left = r.lives === 1 ? 'This is your last life!' : `${r.lives} lives left.`;
   if (r.lives > 0) { if (a || $('toast').hidden) toast(`${a ? a.say ? a.say : a.kind === 'moth' ? 'The moths caught you! Keep running.' : `Ouch! Don't touch the ${ANIMALS[a.kind].name.toLowerCase()}.` : trail.caves === 'fire' ? 'Too hot!' : trail.caves === 'sky' ? 'You fell through the clouds!' : 'Splash!'} ${left}`, 3500, a ? 'bad' : ''); return; }
   busy = true; controls.reset(); r.fell = true; const { from, hard, caves } = r, again = from === 'main-0' ? null : { id: from, hard, from, lives: LIVES, whole: false, secs: 0, caves, stage: hard ? 0 : r.stage, fell: true, slip: r.slip, mugs: r.mugs }, level = trail.now.level; await wait(1300); if (!trail) return; if (r.day) return dayOver(false); st().run = null; S.save();
