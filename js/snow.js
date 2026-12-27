@@ -57,7 +57,7 @@ function rope(t, len, rise) {
   const z = { f0, y0, f1, y1, wx: t.X, u: -1, grip: t.mesh(0, f0, .7, .14, .14, y0 + 1.75, 0xd9480f), lane: t.lane }; t.foxes.push(z); t.way(0, f0, y0, { zip: z }); for (const u of [.25, .5, .75]) t.spark(0, f0 + (f1 - f0) * u, rise * u + .9); t.top = y1; t.path(5, { quiet: true });
 }
 // A mug of hot chocolate. It gives one life back.
-function mug(t, x = 0) {
+export function mug(t, x = 0) {
   const f = t.f - 2, T = t.top, X = t.X + x, g = new THREE.Group(), box = (w, h, d, a, y, z, c, glow) => { const m = new THREE.Mesh(t.world.cube, glow ? t.glowMat(c) : t.colMat(c)); m.scale.set(w, h, d); m.position.set(a, y, z); g.add(m); return m; };
   box(.6, .6, .6, 0, 0, 0, 0xd64933); box(.48, .06, .48, 0, .3, 0, 0x5a3422); box(.2, .1, .2, -.08, .36, .04, 0xffffff); box(.12, .36, .14, .4, 0, 0, 0xd64933); const steam = [0, 1, 2].map(i => box(.12, .12, .12, 0, .6 + i * .3, 0, 0xffffff, true)), lane = t.lane, o = { mug: true, got: false, take() { o.got = true; g.visible = false; g.userData.off = true; } };
   g.position.set(X, T + .7, -f); t.add(g, f); (t.mugs ??= []).push(o);

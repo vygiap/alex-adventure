@@ -173,3 +173,9 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .cave.snow #sky,.cave.snow #skynight{background:linear-gradient(#5f8fc0,#a9cbe2 42%,#cfe0ea 58%)}
 /* A square cut into 100 parts, for hundredths */
 .hundred{grid-template-columns:repeat(10,1fr);width:min(200px,24vh);gap:0;border:2px solid var(--ink)}.hundred i{border:1px solid var(--ink);border-radius:0}.hundred .off{background:#fff}
+/* The Sky Islands: the star lantern, and how much stone the giant has left */
+.cave.sky #sky,.cave.sky #skynight{background:linear-gradient(#17123c,#3a2c72 40%,#8a5f9f 60%)}
+#light{position:absolute;right:calc(56px + env(safe-area-inset-right,0px));bottom:calc(196px + var(--safe-b));width:104px;height:104px;border-radius:50%;background:#fff3a0;color:var(--ink);font-size:20px;font-weight:800;line-height:1.1;padding:0;pointer-events:auto;touch-action:manipulation;box-shadow:0 6px 0 #0004}#light b{display:block;font-size:28px}#light.empty{background:#fff}#light.pulse{animation:pulse .9s infinite}
+#boss{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));top:calc(76px + var(--safe-t));display:flex;align-items:center;gap:14px;background:#173a3ae6;color:#fff;border-radius:16px;padding:9px 16px;pointer-events:none;font-size:18px;white-space:nowrap}#boss[hidden]{display:none}#boss span{display:flex;gap:4px}#boss i{width:20px;height:18px;border-radius:5px;background:#aeb7c0;box-shadow:inset 0 -5px 0 #0003}#boss i:nth-child(3n):not(:last-child){margin-right:7px}#boss i.gone{background:#ffffff26;box-shadow:none}
+.reading #boss{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#light.pulse{animation:none}}
