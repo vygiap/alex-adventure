@@ -420,7 +420,7 @@ export class World {
     if (this.cam.fov !== fov) { this.cam.fov = fov; this.cam.far = crs ? 340 : 120; }
     this.cam.position.set(this.focus.x + Math.sin(this.yaw) * d * out, this.focus.y + d * up, this.focus.z + Math.cos(this.yaw) * d * out);
     // Rise above the trees to look at the beacon on its mountain.
-    this.rise = crs ? (this.rise || 0) + ((this.vista && crs.mark ? 1 : 0) - (this.rise || 0)) * (1 - Math.exp(-dt * 1.8)) : 0; const peak = crs?.mark?.position, high = this.rise;
+    this.rise = crs ? (this.rise || 0) + ((this.vista && crs.mark ? 1 : 0) - (this.rise || 0)) * (1 - Math.exp(-dt * 1.8)) : 0; const peak = crs?.mark?.position; if (!peak) this.rise = 0; const high = this.rise;
     if (high > .002) { this.cam.position.lerp(new THREE.Vector3(peak.x - 14, peak.y + 30, this.focus.z - 4), high); this.cam.lookAt(this.focus.clone().lerp(new THREE.Vector3(peak.x, peak.y + 20, peak.z), high)); } else { this.lookUp = (this.lookUp || 0) + ((desk ? 0 : crs?.now.up || 0) - (this.lookUp || 0)) * near; this.cam.lookAt(this.focus.x, this.focus.y + this.lookUp, this.focus.z); }
     this.insetNow = this.insetNow.map((v, i) => v + (this.inset[i] - v) * ease);
     this.cam.setViewOffset(innerWidth, innerHeight, this.insetNow[0] / 2, this.insetNow[1] / 2, innerWidth, innerHeight);

@@ -22,7 +22,7 @@ let p;
   const settle = async () => {
     for (let i = 0; i < 150; i++) {
       const s = await p.evaluate(() => {
-        const panel = document.querySelector('#panel'), quiz = document.querySelector('.answers'); if (panel.hidden && !game.busy && !game.fading) return 'free'; if (document.querySelector('.sum')) return 'sum';
+        const panel = document.querySelector('#panel'), quiz = document.querySelector('.answers'); if (panel.hidden && !game.busy && !game.fading) return 'free'; if (!panel.hidden && document.querySelector('.sum')) return 'sum';
         if (quiz && !quiz.inert) [...quiz.children].find(b => b.textContent === game.quiz.right)?.click(); else if (!quiz || !quiz.inert) [...panel.querySelectorAll('button.main')].find(b => !b.disabled)?.click(); else [...panel.querySelectorAll('button.main')].find(b => !b.disabled)?.click(); return '';
       });
       if (s) return; await p.waitForTimeout(110); await run(2);
@@ -34,16 +34,16 @@ let p;
   const pick = name => p.click(`#bag button[aria-label="${name}"]`), held = () => p.evaluate(() => !!document.querySelector('#bag .on')), hold = async name => { if (!await held()) await pick(name); };
   const type = async n => { await p.waitForTimeout(100); for (const d of String(n)) await p.keyboard.press(d); await p.click('.sum .main'); await p.waitForTimeout(80); };
   const slip = async n => { if (!wrong) return; await type(n); await p.waitForTimeout(3300); };
-  const travel = async room => { await p.click('#bmap'); await p.waitForTimeout(80); await p.click(`.rooms button:has-text("${room}")`); await settle(); await run(10); };
-  const through = async (x, z) => { await p.evaluate(([x, z]) => game.player.put(game.castle.X + x, 0, z), [x, z]); await run(2); await settle(); await run(20); };
+  const travel = async room => { await settle(); await p.click('#bmap'); await p.waitForTimeout(80); await p.click(`.rooms button:has-text("${room}")`); const to = { 'Great Hall': 'hall' }[room] || room.toLowerCase(); await p.waitForFunction(to => game.castle.id === to && !game.fading, to); await settle(); await run(10); };
+  const through = async (x, z) => { const from = await p.evaluate(([x, z]) => { game.player.put(game.castle.X + x, 0, z); return game.castle.id; }, [x, z]); for (let i = 0; i < 40 && await p.evaluate(f => game.castle.id === f, from); i++) { await run(2); await p.waitForTimeout(60); } await settle(); await run(20); };
   const room = async id => assert(await p.evaluate(() => game.castle.id) === id, 'should be in the ' + id);
   // Sir Clank walks in. Hide until he is gone.
-  const hide = async () => { await run(330); assert(await p.evaluate(() => !!game.castle.visit), 'Sir Clank comes'); await settle(); await at('hide'); await act(); await run(1920); assert(await p.evaluate(() => !game.castle.visit && !game.castle.run.found), 'hiding works'); };
+  const hide = async () => { const was = (await visit()).found; await run(330); assert(await p.evaluate(() => !!game.castle.visit), 'Sir Clank comes'); await settle(); await at('hide'); await act(); await run(1920); assert(await p.evaluate(was => !game.castle.visit && game.castle.run.found === was, was), 'hiding works'); };
 
   const chests = async () => {
     const all = [null, 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert'];
     for (const [n, k] of all.entries()) {
-      if (k) await p.evaluate(k => game[k](false), k); else { await p.click('#bmap'); await p.click('text=Walk the whole trail'); }
+      if (k) await p.evaluate(k => { game[k](false); }, k); else { await p.click('#bmap'); await p.click('text=Walk the whole trail'); }
       await p.waitForFunction(k => game.trail && !game.fading && (game.trail.caves === k || !k || k === 'caves'), k); await p.waitForTimeout(100); await settle();
       const spot = await p.evaluate(() => { const t = game.trail, h = t.hidden; if (!h) return null; let i = 0; t.cps.forEach((c, k) => { if (!c.lane && c.f < h.f) i = k; }); t.start(game.player, i); game.player.put(h.x - 2, h.top + .1, -h.f + 2.4); for (let i = 0; i < 20; i++) game.tick(1 / 60); return h.f; });
       assert(spot, `a chest in chapter ${n + 1}`); await shot('chest' + (n + 1)); await p.evaluate(() => { const h = game.trail.hidden; game.player.put(h.x - .9, h.top + .05, -h.f); game.tick(1 / 60); }); await p.waitForTimeout(200);
@@ -62,7 +62,7 @@ let p;
   };
 
   const castle = async () => {
-    await p.evaluate(h => game.enterCastle(h), hard); await settle(); await run(30); await shot('hall');
+    await p.evaluate(h => { game.enterCastle(h); }, hard); await settle(); await run(30); await shot('hall');
     await at('note'); await act(); await settle(); await at('jug', -1.3, -.2); await act();
     await travel('Kitchen'); await shot('kitchen'); await at('pot', 0, 1.1); await pick('the empty jug'); await act(); await slip(1); await type((await visit()).cups * 2); await settle();
     if (wrong) for (const k of ['oven', 'window', 'sink']) { if (k === (await visit()).bucket) continue; await at('ice-' + k, 0, 1.1); await act(); await p.waitForTimeout(100); await settle(); await at('pot', 0, 1.1); if (!await held()) await p.click('#bag button'); await act(); await settle(); }
