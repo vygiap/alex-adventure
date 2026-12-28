@@ -69,10 +69,10 @@ function footsteps(t, len) {
 
 // --- flying --------------------------------------------------------------------------------------------
 // plan: one letter for each thing on the way. R: storm clouds with one free lane. C: a curve of sparks. S: a sum, with an answer in each of three rings.
-// With a giant, the player sits on his shoulder. Without one, a cannon fires the player up on a star.
-function flight(t, plan, { rise = 0, giant = null, far } = {}) {
-  t.path(5, { quiet: true }); const X = t.X, T = t.top, f0 = t.f - .8, len = [...plan].reduce((n, k) => n + (k === 'S' ? 36 : 16), 18), a = t.f; t.top = T + rise; t.gap(len, { fly: true, deep: true }); const y1 = t.top, f1 = t.f + 1.2, u = f => clamp((f - f0) / (f1 - f0), 0, 1), arc = giant ? f => SHOULDER * Math.min(1, (f - f0) / 5, (f1 - f) / 7) : f => Math.sin(u(f) * Math.PI) * 6;
-  const c = { f0, f1, wx: X, T, x: 0, v: 0, u: -1, f: f0, bars: [], bumps: 0, star: !giant, giant, ride: glide, at: f => T + rise * u(f) + Math.max(0, arc(f)), ground: f => T + rise * u(f) }, g = c.g = new THREE.Group(), box = maker(t, g); g.position.set(X, T, -f0); t.g.add(g);
+// With a giant, the player sits on his shoulder. Without one, a cannon fires the player up on a star. A whale is carried like a giant: `lift` is how high it swims, and `leap` how high it jumps out of the water at the end.
+export function flight(t, plan, { rise = 0, giant = null, whale = false, lift = SHOULDER, leap = 0, storm, say = 'Zap! Steer around the storm clouds.' } = {}) {
+  t.path(5, { quiet: true }); const X = t.X, T = t.top, f0 = t.f - .8, len = [...plan].reduce((n, k) => n + (k === 'S' ? 36 : 16), leap ? 40 : 18), a = t.f; t.top = T + rise; t.gap(len, { fly: true, deep: true }); const y1 = t.top, f1 = t.f + 1.2, u = f => leap ? f < f1 - 24 ? clamp((f - f0) / (f1 - 24 - f0), 0, 1) * .7 : clamp(.7 + (f - f1 + 24) / 80, 0, 1) : clamp((f - f0) / (f1 - f0), 0, 1), arc = giant ? f => lift * Math.min(1, (f - f0) / 5, (f1 - f) / 7) + leap * Math.sin(clamp((f - f1 + 24) / 24, 0, 1) * Math.PI) : f => Math.sin(u(f) * Math.PI) * 6;
+  const c = { f0, f1, wx: X, T, x: 0, v: 0, u: -1, f: f0, bars: [], bumps: 0, star: !giant, giant, whale, say, ride: glide, at: f => T + rise * u(f) + Math.max(0, arc(f)), ground: f => T + rise * u(f) }, g = c.g = new THREE.Group(), box = maker(t, g); g.position.set(X, T, -f0); t.g.add(g);
   if (!giant) {
     for (const r of [0, Math.PI / 4]) box(1.3, .3, 1.3, 0, 0, 0, GOLD, true).rotation.y = r; box(.7, .34, 2.1, 0, 0, 0, 0xfff3a0, true); box(2.1, .34, .7, 0, 0, 0, 0xfff3a0, true);
     const k = t.mesh(0, f0 + 1.2, 2.2, 2.2, 3.4, T + .7, 0x39444c); k.rotation.x = .5; for (const s of [-1, 1]) { t.mesh(s * 1.35, f0 + .7, .4, 1.7, 1.7, T + .6, 0x8a5a33); t.mesh(s * 1.35, f0 + .7, .44, .5, .5, T + .6, GOLD, true); } const rim = t.mesh(0, f0 + 2.7, 2.5, 2.5, .5, T + 1.5, GOLD); rim.rotation.x = .5; show(g, false);
@@ -81,7 +81,7 @@ function flight(t, plan, { rise = 0, giant = null, far } = {}) {
     const ff = k === 'S' ? f + 24 : f, y = c.at(ff) + .9, top = t.top; t.top = y;
     if (k === 'S') { for (const x of LANES) for (let i = 0; i < 10; i++) { const q = i / 10 * Math.PI * 2; t.mesh(x + Math.cos(q) * .95, ff + .3, .26, .26, .26, y + .5 + Math.sin(q) * 1.05, GOLD, true); } c.bars.push(sums(t, ff, ['table', 'divide'], (text, x) => t.label(text, x, ff + .25, y + .55, { flat: false, size: 1.15, wide: 1.4, bg: '#fff3a0' }))); }
     else if (k === 'C') { const s = pick([-1, 1]); for (const d of [-4, -1.4, 1.2, 3.8]) { t.top = c.at(ff + d); t.spark(s * Math.sin((d + 4) / 7.8 * Math.PI) * 2, ff + d, 1); } }
-    else { const free = pick([0, 1, 2]); LANES.forEach((x, i) => { if (i === free) { t.top = c.at(ff); return t.spark(x, ff, 1); } t.mesh(x, ff, 1.8, 1, 1.3, y, 0x4a4470); t.mesh(x - .3, ff, 1.1, .8, 1.1, y + .7, 0x5a5484); t.mesh(x + .2, ff - .1, .22, 1, .2, y - .9, 0xffe14a, true); }); c.bars.push({ f: ff, lanes: LANES.map((_, i) => i === free) }); }
+    else { const free = pick([0, 1, 2]); LANES.forEach((x, i) => { if (i === free) { t.top = c.at(ff); return t.spark(x, ff, 1); } if (storm) return storm(t, x, ff, y); t.mesh(x, ff, 1.8, 1, 1.3, y, 0x4a4470); t.mesh(x - .3, ff, 1.1, .8, 1.1, y + .7, 0x5a5484); t.mesh(x + .2, ff - .1, .22, 1, .2, y - .9, 0xffe14a, true); }); c.bars.push({ f: ff, lanes: LANES.map((_, i) => i === free) }); }
     t.top = top; f += k === 'S' ? 36 : 16;
   }
   t.carts.push(c); t.way(0, f0, T, { cart: c }); t.path(4, { hw: 4, quiet: true }); return c;
@@ -95,10 +95,10 @@ function glide(t, c, dt, p) {
   for (const b of c.bars) {
     if (b.q && !b.told && c.f > b.f - 30) { b.told = true; t.onAsk?.(b.q); }
     if (b.past || c.f < b.f) continue; b.past = true; const ok = b.lanes[clamp(Math.round(c.x / 2) + 1, 0, 2)]; if (b.q) t.onSum?.(b.q, ok);
-    if (!ok) { c.bumps++; c.v = 3; t.crash(p, b.q ? `${b.q.why}. Here comes a new one.` : 'Zap! Steer around the storm clouds.'); if (b.q) { back(c, b); break; } } else if (b.q) t.world.burst(p.x, p.y + 1, p.z, LIGHT, 16);
+    if (!ok) { c.bumps++; c.v = 3; t.crash(p, b.q ? `${b.q.why}. Here comes a new one.` : c.say); if (b.q) { back(c, b); break; } } else if (b.q) t.world.burst(p.x, p.y + 1, p.z, LIGHT, 16);
   }
-  if (c.giant) { c.step += dt * c.v * .32; if (c.step > 1) { c.step = 0; play('bump'); t.world.shake = Math.max(t.world.shake || 0, .12); } }
-  const y = c.at(c.f); p.put(c.wx + c.x, y + (c.giant ? Math.abs(Math.sin(c.step * Math.PI)) * .25 : .35), -c.f); p.turn = Math.PI; p.riding = p.inCart = true; c.g.position.set(p.x, p.y - .15, p.z); c.g.rotation.set(0, t.clock * 1.5, -s * .3); c.giant?.carry(c, s, dt);
+  if (c.giant && !c.whale) { c.step += dt * c.v * .32; if (c.step > 1) { c.step = 0; play('bump'); t.world.shake = Math.max(t.world.shake || 0, .12); } }
+  const y = c.at(c.f); p.put(c.wx + c.x, y + (c.giant && !c.whale ? Math.abs(Math.sin(c.step * Math.PI)) * .25 : .35), -c.f); p.turn = Math.PI; p.riding = p.inCart = true; c.g.position.set(p.x, p.y - .15, p.z); c.g.rotation.set(0, t.clock * 1.5, -s * .3); c.giant?.carry(c, s, dt);
   if (c.f >= c.f1) { c.u = -1; c.done = true; show(c.g, !!c.giant); p.riding = p.inCart = false; p.put(c.wx + c.x * .5, c.at(c.f1) + .5, -(c.f1 + 1.6)); p.vz = -3; if (!c.bumps) t.onRide?.(c); } return true;
 }
 
@@ -134,7 +134,7 @@ export function heavens(t) {
   t.weather = p => { dark.visible = t.now.level < 4; for (let i = 0; i < n; i++) { const a = rnd(i, 1) * Math.PI * 2, h = rnd(i, 2) ** 1.4 * 120 - 6, s = (.35 + rnd(i, 3) * .6) * (.75 + Math.sin(t.time * 2 + i * 1.9) * .25); M.makeScale(s, s, s).setPosition(p.x + Math.cos(a) * 190, p.y + h, p.z + Math.sin(a) * 190); m.setMatrixAt(i, M); } m.instanceMatrix.needsUpdate = true; };
 }
 // A tent and a fire. The player starts again from here.
-function camp(t) {
+export function camp(t) {
   t.cp('Rest camp! You start again from here', { camp: true }); const f = t.f + 4, T = t.top; for (let y = 0; y < 4; y++) t.mesh(-3.2, f + 1, 3 - y * .8, .6, 3, T + .3 + y * .6, y % 2 ? 0xfff4dc : 0xe8663c); for (const [x, d] of [[-.5, 0], [.5, 0], [0, .5], [0, -.5]]) t.mesh(3 + x, f + d, .4, .3, .4, T + .15, 0x8f9793); const fire = t.mesh(3, f, .5, .9, .5, T + .5, 0xff8d24, true), core = t.mesh(3, f, .28, .6, .28, T + .9, GOLD, true); t.solid(-3.2, f + 1, 3, 3, T + 2, 2); t.solid(3, f, 1.2, 1.2, T + .7, .7);
   t.moving.push({ move: () => { fire.scale.y = .9 + Math.sin(t.clock * 11) * .16; core.position.y = T + .95 + Math.sin(t.clock * 14) * .08; } }); t.path(11, { hw: 5, quiet: true });
 }

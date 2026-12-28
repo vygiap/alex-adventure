@@ -179,3 +179,9 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .reading #boss{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#light.pulse{animation:none}}
 @media(orientation:portrait){#boss{top:calc(126px + var(--safe-t))}#boss:not([hidden])~#toast{top:calc(182px + var(--safe-t))}}
+
+/* The Deep Blue Bay: above the water, under the water, and the bubble that catches one fall */
+.cave.sea #sky,.cave.sea #skynight{background:linear-gradient(#5fb0dc,#bfe3ee 46%,#e6f1ea 58%)}
+.cave.sea.under #sky,.cave.sea.under #skynight{background:linear-gradient(#1a7fa8,#0d5a85 45%,#083f66)}
+#tally #bubble{flex:none;width:26px;min-width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 14%,#bff0ff 16% 40%,#5fc4ea);box-shadow:0 0 0 2px #fff}#bubble[hidden]{display:none}
+#boss.eight i{background:#d978b4}
