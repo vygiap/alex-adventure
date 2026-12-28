@@ -17,9 +17,22 @@ export const PALETTE = [
   ['wood', 0xa8713f], ['stone', 0x9aa5a3], ['leaf', 0x4f9a4c], ['red', 0xd64933], ['blue', 0x3f7fc4],
   ['sand', 0xf0d28c], ['white', 0xf6f3ea], ['lamp', 0xffc247, true],
   // These come with badges.
-  ['gold', 0xe0a21c], ['purple', 0x7a4fc0], ['night', 0x232a3d], ['crystal', 0x7fe3ff, true]
+  ['gold', 0xe0a21c], ['purple', 0x7a4fc0], ['night', 0x232a3d], ['crystal', 0x7fe3ff, true],
+  // These come out of the hidden chests, for building a castle. The last word is the shape.
+  ['castle wall', 0x9794a3, false, 'wall'], ['window', 0x9794a3, false, 'window'], ['flag', 0xd64933, false, 'flag'], ['door', 0x8a5a33, false, 'door'], ['tower roof', 0x3f6fb0, false, 'roof'], ['iron gate', 0x59606b, false, 'gate'], ['banner', 0x7a2f8a, false, 'banner'], ['torch', 0xff9a2c, false, 'torch']
 ];
 
+// Each shape is a few boxes inside one block: [x, y, z, width, height, depth, colour, glow], measured from the middle of the block.
+export const SHAPES = {
+  wall: c => [[0, -.15, 0, 1, .7, 1, c], [-.33, .35, 0, .34, .3, 1, c], [.33, .35, 0, .34, .3, 1, c]],
+  window: c => [[0, 0, 0, 1, 1, .96, c], [0, 0, 0, .46, .62, 1.02, 0xffd98a, true], [0, 0, 0, 1.02, .62, .46, 0xffd98a, true], [0, -.36, 0, .6, .08, 1.1, 0xb8b4c4]],
+  flag: c => [[-.3, 0, 0, .1, 1, .1, 0x7a5230], [.08, .26, 0, .7, .42, .06, c], [-.3, .52, 0, .16, .1, .16, 0xffc247]],
+  door: c => [[0, 0, 0, 1, 1, .7, 0x827f8f], [0, -.06, 0, .7, .88, .78, c], [.2, -.05, 0, .1, .1, .86, 0xffc247], [0, .22, 0, .72, .08, .82, 0x59606b], [0, -.32, 0, .72, .08, .82, 0x59606b]],
+  roof: c => [[0, -.375, 0, 1.1, .25, 1.1, c], [0, -.125, 0, .82, .25, .82, c], [0, .125, 0, .54, .25, .54, c], [0, .375, 0, .26, .25, .26, c]],
+  gate: c => [...[-.4, -.13, .13, .4].map(x => [x, 0, 0, .1, 1, .12, c]), [0, .3, 0, 1, .1, .16, c], [0, -.3, 0, 1, .1, .16, c]],
+  banner: c => [[0, 0, 0, 1, 1, .8, 0x9794a3], [0, .04, 0, .6, .8, .9, c], [0, .1, 0, .24, .24, .94, 0xffc247]],
+  torch: c => [[0, -.1, 0, .16, .8, .16, 0x7a5230], [0, .3, 0, .36, .1, .36, 0x59606b], [0, .44, 0, .28, .3, .28, c, true]]
+};
 const crsDark = w => w.course ? w.darkTo || 0 : 0;
 
 export class World {
@@ -196,10 +209,12 @@ export class World {
       l.push([x, .45, z + .35, 0xffc247]); part(l, { size: 0.4 }); this.block(x, z);
     }
     if (name === 'ember6') part([[16.2, 10.6, 4, 0xffc247], [17.8, 10.6, 4, 0xffa52e], [17, 11.6, 4, 0xfff3a0]], { size: 0.8, glow: true });
-    // The trophy place: a stand for the boss of each chapter. So far there are the giant's boots, the octopus's bubble and the worm's golden bell.
-    if (name === 'trophies') { const l = [], a = []; for (let i = 0; i < 8; i++) { l.push([13.3 + i, .35, 12, i % 2 ? 0x8f9793 : 0x9aa3ad]); this.block(Math.round(13.3 + i), 12); } if (this.won.includes('giant')) for (const x of [0, .46]) a.push([18.07 + x, .86, 12, 0x8a939e], [18.07 + x, .86, 12.2, 0x8a939e], [18.07 + x, 1.1, 12, 0xffc247]); part(l, { size: .84 }); part(a, { size: .32 }); if (this.won.includes('octo')) { part([[19.3, 1.18, 12, 0x8fe4ff]], { size: .56, glow: true }); part([[19.14, 1.36, 12.32, 0xffffff]], { size: .12, glow: true }); } if (this.won.includes('worm')) { part([[20.3, .84, 12, 0xe0a21c]], { size: .5 }); part([[20.3, 1.12, 12, 0xffc247]], { size: .4 }); part([[20.3, 1.36, 12, 0xffc247], [20.3, .54, 12.2, 0x7a5230]], { size: .2 }); } }
+    // The trophy place: a stand for the boss of each chapter. So far there are the giant's boots, the octopus's bubble, the worm's golden bell and the castle key.
+    if (name === 'trophies') { const l = [], a = []; for (let i = 0; i < 9; i++) { l.push([12.4 + i, .35, 12, i % 2 ? 0x8f9793 : 0x9aa3ad]); this.block(Math.round(12.4 + i), 12); } if (this.won.includes('giant')) for (const x of [0, .46]) a.push([17.17 + x, .86, 12, 0x8a939e], [17.17 + x, .86, 12.2, 0x8a939e], [17.17 + x, 1.1, 12, 0xffc247]); part(l, { size: .84 }); part(a, { size: .32 }); if (this.won.includes('octo')) { part([[18.4, 1.18, 12, 0x8fe4ff]], { size: .56, glow: true }); part([[18.24, 1.36, 12.32, 0xffffff]], { size: .12, glow: true }); } if (this.won.includes('worm')) { part([[19.4, .84, 12, 0xe0a21c]], { size: .5 }); part([[19.4, 1.12, 12, 0xffc247]], { size: .4 }); part([[19.4, 1.36, 12, 0xffc247], [19.4, .54, 12.2, 0x7a5230]], { size: .2 }); }  if (this.won.includes('castle')) { part([[20.4, 1.3, 12, 0xffc247], [20.26, 1.3, 12, 0xffc247], [20.54, 1.3, 12, 0xffc247], [20.26, 1.44, 12, 0xffc247], [20.54, 1.44, 12, 0xffc247], [20.4, 1.52, 12, 0xffc247], [20.4, 1.16, 12, 0xffc247], [20.4, 1.02, 12, 0xffc247], [20.4, .88, 12, 0xffc247], [20.54, .88, 12, 0xffc247], [20.54, 1.02, 12, 0xffc247]], { size: .15 }); } }
     // The Stone Giant sits beside the beacon and guards it with everybody else.
     if (name === 'giant') { const S = [0x9aa3ad, 0x8a939e, 0x7c8591], l = []; for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) for (let z = 0; z < 2; z++) l.push([11 + x, 1.5 + y, 5 + z, S[(x + y + z) % 3]]); for (const x of [10, 14]) l.push([x, 3.5, 6, S[0]], [x, 2.5, 6.4, S[1]], [x, 1.5, 7, S[2]]); for (const x of [11, 13]) l.push([x, .5, 7, S[1]], [x, .5, 8, S[0]], [x, .5, 6, S[2]]); for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) for (let z = 0; z < 2; z++) l.push([11.5 + a, 5 + b, 5.2 + z, S[(a + b + z) % 3]]); part(l.map(([x, y, z, c]) => [x + 12, y, z - 3, c])); part([[23.6, 6.3, 2.2, 0x5c9a4f], [24.4, 6.3, 2.8, 0x5c9a4f], [24.6, 7, 2.4, 0xd68ad0], [24.6, 7.6, 2.4, 0xe6a3c8]], { size: .9 }); part([[23.65, 5.3, 3.62, 0x9fe4ff], [24.35, 5.3, 3.62, 0x9fe4ff]], { size: .3, glow: true }); part([[24, 2.9, 3.4, 0xffd98a]], { size: .6, glow: true }); for (let x = 22; x < 27; x++) for (let z = 2; z < 6; z++) this.block(x, z); }
+    // Sir Clank sits by the fire on most evenings.
+    if (name === 'clank') { const g3 = [[0, .3, .3, .8, .6, 1, 0x6f8092], [0, 1, 0, 1, .8, .7, 0x9fb0c0], [0, 1, .37, .2, .6, .06, 0xffc247], [0, .62, 0, 1.04, .14, .74, 0xffc247], [-.62, 1.05, .1, .3, .7, .4, 0x6f8092], [.62, 1.05, .1, .3, .7, .4, 0x6f8092], [0, 1.72, 0, .66, .62, .64, 0x9fb0c0], [0, 1.78, .32, .52, .16, .04, 0x15191b], [0, 2.1, -.05, .1, .4, .66, 0xc8323a], [0, 1.45, 0, .7, .1, .68, 0xffc247]], k = new THREE.Group(); for (const [x, y, z, w, h, d, c] of g3) { const m = new THREE.Mesh(this.cube, new THREE.MeshLambertMaterial({ color: c })); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = true; k.add(m); } for (const x of [-.12, .12]) { const m = new THREE.Mesh(this.cube, new THREE.MeshBasicMaterial({ color: 0x9fe4ff })); m.scale.set(.09, .1, .04); m.position.set(x, 1.78, .35); k.add(m); } k.position.set(16, 0, 14.6); k.rotation.y = .7; g.add(k); this.block(16, 15); this.block(16, 14); }
     if (name === 'ember5') part([[17, 8.7, 4.4, 0xff8d24], [17, 10.9, 4, 0xffc247]], { size: 0.7, glow: true });
     // Somebody left a snowman by the campfire.
     if (name === 'snowman') { part([[14, .42, 20, 0xf6fafc]], { size: 1.05 }); part([[14, 1.25, 20, 0xffffff]], { size: 0.8 }); part([[14, 1.88, 20, 0xffffff]], { size: 0.6 }); part([[13.86, 1.98, 20.28, 0x15191b], [14.18, 1.98, 20.28, 0x15191b], [14, 1.84, 20.34, 0xf0932e], [14.1, 1.62, 20.38, 0xd64933], [14.1, 1.45, 20.38, 0xd64933], [13.9, 1.62, 20.38, 0xd64933]], { size: 0.13 }); this.block(14, 20); }
@@ -259,6 +274,8 @@ export class World {
     if (top === 'goggles') { box(.68, .14, .66, 0x3a2c30, 0, 1.62, 0); for (const s of [-.16, .16]) box(.24, .2, .08, 0x5fe0ff, s, 1.64, .35); }
     if (top === 'helmet') { box(.68, .22, .66, 0xffc247, 0, 1.76, 0); box(.5, .12, .48, 0xffc247, 0, 1.92, 0); box(.24, .2, .12, 0xfff6c8, 0, 1.8, .36).material.emissive.set(0xffe27a); }
     if (top === 'mushroom') { box(1, .3, 1, 0xd64933, 0, 1.86, 0); box(.64, .18, .64, 0xd64933, 0, 2.08, 0); for (const [a, b] of [[-.3, .3], [.34, .1], [0, -.36], [.1, .42]]) box(.2, .04, .2, 0xfff4dc, a, 2.02, b); box(.2, .14, .04, 0xfff4dc, -.2, 1.86, .51); }
+    if (top === 'knight') { box(.68, .34, .64, 0x9fb0c0, 0, 1.76, 0); for (const s of [-1, 1]) box(.08, .5, .5, 0x9fb0c0, s * .33, 1.42, 0); box(.7, .08, .66, 0xffc247, 0, 1.62, 0); box(.1, .36, .7, 0xc8323a, 0, 2.06, -.06); }
+    if (top === 'jester') { box(.66, .18, .62, 0x7a2f8a, 0, 1.72, 0); for (const [s, c] of [[-1, 0xd64933], [1, 0x3f8f7a]]) { box(.36, .3, .5, c, s * .2, 1.92, 0).rotation.z = s * -.3; box(.24, .2, .3, c, s * .46, 1.92, 0); box(.14, .14, .14, 0xffc247, s * .58, 1.78, 0); } }
     if (top === 'ears') for (const s of [-1, 1]) { box(.2, .22, .12, 0x6d5140, s * .22, 1.86, 0); box(.1, .12, .04, 0xc99a86, s * .22, 1.86, .06); }
     g.scale.setScalar(size); g.position.set(x, 0, z); this.scene.add(g);
     return this.people[id] = { g, L, A, torch, bob: rnd(x, z) * 6 };
@@ -334,9 +351,10 @@ export class World {
   drawPlot(placed) {
     this.placed = placed;
     for (const m of this.plotGroup.children) m.dispose(); this.plotGroup.clear();
-    const norm = placed.filter(b => !PALETTE[b[3]][2]), lamp = placed.filter(b => PALETTE[b[3]][2]), f = l => l.map(([x, y, z, c]) => [PLOT.x + x, y + .5, PLOT.z + z, PALETTE[c][1]]);
+    const made = placed.filter(b => PALETTE[b[3]][3]), norm = placed.filter(b => !PALETTE[b[3]][2] && !PALETTE[b[3]][3]), lamp = placed.filter(b => PALETTE[b[3]][2]), f = l => l.map(([x, y, z, c]) => [PLOT.x + x, y + .5, PLOT.z + z, PALETTE[c][1]]);
     if (norm.length) this.blocks(f(norm), { parent: this.plotGroup }).userData.list = norm;
     if (lamp.length) this.blocks(f(lamp), { parent: this.plotGroup, glow: true }).userData.list = lamp;
+    for (const glow of [false, true]) { const l = made.flatMap(b => SHAPES[PALETTE[b[3]][3]](PALETTE[b[3]][1]).filter(p => !!p[7] === glow).map(p => [b, p])); if (!l.length) continue; const m = new THREE.InstancedMesh(this.cube, glow ? this.glow : this.mat, l.length), t = new THREE.Matrix4(), c = new THREE.Color(); l.forEach(([b, p], i) => { m.setMatrixAt(i, t.makeScale(p[3], p[4], p[5]).setPosition(PLOT.x + b[0] + p[0], b[1] + .5 + p[1], PLOT.z + b[2] + p[2])); m.setColorAt(i, c.set(p[6])); }); m.castShadow = !glow; m.receiveShadow = !glow; m.userData.list = l.map(([b]) => b); this.plotGroup.add(m); }
   }
   // Returns the block that was hit and the empty space next to it.
   tapPlot(px, py) {

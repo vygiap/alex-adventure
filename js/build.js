@@ -61,7 +61,7 @@ export function count(title, text, ask, tip, [verb, unit] = ['Take', 'block']) {
 function place(s, bag) {
   return new Promise(done => {
     const view = world.canvas, left = el('b'), help = el('button', { textContent: 'Moss, help me!', onclick: () => { stop(); let i = 0; help.disabled = true; timer = setInterval(() => { const q = s.empty()[0]; if (q && bag) put(q); else end(); if (++i > 99) end(); }, 45); } });
-    const colours = el('div', { className: 'colours' }), paint = () => colours.replaceChildren(...blocks().map(([i, name, c]) => { const b = el('button', { className: i === colour ? 'on' : '', onclick: () => { colour = i; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
+    const colours = el('div', { className: 'colours' }), paint = () => colours.replaceChildren(...blocks().filter(b => !b[4]).map(([i, name, c]) => { const b = el('button', { className: i === colour ? 'on' : '', onclick: () => { colour = i; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
     let timer, at = null, over = false;
     const show = () => left.textContent = `${bag} block${bag === 1 ? '' : 's'} to place`;
     const put = q => { s.put(q, PALETTE[colour]); bag--; play('place'); show(); };

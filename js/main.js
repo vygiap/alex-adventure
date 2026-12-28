@@ -6,14 +6,16 @@ import { PAGES, TALK, SKILLS, FORKS, CAVES, FIRE, MARSH, SNOW, SKY, SEA, DESERT,
 import { $, el, open, close, page, talk, sign, slips, speak, play, toast, storyText, hideWord, useWorld, hush, music, wakeSound, setMusic } from './ui.js';
 import * as P from './puzzles.js';
 import * as B from './build.js';
-import { BADGES, CAPES, HATS, FAST, won, earned, blocks } from './badges.js';
+import { BADGES, CAPES, CHEST, HATS, FAST, won, earned, blocks } from './badges.js';
 import { today, score } from './daily.js';
 import { shine } from './sky.js';
 import { PIPS } from './giant.js';
 import { ARMS } from './octopus.js';
 import { BUMPS } from './worm.js';
-import { Castle, ROOMS, WHERE, visit, step } from './castle.js';
-import { LOOKS, NOPE, EMPTY, GOALS, HINTS, cook } from './story.js';
+import { Castle, ROOMS, WHERE, FRESH, visit, step, todos, barrelOf } from './castle.js';
+import { Duel } from './clank.js';
+import { hideChest } from './ride.js';
+import { LOOKS, NOPE, EMPTY, GOALS, HINTS, BOOKS, LONELY, HIDE, RUGS, RIDDLES, cook, diary, barrels, letters, moonNote, papers } from './story.js';
 import * as S from './save.js';
 import * as log from './log.js';
 import { summary, report, mins } from './report.js';
@@ -32,8 +34,9 @@ const LOOK = {
   nell: { shirt: 0x3f7a9a, scarf: 0x9fd05a, hair: 0x7a3a1c, skin: 0xe8b48a, size: .9 }
 };
 const CHAT = { tilly: 'Tilly is practising her campfire song. It is very loud.', sam: 'Sam says, "I stacked all that firewood myself. Twice."', nell: 'Nell says, "I wrote down every clue. That is how you solve a mystery!"', hazel: 'Ranger Hazel says, "The other routes are worth a look. Open your map!"' };
+const CLANK = [16, 14.6], KNIGHT = ['Sir Clank says, "This fire is much warmer than my castle."', 'Sir Clank says, "Twelve plates, and not enough for everybody. What a happy problem!"', 'Sir Clank says, "Did you find all the hidden chests? I forgot where I put them."'];
 
-const hasBoots = () => st().trophies.includes('giant'), hasBubble = () => st().trophies.includes('octo'), hasBell = () => st().trophies.includes('worm');
+const hasBoots = () => st().trophies.includes('giant'), hasBubble = () => st().trophies.includes('octo'), hasBell = () => st().trophies.includes('worm'), hasKey = () => st().trophies.includes('castle');
 function prize(n) { st().blocks += n; S.save(); hud(); toast(`You earned ${n} building blocks!`); }
 function gear(name) { if (!st().gear.includes(name)) st().gear.push(name); dress(); play('badge'); }
 function dress(look = st().hero) { const g = st().gear; world.hero({ ...(look || { shirt: COL.shirt[0], hat: COL.hat[0] }), scarf: 0xffc247, torch: g.includes('torch'), rope: g.includes('rope'), boots: hasBoots(), cape: won(look?.cape) ? CAPES[look.cape] : null, top: won(look?.top) ? HATS[look.top] : null }); }
@@ -42,7 +45,7 @@ function dress(look = st().hero) { const g = st().gear; world.hero({ ...(look ||
 function camp() {
   world.beaconOff = !st().sky; world.look = null; world.setNight(1, true);
   for (const n of ['tents', 'benches', 'logs']) world.set(n);
-  world.set('ember1', st().done); world.set('ember2', !!st().caves); world.set('ember3', !!st().fire); world.set('ember4', !!st().marsh); world.set('ember5', !!st().snow); world.set('snowman', !!st().snow); world.set('ember6', !!st().sky); world.set('giant', !!st().sky); if (world.won.length !== st().trophies.length) { world.set('trophies', false); world.won = [...st().trophies]; } world.set('trophies', st().trophies.length > 0); if (st().caves) { world.person('wren', [22, 18], LOOK.wren); world.face('wren', [19, 17]); } world.set('crates', st().done);
+  world.set('ember1', st().done); world.set('ember2', !!st().caves); world.set('ember3', !!st().fire); world.set('ember4', !!st().marsh); world.set('ember5', !!st().snow); world.set('snowman', !!st().snow); world.set('ember6', !!st().sky); world.set('giant', !!st().sky); if (world.won.length !== st().trophies.length) { world.set('trophies', false); world.won = [...st().trophies]; } world.set('trophies', st().trophies.length > 0); if (st().caves) { world.person('wren', [22, 18], LOOK.wren); world.face('wren', [19, 17]); } world.set('crates', st().done); world.set('clank', !!st().castle);
   world.removePerson('nell'); if (st().marsh) { world.person('nell', [15, 15], LOOK.nell); world.face('nell', [19, 17]); }
   for (const [id, p] of [['hazel', [21, 16]], ['tilly', [20, 14]], ['sam', [13, 14]]]) { world.person(id, p, LOOK[id]); world.face(id, [19, 17]); }
   world.drawPlot(st().placed); player.put(18, 0, 19); player.turn = .5; safe = [18, 19]; world.yaw = .62; world.cut = true; world.mothAt = null; world.people.moss?.g.position.set(17, 0, 20);
@@ -54,9 +57,9 @@ let bigTimer, bigText = '';
 function big(t, ms = 3000) { $('big').textContent = t; $('big').hidden = true; void $('big').offsetWidth; $('big').hidden = false; clearTimeout(bigTimer); bigTimer = setTimeout(() => $('big').hidden = true, ms); }
 function hud() {
   if (castle) return castleHud(); $('bag').hidden = $('act').hidden = $('castletools').hidden = true;
-  const e = trail?.now.event, g = trail ? (st().seen.includes(e) && AGAIN[e]) || trail.now.goal : st().done && !st().caves ? 'Footprints lead to a cave! Open the map for Chapter 2.' : st().caves && !st().fire ? 'Smoke is rising far away! Open the map for Chapter 3.' : st().fire && !st().marsh ? 'Mist is rising from the marsh! Open the map for Chapter 4.' : st().marsh && !st().snow ? 'Something shines on a snowy mountain! Open the map for Chapter 5.' : st().snow && !st().sky ? 'A light is moving above the clouds! Open the map for Chapter 6.' : st().sky && !st().sea ? 'A bottle floats in the creek! Open the map for Chapter 7.' : st().sea && !st().desert ? 'A camel stands at the gate! Open the map for Chapter 8.' : st().desert ? 'It is a quiet night. Open the map and try your golden bell.' : 'You made it to camp! Open the map to explore the other routes.';
+  const e = trail?.now.event, g = trail ? (st().seen.includes(e) && AGAIN[e]) || trail.now.goal : st().done && !st().caves ? 'Footprints lead to a cave! Open the map for Chapter 2.' : st().caves && !st().fire ? 'Smoke is rising far away! Open the map for Chapter 3.' : st().fire && !st().marsh ? 'Mist is rising from the marsh! Open the map for Chapter 4.' : st().marsh && !st().snow ? 'Something shines on a snowy mountain! Open the map for Chapter 5.' : st().snow && !st().sky ? 'A light is moving above the clouds! Open the map for Chapter 6.' : st().sky && !st().sea ? 'A bottle floats in the creek! Open the map for Chapter 7.' : st().sea && !st().desert ? 'A camel stands at the gate! Open the map for Chapter 8.' : st().desert && !st().castle ? 'A crow dropped a letter! Open the map for Chapter 9.' : st().castle ? st().chests.length < 8 ? `Your castle key opens hidden chests. You found ${st().chests.length} of 8.` : 'You opened every hidden chest! Build your own castle at camp.' : 'You made it to camp! Open the map to explore the other routes.';
   $('goaltext').textContent = g; $('tally').hidden = !trail; $('bbuild').hidden = !!trail; $('bdaily').hidden = $('bbadges').hidden = !!trail || !st().done; $('bmap').hidden = false; $('blockcount').textContent = st().blocks;
-  if (trail) { const n = st().run?.lives ?? LIVES; $('lives').replaceChildren(...[1, 2, 3].map(i => el('i', { className: i > n ? 'gone' : '' }))); $('lives').setAttribute('aria-label', `${n} lives left`); const s = trail.sparks.filter(q => q.lane === trail.on), lv = trail.now.level; $('level').textContent = trail.day ? `Score ${score(st().run || {}).total}` : `Level ${lv}`; $('sparks').textContent = `★ ${s.filter(q => q.got).length} of ${s.length}`; $('sparks').hidden = !s.length; }
+  if (trail) { const n = st().run?.lives ?? LIVES; $('lives').hidden = trail.caves === 'castle'; $('lives').replaceChildren(...[1, 2, 3].map(i => el('i', { className: i > n ? 'gone' : '' }))); $('lives').setAttribute('aria-label', `${n} lives left`); const s = trail.sparks.filter(q => q.lane === trail.on), lv = trail.now.level; $('level').textContent = trail.day ? `Score ${score(st().run || {}).total}` : `Level ${lv}`; $('sparks').textContent = `★ ${s.filter(q => q.got).length} of ${s.length}`; $('sparks').hidden = !s.length; }
   const w = $('whistle'), n = st().run?.toots ?? 2; w.hidden = !trail?.flyers || trail.now.level < 2; $('toots').textContent = n || '?'; w.classList.toggle('empty', !n);
   const L = $('light'), left = st().run?.light ?? FULL, G = trail?.giant; L.hidden = !trail?.aims || !st().run || G?.done && trail.now.level === 4; $('lights').textContent = left || '?'; L.classList.toggle('empty', !left); L.classList.toggle('pulse', !!G && /stuck|pick/.test(G.mode));
   $('bubble').hidden = !trail || !hasBubble() || !!st().run?.bubble;
@@ -66,7 +69,7 @@ function hud() {
   badges.push(...earned());
   $('sticktip').hidden = !trail || st().seen.includes('moved'); $('jump').classList.toggle('pulse', !!trail && trail.now.goal.startsWith('Jump over the fallen') && !st().done);
   if (mode !== 'title' && !busy && g !== bigText) { bigText = g; if (!pins.length) big(g); }
-  music.play(!trail ? (mode === 'title' && !st().done ? 'camp' : 'night') : trail.caves === 'desert' ? (trail.now.boss && !trail.worm.done ? 'worm' : 'desert') : trail.caves === 'sea' ? (trail.now.boss && !trail.octo.done ? 'octo' : 'sea') : trail.caves === 'sky' ? (trail.now.boss && !trail.giant.done ? 'giant' : 'sky') : trail.caves === 'snow' ? (trail.now.chase || trail.now.boss && !trail.yeti.done || trail.carts.at(-1).u >= 0 ? 'boss' : 'snow') : trail.caves === 'marsh' ? (trail.now.chase ? 'boss' : 'marsh') : trail.caves === 'fire' ? (trail.now.chase || trail.now.goal.startsWith('She guards') ? 'boss' : 'fire') : trail.caves ? (trail.now.boss && !trail.moth.done ? 'boss' : 'caves') : trail.now.chase || (trail.now.level === 1 && !st().seen.includes('dark')) ? 'course' : 'nightrun');
+  music.play(trail?.caves === 'castle' ? 'boss' : !trail ? (mode === 'title' && !st().done ? 'camp' : 'night') : trail.caves === 'desert' ? (trail.now.boss && !trail.worm.done ? 'worm' : 'desert') : trail.caves === 'sea' ? (trail.now.boss && !trail.octo.done ? 'octo' : 'sea') : trail.caves === 'sky' ? (trail.now.boss && !trail.giant.done ? 'giant' : 'sky') : trail.caves === 'snow' ? (trail.now.chase || trail.now.boss && !trail.yeti.done || trail.carts.at(-1).u >= 0 ? 'boss' : 'snow') : trail.caves === 'marsh' ? (trail.now.chase ? 'boss' : 'marsh') : trail.caves === 'fire' ? (trail.now.chase || trail.now.goal.startsWith('She guards') ? 'boss' : 'fire') : trail.caves ? (trail.now.boss && !trail.moth.done ? 'boss' : 'caves') : trail.now.chase || (trail.now.level === 1 && !st().seen.includes('dark')) ? 'course' : 'nightrun');
 }
 
 // --- the play log -------------------------------------------------------------------------
@@ -83,9 +86,9 @@ async function fade(change) {
   try { change(); } catch (e) { console.error(e); try { leave(); } catch { trail = null; world.course = null; } st().run = null; S.save(); mode = 'camp'; camp(); toast('Something went wrong, so Moss took you back to camp. Please try again.', 7000, 'bad'); }
   await wait(80); $('fade').classList.remove('on'); fading = false; }
 const bestKey = (id, hard) => id + (hard ? '-hard' : ''), skipped = n => st().skipped.includes(n);
-const chapter = caves => caves === 'desert' ? 8 : caves === 'sea' ? 7 : caves === 'sky' ? 6 : caves === 'snow' ? 5 : caves === 'marsh' ? 4 : caves === 'fire' ? 3 : caves ? 2 : 1;
+const chapter = caves => caves === 'castle' ? 9 : caves === 'desert' ? 8 : caves === 'sea' ? 7 : caves === 'sky' ? 6 : caves === 'snow' ? 5 : caves === 'marsh' ? 4 : caves === 'fire' ? 3 : caves ? 2 : 1;
 // How each chapter ends: its mark in the save, its last page and its prize.
-const HOME = { 2: ['caves', 'home', 30], 3: ['fire', 'home3', 40], 4: ['marsh', 'home4', 50], 5: ['snow', 'home5', 60], 6: ['sky', 'home6', 100], 7: ['sea', 'home7', 100], 8: ['desert', 'home8', 100] };
+const HOME = { 2: ['caves', 'home', 30], 3: ['fire', 'home3', 40], 4: ['marsh', 'home4', 50], 5: ['snow', 'home5', 60], 6: ['sky', 'home6', 100], 7: ['sea', 'home7', 100], 8: ['desert', 'home8', 100], 9: ['castle', 'home9', 100] };
 // Is this the walk that tells the story? A chapter that was skipped still tells it, when it is played from its start.
 const story = () => trail?.caves ? !st()[HOME[chapter(trail.caves)][0]] || skipped(chapter(trail.caves)) : !st().done || (skipped(1) && st().run?.from === 'main-0');
 // Things that happen the first time a checkpoint is reached.
@@ -129,7 +132,7 @@ const EVENTS = {
   chest: async () => { await page('chest', PAGES, 'Open the chest!'); trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; world.burst(player.x + 1, player.y + 1, player.z - 2, 0xff9a2c, 24); await page('ember', PAGES, 'Take the ember'); await P.quiz('The note', ASK.ember, { end: 'Keep going!' }); gear('rope'); await talk(TALK.rope); }
 };
 const hideEmber = () => { trail.treasure.visible = !(trail.treasure.userData.off = true); };
-const nightAt = c => trail.caves === 'desert' ? .04 : trail.caves === 'sea' ? .1 : trail.caves === 'sky' ? .8 : trail.caves === 'snow' ? .12 : trail.caves === 'marsh' ? .7 : c.level === 1 ? (st().seen.includes('dark') || st().done ? .75 : .3) : 1;
+const nightAt = c => trail.caves === 'castle' ? .85 : trail.caves === 'desert' ? .04 : trail.caves === 'sea' ? .1 : trail.caves === 'sky' ? .8 : trail.caves === 'snow' ? .12 : trail.caves === 'marsh' ? .7 : c.level === 1 ? (st().seen.includes('dark') || st().done ? .75 : .3) : 1;
 // Build the trail and set the player down at a checkpoint.
 // Every play has three lives. `run` is a play that is being continued after a break.
 async function walk(id, hard = false, run = null, caves = run?.caves) {
@@ -137,12 +140,12 @@ async function walk(id, hard = false, run = null, caves = run?.caves) {
   st().run = run?.lives > 0 ? run : { id, hard, from: id, lives: LIVES, whole: id === 'main-0' && !caves, secs: 0, caves };
   controls.reset(); mode = 'trail';
   await fade(() => {
-    leave(); trail = new Trail(world, hard, st().run.day, caves, st().run.stage); trail.stick = () => controls.read(); document.body.classList.toggle('cave', !!caves); document.body.classList.toggle('fire', caves === 'fire'); document.body.classList.toggle('marsh', caves === 'marsh'); document.body.classList.toggle('snow', caves === 'snow'); document.body.classList.toggle('sky', caves === 'sky'); document.body.classList.toggle('sea', caves === 'sea'); document.body.classList.toggle('desert', caves === 'desert'); trail.bell = hasBell(); world.course = trail; world.mossTo = null; world.yaw = .08; world.cut = true; document.body.classList.add('wild');
+    leave(); trail = new Trail(world, hard, st().run.day, caves, st().run.stage); trail.stick = () => controls.read(); document.body.classList.toggle('cave', !!caves && caves !== 'castle'); document.body.classList.toggle('fire', caves === 'fire'); document.body.classList.toggle('marsh', caves === 'marsh'); document.body.classList.toggle('snow', caves === 'snow'); document.body.classList.toggle('sky', caves === 'sky'); document.body.classList.toggle('sea', caves === 'sea'); document.body.classList.toggle('desert', caves === 'desert'); trail.bell = hasBell(); world.course = trail; world.mossTo = null; world.yaw = .08; world.cut = true; document.body.classList.add('wild');
     const i = trail.index(id); for (const k of st().run.got || []) if (trail.sparks[k]) Object.assign(trail.sparks[k], { got: true }).m.visible = !(trail.sparks[k].m.userData.off = true);
     for (const c of trail.cps) if (c.all && st().run.tried?.includes(c.id)) c.clue.missed = true;
     trail.start(player, i); trail.fire.visible = !st().seen.includes('dark') || st().done; world.setNight(nightAt(trail.cps[i]), true);
     if (!trail.now.route) trail.splashes = st().run.slips || 0;
-    trail.onReach = reached; trail.onSpark = () => { keepRun(); S.save(); hud(); }; trail.onStones = () => { bump('stones'); hud(); }; trail.onRow = hud; trail.onSplash = splashed; trail.onAnimal = greet; trail.onGate = gate; trail.onSite = make; trail.onMoth = moth; trail.onAsk = q => toast(`Steer to the answer: ${q.ask}`, 9000, 'sum'); trail.onRide = c => { bump(c.star ? 'comet' : c.worm ? 'dune' : c.whale ? 'whale' : c.giant ? 'carried' : c.sled ? 'sled' : c.boat ? 'boat' : 'cart'); hud(); }; trail.onWrong = wrongWay; trail.onSolved = solved; trail.onYeti = snowfight; trail.onGiant = giant; trail.onOcto = octo; trail.onWorm = worm; trail.hear = hear; trail.onFall = caught; trail.onShade = () => { bump('shade'); toast('You lit it up!', 1500, 'good'); hud(); }; trail.onSay = t => toast(t, 3000, 'bad'); trail.onMug = cocoa; for (const k of st().run.mugs || []) trail.mugs?.[k]?.take(); if (trail.treasure && st().seen.includes(caves === 'snow' ? 'yeti' : 'dot')) hideEmber(); trail.onSum = sum; trail.onZip = () => { bump('zip'); hud(); }; if (trail.wrenAt) { const [x, f, T] = trail.wrenAt; world.person('wren', [x, -f], LOOK.wren); world.people.wren.base = T; world.people.wren.turn = 0; } if (trail.ember && st().seen.includes('nest')) trail.ember.material = trail.colMat(0x6b4a44); if (trail.lid && st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive;
+    trail.onReach = reached; trail.onSpark = () => { keepRun(); S.save(); hud(); }; trail.onStones = () => { bump('stones'); hud(); }; trail.onRow = hud; trail.onSplash = splashed; trail.onAnimal = greet; trail.onGate = gate; trail.onSite = make; trail.onMoth = moth; trail.onAsk = q => toast(`Steer to the answer: ${q.ask}`, 9000, 'sum'); trail.onRide = c => { bump(c.star ? 'comet' : c.horse ? 'gallop' : c.worm ? 'dune' : c.whale ? 'whale' : c.giant ? 'carried' : c.sled ? 'sled' : c.boat ? 'boat' : 'cart'); hud(); }; trail.onWrong = wrongWay; trail.onSolved = solved; trail.onYeti = snowfight; trail.onGiant = giant; trail.onOcto = octo; trail.onWorm = worm; trail.hear = hear; trail.onFall = caught; trail.onShade = () => { bump('shade'); toast('You lit it up!', 1500, 'good'); hud(); }; trail.onSay = t => toast(t, 3000, 'bad'); trail.onMug = cocoa; for (const k of st().run.mugs || []) trail.mugs?.[k]?.take(); if (trail.treasure && st().seen.includes(caves === 'snow' ? 'yeti' : 'dot')) hideEmber(); trail.onSum = sum; trail.onZip = () => { bump('zip'); hud(); }; if (trail.wrenAt) { const [x, f, T] = trail.wrenAt; world.person('wren', [x, -f], LOOK.wren); world.people.wren.base = T; world.people.wren.turn = 0; } if (trail.ember && st().seen.includes('nest')) trail.ember.material = trail.colMat(0x6b4a44); if (trail.lid && st().seen.includes('chest')) { trail.lid.position.z -= .5; trail.lid.rotation.x = -.9; } trail.onEnd = arrive; { const n = chapter(caves); if (hasKey() && !st().run.day && n < 9 && !st().chests.includes(n)) hideChest(trail, o => riddle(o, n)); }
   });
   if (!trail) { busy = false; bigText = ''; return hud(); }
   if (trail.giant && st().run.stage) trail.cps.find(c => c.boss).goal = STAGE[st().run.stage] || 'You beat the Stone Giant!';
@@ -324,7 +327,7 @@ async function whistle() {
 $('whistle').onpointerdown = e => { e.preventDefault(); whistle(); }; $('whistle').onclick = e => { if (!e.detail) whistle(); }; addEventListener('keydown', e => { if (e.code === 'KeyE' && !e.repeat && e.target.tagName !== 'INPUT') whistle(); });
 // A splash or a wild animal costs one life. With none left, the play starts again from its beginning.
 async function splashed(a) {
-  const r = st().run; if (!r || r.lives < 1) return;
+  const r = st().run; if (!r || r.lives < 1) return; if (trail.caves === 'castle') { toast(a?.say || 'Whoops!', 2600, 'bad'); play('heart'); return; } // On the way home nothing can be lost.
   if (trail.now.clue?.wrong && trail.now.clue.free) { trail.splashes--; toast(`${a?.say || 'Splash!'} No life lost this time.`, 3500); return; }
   if (trail.now.boss && (trail.giant || trail.octo || trail.worm)) r.hurt = true; r.lives--; if (part) part.lost++; log.add('life', { ...spot(), why: a ? a.say || (a.kind === 'moth' ? 'caught by the moths' : `touched a ${a.kind}`) : 'fell in', left: r.lives }); r.lost = (r.lost || 0) + 1; r.slips = trail.splashes; if (a?.kind === 'moth') r.caught = true; S.save(); hud(); play('heart'); $('helpme').hidden = trail.tries < 2 || (trail.now.boss && !trail.yeti) || r.lives < 1;
   const left = r.lives === 1 ? 'This is your last life!' : `${r.lives} lives left.`;
@@ -351,7 +354,7 @@ let prizeTimer; const NAMES = Object.fromEntries([...FORKS, CAVES, FIRE, MARSH, 
 async function arrive() {
   if (busy) return; endPart(); log.add('home', spot()); busy = true; controls.reset(); play('badge'); world.burst(player.x, 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 36); await wait(1400); if (trail.day) return dayOver(true); const first = story(), caves = trail.caves, n = chapter(caves); if (first) st().skipped = st().skipped.filter(k => k !== n); if (!caves) goals();
   await fade(() => { leave(); mode = 'camp'; camp(); });
-  if (first && n > 1) { const [flag, id, blocks] = HOME[n]; st()[flag] = true; st().run = null; S.save(); camp(); hud(); if (n === 6) await fireworks(); await page(id, PAGES); prize(blocks); await ending(n); close(); }
+  if (n === 9) { st().escape = null; if (!hasKey()) st().trophies.push('castle'); camp(); } if (first && n > 1) { const [flag, id, blocks] = HOME[n]; st()[flag] = true; st().run = null; S.save(); camp(); hud(); if (n === 6) await fireworks(); await page(id, PAGES); prize(blocks); await ending(n); close(); }
   else if (first) { world.removePerson('wren'); hud(); await page('back', PAGES); prize(20); st().done = true; st().run = null; S.save(); world.set('ember1'); world.set('crates'); await badge(); close(); }
   else { st().run = null; S.save(); }
   busy = false; bigText = ''; hud();
@@ -382,7 +385,8 @@ const ENDINGS = {
   5: ['who made the footprints, and why Tumble threw snowballs.', 'Five embers are home. Only one is still missing! Try the other way up the mountain, or the hard trail.'],
   6: ['why the giant fought you, and why he changed his mind.', 'All six embers are home, and the beacon shines again! Your new boots work on every trail. Can you win every star now?'],
   7: ['why Tangle took the lamp, and how you helped him read.', 'The lighthouse shines again! Your magic bubble works on every trail. Try the other way through the bay, or the hard trail.'],
-  8: ['why Rumble took the bells, and how the town helped him sleep.', 'The desert is quiet at night! Your golden bell works on every trail. Try the other way across the desert, or the hard trail.']
+  8: ['why Rumble took the bells, and how the town helped him sleep.', 'The desert is quiet at night! Your golden bell works on every trail. Try the other way across the desert, or the hard trail.'],
+  9: ['why Sir Clank locked the door, and how you tricked him three times.', 'You have the castle key! Look for a hidden chest in every older chapter. Each chest has a new block, so that you can build your own castle.']
 };
 function ending(n) {
   return new Promise(done => { play('badge'); open(el('h2', { textContent: `You finished Chapter ${n}!` }), el('p', { className: 'ask', textContent: `Campfire challenge: tell a grown-up ${ENDINGS[n][0]}` }),
@@ -420,7 +424,7 @@ function popBadge() {
   b.replaceChildren(patch(q, true), el('b', { textContent: `Badge earned: ${q.name}!` }), el('span', { textContent: `You unlocked: ${q.prize}` })); b.hidden = false; clearTimeout(prizeTimer); prizeTimer = setTimeout(() => b.hidden = true, badges.length ? 2600 : 4500);
 }
 const hex = c => '#' + c.toString(16).padStart(6, '0');
-const ART = { desert: '<path d="M8 58c10-18 20-24 30-14 8-12 18-10 34 14z"/><circle cx="54" cy="22" r="8"/>', worm: '<path d="M24 62V36a16 16 0 0 1 32 0v26H44V38a4 4 0 0 0-8 0v24z"/><path d="M10 62h60" stroke="#fff" stroke-width="5"/>', dune: '<path d="M10 50c8-16 16-16 22-4s14 12 20 0 10-10 18-2" fill="none" stroke="#fff" stroke-width="9"/><circle cx="40" cy="22" r="7"/>', song: '<path d="M40 14c12 0 16 10 16 20 0 8 2 12 6 16H18c4-4 6-8 6-16 0-10 4-20 16-20zM34 54h12a6 6 0 0 1-12 0z"/>', sea: '<path d="M14 34q7-9 13 0t13 0 13 0 13 0v8q-7 9-13 0t-13 0-13 0-13 0zM14 50q7-9 13 0t13 0 13 0 13 0v7q-7 9-13 0t-13 0-13 0-13 0z"/><circle cx="52" cy="20" r="6"/>', octo: '<path d="M26 40V28a14 14 0 0 1 28 0v12l8 14-6 3-7-11-2 15h-5l-2-14-2 14h-5l-2-15-7 11-6-3z"/>', whale: '<path d="M12 44c0-12 12-18 26-18 12 0 18 7 20 13l6-8 5 3-3 6 3 6-7 1c-4 8-14 12-24 12-14 0-26-4-26-15z"/><path d="M34 21v-8M34 15l-6-3M34 15l6-3" stroke="#fff" stroke-width="3"/>', knot: '<path d="M16 48c14 10 32-8 24-18s-22 2-12 14 28 14 38 4" fill="none" stroke="#fff" stroke-width="7"/>', snow: '<path d="M10 60 32 24l10 15 7-9 21 30z"/><path d="M32 24l7 11-5 4-4-3-5 2z" fill="#9fd0ea"/>', splat: '<circle cx="40" cy="40" r="15"/><path d="M40 13v7M40 60v7M13 40h7M60 40h7M21 21l5 5M54 54l5 5M59 21l-5 5M26 54l-5 5" stroke="#fff" stroke-width="5"/>', sled: '<path d="M16 34h46v6H16zM24 40h5v10h-5zM49 40h5v10h-5z"/><path d="M14 53h48c6 0 8-5 6-10" fill="none" stroke="#fff" stroke-width="5"/>', marsh: '<path d="M16 30h34v6H16zM28 42h36v6H28zM18 54h32v6H18z"/><circle cx="54" cy="24" r="8"/>', clue: '<circle cx="36" cy="34" r="15" fill="none" stroke="#fff" stroke-width="6"/><path d="M46 48l5-5 15 15-5 5z"/>', boat: '<path d="M14 46h52l-9 14H23zM37 16h5v28h-5zM44 20l16 20H44z"/>', fire: '<path d="M40 12c4 12 18 18 18 34a18 18 0 0 1-36 0c0-8 5-12 8-18 3 3 4 5 5 8 4-6 6-14 5-24z"/>', zip: '<path d="M14 22l52 10v5L14 27zM37 34h6v10h-6zM30 44h20v18H30z"/>', toot: '<path d="M16 28h36v10h-6a14 14 0 1 1-26 6l-4-6z"/><path d="M58 20l8-6M60 30h9" stroke="#fff" stroke-width="4"/>', cave: '<path d="M30 60 24 36l8-16 8 16-6 24zM46 60l-4-18 8-12 8 12-6 18z"/>', friend: '<path d="M38 26h4v30h-4zM36 32 14 22v20l22 4zM44 32l22-10v20l-22 4z"/>', cart: '<path d="M18 28h44l-5 22H23z"/><circle cx="30" cy="57" r="5"/><circle cx="50" cy="57" r="5"/>', path: '<path d="M22 46 34 18l5 11 5-8 14 25z"/>', star: '<path d="M40 16l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z"/>', hard: '<path d="M50 48A19 19 0 1 1 41 18a15 15 0 0 0 9 30z"/>', clean: '<path d="M40 58C24 46 18 38 18 30a11 11 0 0 1 22-3 11 11 0 0 1 22 3c0 8-6 16-22 28z"/>', spark: '<path d="M40 14l6 20 20 6-20 6-6 20-6-20-20-6 20-6z"/>', quick: '<path d="M40 14a17 17 0 0 0-9 31v7h18v-7a17 17 0 0 0-9-31zM32 56h16v6H32z"/>', build: '<path d="M18 42h20v16H18zM42 42h20v16H42zM30 22h20v16H30z"/>', stone: '<path d="M18 52h12v-8H18zM34 42h12v-8H34zM50 32h12v-8H50z"/>', animal: '<circle cx="40" cy="48" r="12"/><circle cx="23" cy="36" r="6"/><circle cx="34" cy="25" r="6"/><circle cx="47" cy="25" r="6"/><circle cx="58" cy="36" r="6"/>', moth: '<path d="M38 24h4v34h-4zM36 30 16 20v18l20 6zM44 30l20-10v18l-20 6zM36 46l-14 4 6 10 8-6zM44 46l14 4-6 10-8-6z"/>', fast: '<path d="M46 12 22 44h15l-5 24 26-34H43z"/>', sky: '<path d="M18 52a11 11 0 0 1 4-21 15 15 0 0 1 29-2 12 12 0 0 1 9 23z"/>', giant: '<path d="M30 16h20v14H30zM22 33h36v18H22zM25 54h12v10H25zM43 54h12v10H43zM12 35h7v16h-7zM61 35h7v16h-7z"/>', comet: '<path d="M48 18l5 11 12 1-9 8 3 12-11-6-10 6 3-12-9-8 12-1z"/><path d="M30 46 16 60M37 54l-9 9M25 39l-10 9" stroke="#fff" stroke-width="4"/>', shade: '<circle cx="40" cy="40" r="11"/><path d="M40 15v10M40 55v10M15 40h10M55 40h10M23 23l7 7M50 50l7 7M57 23l-7 7M30 50l-7 7" stroke="#fff" stroke-width="5"/>', daily: '<path d="M20 24h40v8H20zM20 36h40v24H20zM28 16h5v8h-5zM47 16h5v8h-5z"/>' };
+const ART = { castle: '<path d="M14 62V26h8v6h7v-6h8v6h6v-6h8v6h7v-6h8v36H48V50a8 8 0 0 0-16 0v12z"/>', trick: '<path d="M16 20l12 8h24l12-8-3 24-21 20-21-20z"/><path d="M30 40h6M44 40h6" stroke="#1d2529" stroke-width="5"/>', nohint: '<path d="M20 22h14a7 7 0 1 1 12 0h14v14a7 7 0 1 0 0 12v14H20z"/>', chests: '<path d="M14 38h52v24H14zM18 34a22 14 0 0 1 44 0z"/><path d="M36 36h8v10h-8z" fill="#1d2529"/>', desert: '<path d="M8 58c10-18 20-24 30-14 8-12 18-10 34 14z"/><circle cx="54" cy="22" r="8"/>', worm: '<path d="M24 62V36a16 16 0 0 1 32 0v26H44V38a4 4 0 0 0-8 0v24z"/><path d="M10 62h60" stroke="#fff" stroke-width="5"/>', dune: '<path d="M10 50c8-16 16-16 22-4s14 12 20 0 10-10 18-2" fill="none" stroke="#fff" stroke-width="9"/><circle cx="40" cy="22" r="7"/>', song: '<path d="M40 14c12 0 16 10 16 20 0 8 2 12 6 16H18c4-4 6-8 6-16 0-10 4-20 16-20zM34 54h12a6 6 0 0 1-12 0z"/>', sea: '<path d="M14 34q7-9 13 0t13 0 13 0 13 0v8q-7 9-13 0t-13 0-13 0-13 0zM14 50q7-9 13 0t13 0 13 0 13 0v7q-7 9-13 0t-13 0-13 0-13 0z"/><circle cx="52" cy="20" r="6"/>', octo: '<path d="M26 40V28a14 14 0 0 1 28 0v12l8 14-6 3-7-11-2 15h-5l-2-14-2 14h-5l-2-15-7 11-6-3z"/>', whale: '<path d="M12 44c0-12 12-18 26-18 12 0 18 7 20 13l6-8 5 3-3 6 3 6-7 1c-4 8-14 12-24 12-14 0-26-4-26-15z"/><path d="M34 21v-8M34 15l-6-3M34 15l6-3" stroke="#fff" stroke-width="3"/>', knot: '<path d="M16 48c14 10 32-8 24-18s-22 2-12 14 28 14 38 4" fill="none" stroke="#fff" stroke-width="7"/>', snow: '<path d="M10 60 32 24l10 15 7-9 21 30z"/><path d="M32 24l7 11-5 4-4-3-5 2z" fill="#9fd0ea"/>', splat: '<circle cx="40" cy="40" r="15"/><path d="M40 13v7M40 60v7M13 40h7M60 40h7M21 21l5 5M54 54l5 5M59 21l-5 5M26 54l-5 5" stroke="#fff" stroke-width="5"/>', sled: '<path d="M16 34h46v6H16zM24 40h5v10h-5zM49 40h5v10h-5z"/><path d="M14 53h48c6 0 8-5 6-10" fill="none" stroke="#fff" stroke-width="5"/>', marsh: '<path d="M16 30h34v6H16zM28 42h36v6H28zM18 54h32v6H18z"/><circle cx="54" cy="24" r="8"/>', clue: '<circle cx="36" cy="34" r="15" fill="none" stroke="#fff" stroke-width="6"/><path d="M46 48l5-5 15 15-5 5z"/>', boat: '<path d="M14 46h52l-9 14H23zM37 16h5v28h-5zM44 20l16 20H44z"/>', fire: '<path d="M40 12c4 12 18 18 18 34a18 18 0 0 1-36 0c0-8 5-12 8-18 3 3 4 5 5 8 4-6 6-14 5-24z"/>', zip: '<path d="M14 22l52 10v5L14 27zM37 34h6v10h-6zM30 44h20v18H30z"/>', toot: '<path d="M16 28h36v10h-6a14 14 0 1 1-26 6l-4-6z"/><path d="M58 20l8-6M60 30h9" stroke="#fff" stroke-width="4"/>', cave: '<path d="M30 60 24 36l8-16 8 16-6 24zM46 60l-4-18 8-12 8 12-6 18z"/>', friend: '<path d="M38 26h4v30h-4zM36 32 14 22v20l22 4zM44 32l22-10v20l-22 4z"/>', cart: '<path d="M18 28h44l-5 22H23z"/><circle cx="30" cy="57" r="5"/><circle cx="50" cy="57" r="5"/>', path: '<path d="M22 46 34 18l5 11 5-8 14 25z"/>', star: '<path d="M40 16l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z"/>', hard: '<path d="M50 48A19 19 0 1 1 41 18a15 15 0 0 0 9 30z"/>', clean: '<path d="M40 58C24 46 18 38 18 30a11 11 0 0 1 22-3 11 11 0 0 1 22 3c0 8-6 16-22 28z"/>', spark: '<path d="M40 14l6 20 20 6-20 6-6 20-6-20-20-6 20-6z"/>', quick: '<path d="M40 14a17 17 0 0 0-9 31v7h18v-7a17 17 0 0 0-9-31zM32 56h16v6H32z"/>', build: '<path d="M18 42h20v16H18zM42 42h20v16H42zM30 22h20v16H30z"/>', stone: '<path d="M18 52h12v-8H18zM34 42h12v-8H34zM50 32h12v-8H50z"/>', animal: '<circle cx="40" cy="48" r="12"/><circle cx="23" cy="36" r="6"/><circle cx="34" cy="25" r="6"/><circle cx="47" cy="25" r="6"/><circle cx="58" cy="36" r="6"/>', moth: '<path d="M38 24h4v34h-4zM36 30 16 20v18l20 6zM44 30l20-10v18l-20 6zM36 46l-14 4 6 10 8-6zM44 46l14 4-6 10-8-6z"/>', fast: '<path d="M46 12 22 44h15l-5 24 26-34H43z"/>', sky: '<path d="M18 52a11 11 0 0 1 4-21 15 15 0 0 1 29-2 12 12 0 0 1 9 23z"/>', giant: '<path d="M30 16h20v14H30zM22 33h36v18H22zM25 54h12v10H25zM43 54h12v10H43zM12 35h7v16h-7zM61 35h7v16h-7z"/>', comet: '<path d="M48 18l5 11 12 1-9 8 3 12-11-6-10 6 3-12-9-8 12-1z"/><path d="M30 46 16 60M37 54l-9 9M25 39l-10 9" stroke="#fff" stroke-width="4"/>', shade: '<circle cx="40" cy="40" r="11"/><path d="M40 15v10M40 55v10M15 40h10M55 40h10M23 23l7 7M50 50l7 7M57 23l-7 7M30 50l-7 7" stroke="#fff" stroke-width="5"/>', daily: '<path d="M20 24h40v8H20zM20 36h40v24H20zM28 16h5v8h-5zM47 16h5v8h-5z"/>' };
 const patch = (b, on) => el('div', { className: 'patch' + (on ? ' on' : ''), innerHTML: `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="${on ? hex(b.look) : '#cfdad5'}"/><circle cx="40" cy="40" r="33" fill="none" stroke="${on ? '#ffc247' : '#fff'}" stroke-width="2.5" stroke-dasharray="5 4"/><g fill="#fff">${ART[b.id]}</g></svg>` });
 function badgeSheet() {
   const h = st().hero, wear = (label, key, list) => { const got = Object.keys(list).filter(won); if (!got.length) return null;
@@ -463,16 +467,15 @@ function menu() {
 const GRADE = { maths: ['the 2, 3, 5 and 10 times tables, to build up', ...Array(3).fill('times tables to do without pen and paper, and about 3 in 10 from the 6, 7, 8 and 9 times tables with a small number')],
   read: ['easier Year 3 questions, to build up', 'about 7 in 10 at Year 3 level, 3 in 10 early Year 4', 'about 7 in 10 at Year 3 level, 3 in 10 early Year 4', 'about 7 in 10 at Year 3 level, 3 in 10 harder Year 4'] };
 function grownups() {
-  const at = !st().done ? 1 : !st().caves ? 2 : !st().fire ? 3 : !st().marsh ? 4 : !st().snow ? 5 : !st().sky ? 6 : 7; // The chapter that can be skipped.
+  const at = !st().done ? 1 : !st().caves ? 2 : !st().fire ? 3 : !st().marsh ? 4 : !st().snow ? 5 : !st().sky ? 6 : !st().sea ? 7 : 8; // The chapter that can be skipped.
   const row = (...c) => el('tr', {}, ...c.map(t => el('td', { textContent: t }))), L = st().log, rows = Object.entries(SKILLS).filter(([k]) => L[k]).map(([k, [area, name]]) => row(area, name, L[k].right, L[k].wrong));
   sheet('For grown-ups', ...playNotes(), rows.length ? el('h3', { textContent: 'Every answer so far' }) : null, el('p', { textContent: rows.length ? 'This shows how each skill is going. Wrong tries are normal and part of learning.' : 'Nothing here yet. Results appear after the first puzzle.' }),
     rows.length ? el('table', {}, el('thead', {}, el('tr', {}, ...['Area', 'Skill', 'Right', 'Wrong tries'].map(t => el('th', { textContent: t })))), el('tbody', {}, ...rows)) : null,
     rows.length ? el('h3', { textContent: 'Level of the questions' }) : null, rows.length ? el('p', { textContent: Object.entries({ maths: 'Maths', read: 'Reading' }).map(([k, n]) => `${n}: ${GRADE[k][(st().learn.levels[k] || 2) - 1]}`).join('. ') + '.' }) : null,
     st().learn.again.length ? el('h3', { textContent: 'Missed, and coming back soon' }) : null, ...st().learn.again.map(q => el('p', { textContent: `${q.clue ? q.clue + ' ' : ''}${q.ask} (${q.options[0]})` })),
     el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. Each play has three lives, and a splash or a wild animal costs one. Gates only open when the questions are answered. After a mistake, two new questions must be right in a row, so guessing doesn\'t work. A missed question comes back later, and the questions get harder or easier to suit your child. Three right in a row wins a life back. On the trail they also build bridges and steps, and must work out exactly how many blocks to take. Each mistake gives a bigger hint. In the Fire Fields, a scout whistle scares the flyers, and a question fills it up again. In the caves, steer the mine cart by sliding left and right. In the Misty Marsh they find short notes and must put them together to choose the right door, boat or order. A wrong choice brings new notes, so guessing doesn\'t work there either. On the Snowy Mountain, a mug of hot chocolate gives a life back. On the Sky Islands, a star lantern throws light, and a question fills it up again. The Stone Giant is beaten in three stages, and a child who runs out of lives starts again at the stage they reached. His boots then allow a second jump in the air on every trail, but not at number stones, signs or doors. In the Deep Blue Bay, jumps under water are high and slow. Tangle the octopus is also beaten in three stages, and his bubble then catches one fall on every walk. In the Whispering Desert, soft sand pulls down anybody who stops. Later, a worm under the sand listens: run while the wind is loud and stand still when it is quiet. An ear at the top of the screen and the colour of the sand show the same thing, so the sound can be off. Rumble the worm is beaten in three stages with bells, times tables and a short note to read, and his golden bell then pulls sparks close to your child on every trail. After two accidents in one place, Moss offers to carry them past it. If it is a sum or a sign, they answer questions first.' }),
-    st().desert ? null : el('button', { className: 'soft', textContent: 'Try the castle (preview)', onclick: () => { if (busy) return; shut(); if (!$('title').hidden) enter(); enterCastle(false); } }),
     ...(st().sea ? [] : [el('h3', { textContent: 'Skip ahead' }), el('p', { textContent: `${['', 'The Crystal Caves open', 'The Fire Fields open', 'The Misty Marsh opens', 'The Snowy Mountain opens', 'The Sky Islands open', 'The Deep Blue Bay opens', 'The Whispering Desert opens'][at]} when Chapter ${at} is finished. You can skip ahead to try the next chapter now.` }),
-      el('button', { className: 'soft', textContent: `Skip to Chapter ${at + 1}`, onclick: () => { if (busy) return; const to = [0, true, 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert'][at]; st()[['', 'done', 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea'][at]] = true; S.skip(at); S.save(); log.add('skip', { to: at + 1 }); dress(); shut(); walk('main-0', false, null, to); } })]),
+      el('button', { className: 'soft', textContent: `Skip to Chapter ${at + 1}`, onclick: () => { if (busy) return; const to = [0, true, 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert', 'castle'][at]; st()[['', 'done', 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert'][at]] = true; S.skip(at); S.save(); log.add('skip', { to: at + 1 }); dress(); shut(); if (at === 8) { if (!$('title').hidden) enter(); return enterCastle(false); } walk('main-0', false, null, to); } })]),
     el('p', { textContent: 'Progress and the play notes are saved only in this browser on this device. Nothing is sent anywhere unless you share the play report yourself.' }),
     el('button', { className: 'soft', textContent: 'Clear the play notes', onclick: e => { if (e.target.sure) { log.clear(); grownups(); } else { e.target.sure = true; e.target.textContent = 'Tap again to clear the play notes'; } } }));
 }
@@ -492,54 +495,122 @@ function playNotes() {
     el('div', { className: 'row' }, navigator.share ? el('button', { className: 'main', textContent: 'Share play report', onclick: share }) : null, el('button', { className: navigator.share ? '' : 'main', textContent: 'Copy play report', onclick: copy })), done, box].filter(Boolean);
 }
 
+// Small pictures on the buttons of the castle blocks.
+const mini = d => `<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="${d}" fill="#fff"/></svg>`, SHAPE = { wall: mini('M2 21V6h5v4h3V6h4v4h3V6h5v15z'), window: mini('M6 21V9a6 6 0 0 1 12 0v12z'), flag: mini('M5 2h2v20H5zM8 3h13l-4 4 4 4H8z'), door: mini('M6 22V8a6 6 0 0 1 12 0v14zM14 13v2h2v-2z'), roof: mini('M12 2l10 19H2z'), gate: mini('M4 3h2v18H4zM9 3h2v18H9zM14 3h2v18h-2zM19 3h2v18h-2zM3 7h19v2H3zM3 15h19v2H3z'), banner: mini('M5 2h14v19l-7-5-7 5z'), torch: mini('M10 11h4v11h-4zM12 1q6 6 0 9-6-3 0-9z') };
 // --- the castle ------------------------------------------------------------------------------
 // One small picture for each object in the bag.
 const JUG = c => `<svg viewBox="0 0 48 48"><path d="M10 10h22v6l4 2v20a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5V16z" fill="#6fa8c9"/><path d="M36 20h4a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-4" fill="none" stroke="#5a90b0" stroke-width="4"/><path d="M12 ${c ? 18 : 37}h20v18a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2z" fill="${c || '#456f88'}"/>${c === '#ff9d6b' ? '<path d="M15 7q3-3 0-6M23 7q3-3 0-6" stroke="#ff9d6b" stroke-width="3" fill="none"/>' : ''}</svg>`;
 const KEY = c => `<svg viewBox="0 0 48 48"><circle cx="15" cy="16" r="9" fill="none" stroke="${c}" stroke-width="6"/><path d="M21 23l18 18M33 35l6-6M27 29l5-5" stroke="${c}" stroke-width="6" stroke-linecap="round"/></svg>`;
 const ITEMS = {
   jug: r => ({ name: { empty: 'the empty jug', warm: 'the warm water', cold: 'the cold water' }[r.jug], art: JUG({ warm: '#ff9d6b', cold: '#5fb4e8' }[r.jug]) }),
-  bronze: () => ({ name: 'the bronze key', art: KEY('#b9682a') })
+  bronze: () => ({ name: 'the bronze key', art: KEY('#b9682a') }), gold: () => ({ name: 'the gold key', art: KEY('#e0a21c') }),
+  magnet: () => ({ name: 'the magnet', art: '<svg viewBox="0 0 48 48"><path d="M12 38V22a12 12 0 0 1 24 0v16" fill="none" stroke="#d64933" stroke-width="9"/><path d="M7 34h10v8H7zM31 34h10v8H31z" fill="#8a939e"/></svg>' }),
+  string: () => ({ name: 'the string', art: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="#d9a441"/><path d="M11 19q14-9 26 0M10 26q14-9 28 0M13 33q11-8 22 0M36 34q7 2 7 9" fill="none" stroke="#8a5a2c" stroke-width="3"/></svg>' }),
+  rod: () => ({ name: 'the magnet on a string', art: '<svg viewBox="0 0 48 48"><path d="M24 3q8 8 0 15" fill="none" stroke="#b9822a" stroke-width="4"/><path d="M15 42V29a9 9 0 0 1 18 0v13" fill="none" stroke="#d64933" stroke-width="7"/><path d="M11 38h8v7h-8zM29 38h8v7h-8z" fill="#8a939e"/></svg>' }),
+  handle: () => ({ name: 'the iron handle', art: '<svg viewBox="0 0 48 48"><path d="M8 34h18V14h14" fill="none" stroke="#59606b" stroke-width="8" stroke-linejoin="round"/><path d="M4 28h9v12H4z" fill="#8a939e"/><path d="M33 8h11v12H33z" fill="#8a5a33"/></svg>' }),
+  oil: () => ({ name: 'the oil', art: '<svg viewBox="0 0 48 48"><path d="M8 22h24v18a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#4f8a7a"/><path d="M14 22l3-9h6l3 9z" fill="#3b6a5e"/><path d="M31 28 43 11" stroke="#3b6a5e" stroke-width="4"/><path d="M42 16q5 7 0 9-5-2 0-9z" fill="#ffc247"/></svg>' }),
+  shield: () => ({ name: 'the shiny shield', art: '<svg viewBox="0 0 48 48"><path d="M24 4 41 10v13c0 11-8 17-17 21C15 40 7 34 7 23V10z" fill="#c9dce8" stroke="#6f8092" stroke-width="3"/><path d="M24 10v27c-6-3-11-7-11-14v-9z" fill="#fff"/></svg>' })
 };
 const item = id => ITEMS[id](castle.run), carry = id => { if (!castle.run.bag.includes(id)) castle.run.bag.push(id); play('badge'); }, spend = id => { castle.run.bag = castle.run.bag.filter(k => k !== id); if (picked === id) picked = null; };
+// Things that are only read, taken or opened never need an object from the bag.
+const plain = t => t.hiding || /^(note|diary|barrels|barrel-|book-|letters|clock|wheel-)/.test(t.id) || t.verb === 'Take';
+const goalNow = r => { const k = step(r); return k === 'shine' && castle.duel?.mode === 'follow' ? RUGS[r.rug][1][r.rugSay] : GOALS[k]; };
 function castleHud() {
-  const r = castle.run, at = step(r), g = GOALS[at], n = castle.near, use = picked && n && !(n.id === 'note' || n.verb === 'Take');
-  $('goaltext').textContent = g; for (const id of ['bbuild', 'bdaily', 'bbadges', 'whistle', 'light', 'bubble', 'boss', 'clues', 'pins', 'lives', 'level', 'sticktip', 'helpme']) $(id).hidden = true; $('jump').classList.remove('pulse');
+  const r = castle.run, D = castle.duel, g = castle.visit ? castle.hidden ? 'Shh! Stay very quiet' : castle.visit.knight ? 'He is here!' : `Hide ${HIDE[castle.id]}!` : goalNow(r), n = castle.near, use = picked && n && !plain(n), rug = D && picked === 'shield' ? D.rug : -1;
+  $('goaltext').textContent = g; for (const id of ['bbuild', 'bdaily', 'bbadges', 'whistle', 'light', 'bubble', 'clues', 'pins', 'lives', 'level', 'sticktip', 'helpme']) $(id).hidden = true; $('jump').classList.remove('pulse');
+  $('boss').hidden = !D || r.stage > 2; if (D) { $('boss').className = ''; $('boss').querySelector('b').textContent = 'Sir Clank'; $('boss').querySelector('span').replaceChildren(...[0, 1, 2].map(i => el('i', { className: i < 3 - r.stage ? '' : 'gone' }))); $('boss').setAttribute('aria-label', `${3 - r.stage} of 3 tricks left`); }
   $('tally').hidden = false; $('sparks').hidden = false; const all = castle.sparks.length + r.got.filter(k => k.startsWith(castle.id) && !castle.sparks.some(s => s.k === k)).length; $('sparks').textContent = `★ ${r.got.filter(k => k.startsWith(castle.id)).length} of ${all}`;
   $('bag').hidden = !r.bag.length; $('bag').replaceChildren(...r.bag.map(id => { const i = item(id), b = el('button', { className: picked === id ? 'on' : '', innerHTML: i.art, onclick: () => pickUp(id) }); b.setAttribute('aria-label', i.name); b.setAttribute('aria-pressed', picked === id); return b; }));
-  $('act').hidden = !n && !picked; $('act').disabled = !n; $('act').querySelector('b').textContent = use || picked && !n ? 'Use' : n?.verb || ''; $('act').querySelector('small').textContent = use ? `${item(picked).name} on ${n.name}` : picked && !n ? `${item(picked).name}: walk up to something` : n?.name || '';
-  $('castletools').hidden = false; $('cnotes').hidden = !r.done.note; if (mode !== 'title' && !busy && g !== bigText) { bigText = g; big(g); } badges.push(...earned()); music.play('castle');
+  const [verb, tip] = castle.hidden ? ['', ''] : rug >= 0 ? ['Stop here', `the ${RUGS[rug][0]} rug`] : D && r.stage === 0 && picked === 'shield' ? ['', ''] : use ? ['Use', `${item(picked).name} on ${n.name}`] : n ? [n.verb, n.name] : picked ? ['Use', `${item(picked).name}: walk up to something`] : ['', ''];
+  $('act').hidden = !verb; $('act').disabled = rug < 0 && !n; $('act').classList.toggle('pulse', rug >= 0 || !!n?.hiding || n?.id === 'wheel-turn'); $('act').querySelector('b').textContent = verb; $('act').querySelector('small').textContent = tip;
+  $('castletools').hidden = !!castle.visit; $('cnotes').hidden = !papers(r).length; $('chint').hidden = !HINTS[step(r)]; if (mode !== 'title' && !busy && g !== bigText) { bigText = g; big(g); } badges.push(...earned()); music.play('castle');
 }
-function pickUp(id) { if (busy || frozen()) return; play('tap'); picked = picked === id ? null : id; hud(); }
+// Two objects that belong together become one. Pick the first, and then tap the second.
+function pickUp(id) {
+  if (busy || frozen() || castle.hidden) return; play('tap'); const r = castle.run;
+  if (picked && picked !== id && [picked, id].sort().join() === 'magnet,string') { spend('magnet'); spend('string'); carry('rod'); picked = 'rod'; log.add('use', { item: 'the magnet', on: 'the string', ok: true }); toast('You tie the magnet to the string. Now it can reach far down!', 4500, 'good'); return progress(); }
+  if (picked && picked !== id && r.bag.length > 1) toast(`Now you hold ${ITEMS[id](r).name}.`, 1800); picked = picked === id ? null : id; hud();
+}
 async function enterCastle(hard) {
-  endPart('left'); const e = st().escape, on = !!e && !e.done.library, r = on ? e : visit(hard); r.on = true; st().escape = r; st().run = null; S.save(); controls.reset(); mode = 'castle'; let news = !r.seen.includes('intro');
+  endPart('left'); const e = st().escape?.known ? st().escape : null, on = !!e; if (e?.done.free) return walk('main-0', e.hard, null, 'castle');
+  const r = on ? e : visit(hard); r.on = true; st().escape = r; st().run = null; S.save(); controls.reset(); mode = 'castle'; const news = !r.seen.includes('intro');
   if (news) { busy = true; await page('crow', PAGES, 'Go to the castle'); close(); }
-  await fade(() => { leave(); castle = new Castle(world, r); castle.bell = hasBell(); castle.onNear = hud; castle.onSpark = () => { S.save(); hud(); }; document.body.classList.add('castle'); world.setNight(.55, true); world.look = null; castle.enter(r.room, player); });
+  await fade(() => { leave(); castle = new Castle(world, r); castle.bell = hasBell(); castle.onNear = hud; castle.onSpark = () => { S.save(); hud(); }; document.body.classList.add('castle'); world.setNight(.55, true); world.look = null; castle.enter(r.room, player); if (r.done.front) duel(); });
   if (!castle) { busy = false; bigText = ''; return hud(); }
   hello.clear(); $('toast').hidden = true; log.add('start', { ...spot(), at: '', id: r.room, lives: 0, on }); if (news) { play('slam'); world.shake = 1; await talk(TALK.castle); r.seen.push('intro'); busy = false; }
   part0(); S.save(); bigText = ''; hud();
 }
 const part0 = () => startPart({ id: step(castle.run) });
-// Something changed for the better: a new step begins, and Moss waits again before he offers a hint.
-function progress() { castle.idle = 0; $('chint').classList.remove('pulse'); part0(); S.save(); hud(); }
+// Something changed for the better: a new step begins, and Moss waits again before he offers a hint. noisy: Sir Clank heard it.
+function progress(noisy) { castle.idle = 0; $('chint').classList.remove('pulse'); part0(); if (noisy) castle.soon = 5; S.save(); hud(); }
 function castleMove(dt) {
-  player.float = player.boots = false; if (player.step(dt, controls.read(), world.yaw, solids)) play('jump'); if (part) part.secs += dt;
+  const r = castle.run, V = castle.visit; if (part) part.secs += dt; if (castle.hidden) { player.moving = false; world.mossTo = null; } else { player.float = player.boots = false; if (player.step(dt, controls.read(), world.yaw, solids)) play('jump'); }
   if (!st().seen.includes('moved') && player.moving) st().seen.push('moved');
-  const m = world.people.moss.g.position; world.mossTo = Math.hypot(player.x - m.x, player.z - m.z) > 2 ? [player.x, player.z] : null;
-  const to = castle.update(dt, player); if (to) return go(to);
+  const m = world.people.moss.g.position; if (!castle.hidden) world.mossTo = Math.hypot(player.x - m.x, player.z - m.z) > 2 ? [player.x, player.z] : null;
+  const to = castle.update(dt, player); if (to && !castle.duel) return go(to);
+  if (castle.duel) return duelMove(dt);
+  if (V) { const was = V.update(dt, player); if (was) return knightSays(was); return; }
+  // On the hard trail he also walks around when nothing made a noise.
+  if (castle.soon > 0) { castle.soon -= dt; if (castle.soon <= 0) return visitor(); } else if (r.hard && r.done.passage && !r.done.moon) { castle.stroll = (castle.stroll ?? 75) - dt; if (castle.stroll < 0) { castle.stroll = 75; return visitor(); } }
   if (castle.idle > 90 && !$('chint').classList.contains('pulse')) { $('chint').classList.add('pulse'); toast('Moss has an idea. Tap Hint if you want some help.', 6000); }
 }
-async function go(to) { if (busy) return; busy = true; const from = castle.id; controls.reset(); log.add('room', { to: ROOMS[to].name }); await fade(() => castle.enter(to, player, from)); busy = false; S.save(); hud(); }
+async function visitor() {
+  if (!castle.call(castle.run.hard ? 7 : 10)) return; picked = null; const here = castle; if (!castle.run.seen.includes('visit')) { castle.run.seen.push('visit'); S.save(); busy = true; controls.reset(); play('clank'); await talk(TALK.visit); busy = false; if (castle !== here) return; } bigText = ''; hud();
+}
+async function knightSays(what) {
+  const r = castle.run; if (what === 'in') return hud(); if (what === 'talk') return toast(`Sir Clank: "${LONELY[castle.id]}"`, 5200);
+  if (what === 'gone') { castle.dismiss(); bigText = ''; toast('He is gone. That was close!', 3000, 'good'); log.add('hide', { ok: true }); S.save(); return hud(); }
+  busy = true; controls.reset(); r.found++; log.add('hide', { ok: false }); play('no'); await talk(TALK.caught); if (!castle) return; await fade(() => { castle.dismiss(); castle.enter('hall', player); player.put(castle.X - 1, 0, 3); }); busy = false; S.save(); toast('Your bag is safe. Use the map to go back.', 5000); bigText = ''; hud();
+}
+async function go(to) { if (busy || !castle) return; busy = true; const from = castle.id; controls.reset(); if (castle.visit) log.add('hide', { ok: true }); log.add('room', { to: ROOMS[to].name }); await fade(() => castle.enter(to, player, from)); busy = false; S.save(); hud(); }
+// The pages in the castle change with every visit, so they are made when somebody reads them.
+async function readPaper(id, p, ask, next) { const r = castle.run; busy = true; controls.reset(); PAGES['castle-' + id] = p; await page('castle-' + id, PAGES, r.done[id] ? 'Got it' : next); st().read = st().read.filter(k => k !== 'castle-' + id); const news = !r.done[id]; if (news && ask) await P.quiz(p.title, ask, { end: 'Keep searching!' }); close(); busy = false; if (!castle) return false; if (news) { r.done[id] = true; progress(); } return news; }
 // The yellow button: look at the thing close by, take it, or use what was picked from the bag.
 async function act(t = castle?.near) {
-  if (!castle || !t || busy || frozen()) return; const r = castle.run; castle.idle = Math.min(castle.idle, 60); if (picked && t.id !== 'note' && t.verb !== 'Take') return use(picked, t); play('tap');
-  if (!r.seen.includes(t.id)) r.seen.push(t.id); player.turn = Math.atan2(t.x - player.x, t.z - player.z);
-  if (t.id === 'note') { busy = true; controls.reset(); PAGES.cook = cook(r); await page('cook', PAGES, r.done.note ? 'Got it' : 'Think about it'); if (!r.done.note) { await P.quiz('The cook\'s note', ASK.cook, { end: 'Keep searching!' }); r.done.note = true; } close(); busy = false; return progress(); }
-  if (t.id === 'jug') { carry('jug'); for (const m of castle.jugAt) m.visible = false; castle.drop('jug'); toast('The jug is in your bag. To use something, tap it in the bag first.', 6000, 'good'); return progress(); }
-  toast(LOOKS[t.id.startsWith('ice') ? 'ice' : t.id], 6500); S.save(); hud();
+  if (!castle || busy || frozen() || castle.hidden) return; const r = castle.run, D = castle.duel; if (D && picked === 'shield' && D.rug >= 0) return onRug(D.rug); if (!t) return;
+  castle.idle = Math.min(castle.idle, 60); if (picked && !plain(t)) return use(picked, t); play('tap'); if (!r.seen.includes(t.id)) r.seen.push(t.id); player.turn = Math.atan2(t.x - player.x, t.z - player.z); const id = t.id, [kind, n] = id.split('-');
+  if (t.hiding) { castle.hidden = t; player.put(t.x, 0, t.z); player.turn = -1.2; world.people.moss.g.position.set(t.x + .9, 0, t.z + .5); controls.reset(); play('bump'); return hud(); }
+  if (id === 'note') return readPaper('note', cook(r), ASK.cook, 'Think about it'); if (id === 'diary') return readPaper('diary', diary(r), ASK.diary, 'Think about it'); if (id === 'barrels') return readPaper('barrels', barrels(r), null, 'Got it'); if (id === 'letters') return readPaper('letters', letters(r), ASK.letters, 'Think about it');
+  if (id === 'jug') { carry('jug'); for (const m of castle.jugAt) m.visible = false; castle.drop('jug'); toast('The jug is in your bag. To use something, tap it in the bag first.', 6000, 'good'); return progress(); }
+  if (id === 'magnet') { carry('magnet'); r.done.magnet = true; for (const m of castle.magnetAt) m.visible = false; castle.drop('magnet'); toast('You take the magnet. Iron things stick to it.', 4500, 'good'); return progress(); }
+  if (kind === 'book') return book(+n, t); if (kind === 'barrel' && n) return barrel(+n);
+  if (id === 'pump' && !r.done.pump) return pump(); if (id === 'chest' && !r.done.chest) return chest(); if (id === 'clock') return clock(); if (id === 'wheel-turn') return turnWheel();
+  const line = kind === 'ice' ? 'ice' : id === 'drain' ? r.done.fish ? 'drainempty' : r.done.pump ? 'drain' : 'drainwet' : id === 'cage' && r.done.moon ? 'cagelit' : id === 'pump' ? 'pumped' : id === 'chest' ? 'chestopen' : /^star|^pour/.test(id) ? kind : id; toast(LOOKS[line] || NOPE.other, 6500); S.save(); hud();
+}
+async function book(k, t) {
+  const r = castle.run, [name, , why] = BOOKS[r.book].books[k]; if (!r.done.diary) return toast(`A book about ${name}. The shelf looks strange, but you don't know why yet.`, 5000);
+  log.add('use', { item: `the book about ${name}`, on: 'the shelf', ok: !k }); if (k) { play('no'); toast(`Nothing happens. ${why}`, 6000, 'bad'); return miss('book', ASK.diary); }
+  r.done.passage = true; busy = true; controls.reset(); play('unlock'); world.shake = 1.4; world.burst(castle.X + 4, 1, -4, [0x8a5a33, 0xffc247, 0xffffff], 26); await wait(900); if (!castle) return; await fade(() => castle.enter('library', player, 'cellar')); await talk(TALK.secret); busy = false; progress();
+}
+async function barrel(i) {
+  const r = castle.run, ok = i === barrelOf(r); if (!r.done.barrels) return toast('Six barrels! Read the note on the wall first.', 4000); log.add('use', { item: `barrel ${i + 1}`, on: 'the note', ok });
+  if (!ok) { play('no'); toast(i === r.barrel[0] ? 'Only old potatoes. This is where the note starts.' : 'Only old potatoes in this one. Read the note again and count slowly.', 5000, 'bad'); return miss('barrel', []); }
+  r.done.string = true; carry('string'); for (let k = 0; k < 6; k++) castle.drop('barrel-' + k); toast('You found a long string!', 4000, 'good'); progress(true);
+}
+// A sum that is typed, so there is nothing to guess from. A mistake is explained, and then the numbers change.
+async function typed(skill, make, again, verb) {
+  busy = true; controls.reset(); let tip = ''; for (;;) {
+    const q = make(), got = await B.count(q.title, q.text, q.ask, tip, [verb, 'number']), ok = got === q.right; S.note(skill, ok ? 'done' : 'wrong', { ask: q.sum, right: q.right, said: got, why: q.title }); if (ok) break; play('no'); tip = `${q.why} Now the numbers are new.`; again(); S.save();
+  } play('good'); close(); busy = false; S.save(); return !!castle;
+}
+const fresh = (r, k) => { const old = JSON.stringify(r[k]); do r[k] = FRESH[k](r.hard); while (JSON.stringify(r[k]) === old); };
+async function pump() {
+  const r = castle.run; if (!await typed('divide', () => { const { each, n } = r.pump; return { title: 'The old pump', text: `There are ${each * n} buckets of water in the drain. Every push takes ${each} buckets away.`, ask: 'How many pushes do you need?', right: n, sum: `${each * n} ÷ ${each}`, why: `${each} × ${n} = ${each * n}, so it was ${n} pushes.` }; }, () => fresh(r, 'pump'), 'Push the pump')) return;
+  r.done.pump = true; busy = true; for (let i = 0; i < 4; i++) { play('water'); castle.lever.rotation.z = i % 2 ? .35 : -.35; await wait(240); if (!castle) return; } castle.water.visible = false; castle.things.find(t => t.id === 'pump').verb = 'Look'; busy = false; toast('The water is gone! Something shiny is at the bottom of the drain.', 5000, 'good'); progress();
+}
+async function chest() {
+  const r = castle.run; if (!await typed('table', () => { const { rows, wide, more } = r.shields; return { title: 'A lock with a number', text: `"My number is on the wall. There are ${rows} rows of shields, with ${wide} shields in every row.${more ? ` Then add ${more}.` : ''}"`, ask: 'What is the number?', right: rows * wide + more, sum: `${rows} × ${wide}${more ? ` + ${more}` : ''}`, why: `${rows} × ${wide} = ${rows * wide}${more ? `, and ${rows * wide} + ${more} = ${rows * wide + more}` : ''}.` }; }, () => { fresh(r, 'shields'); castle.wallShields(); }, 'Open the lock')) return;
+  r.done.chest = true; play('unlock'); castle.lid.position.y += .5; castle.lid.position.z -= .5; castle.lid.rotation.x = -1.1; castle.things.find(t => t.id === 'chest').verb = 'Look'; carry('oil'); toast('Inside the chest is a can of oil. Oil makes stiff metal move again.', 6000, 'good'); progress(true);
+}
+async function clock() {
+  const r = castle.run; if (!r.done.letters) return toast('The clock has stopped at 7. When does dinner start? Look around for a clue.', 5500); const more = r.hard ? 10 : 0;
+  if (!await typed('pattern', () => { const at = (r.mins + more) / 5; return { title: 'The big clock', text: `Dinner starts at ${r.mins} minutes past 7.${more ? ' Set the clock to 10 minutes after that.' : ''}`, ask: 'Which number should the long hand point to?', right: at, sum: `${r.mins + more} ÷ 5`, why: `Count in 5s around the clock. ${at} × 5 = ${r.mins + more}, so the long hand points to ${at}.` }; }, () => { fresh(r, 'mins'); if (more) while (r.mins > 45) fresh(r, 'mins'); }, 'Set the clock')) return;
+  r.done.clock = true; castle.drop('clock'); castle.setClock(r.mins + more); play('chimes'); world.shake = .5; await wait(1200); if (!castle) return; busy = true; await fade(() => { const { x, z } = player; castle.enter('tower', player); player.put(x, 0, z); }); PAGES['castle-moon'] = moonNote(r); await page('castle-moon', PAGES, 'Got it'); st().read = st().read.filter(k => k !== 'castle-moon'); close(); busy = false; progress(true);
 }
 async function use(id, t) {
-  const r = castle.run, key = `${id === 'jug' ? r.jug : id}>${t.id.startsWith('ice') ? 'ice' : t.id}`; player.turn = Math.atan2(t.x - player.x, t.z - player.z); if (!r.seen.includes(t.id)) r.seen.push(t.id);
+  const r = castle.run, thing = t.id.startsWith('ice') ? 'ice' : t.id.replace(/-\d$/, ''), key = `${id === 'jug' ? r.jug : id}>${thing}`; player.turn = Math.atan2(t.x - player.x, t.z - player.z); if (!r.seen.includes(t.id)) r.seen.push(t.id);
   const done = ok => log.add('use', { item: item(id).name, on: t.name, ok });
+  if (thing === 'pour') { if (id === 'jug') return pour(+t.id.at(-1)); return toast('This will not help now. What makes a floor slippery?', 4000); }
   if (id === 'jug' && t.id === 'tap') { r.jug = 'cold'; play('water'); toast('The jug is full of cold water.', 3500); done(true); S.save(); return hud(); }
   if (id === 'jug' && t.id === 'pot') { if (r.jug === 'warm') return toast('The jug is already full of warm water.', 3500); if (!r.done.cups && !await cups()) return; r.jug = 'warm'; play('water'); toast('The jug is full of warm water!', 3500, 'good'); done(true); return progress(); }
   if (key === 'warm>ice') {
@@ -547,38 +618,87 @@ async function use(id, t) {
     if (!right) { toast(EMPTY[where], 6000, 'bad'); S.save(); hud(); return miss('ice', ASK.cook); }
     picked = null; carry('bronze'); toast('The ice melts, and there is the key! It is made of bronze.', 5000, 'good'); progress(); busy = true; await wait(1700); if (!castle) return; play('clank'); world.shake = 1; await wait(1500); await talk(TALK.clank); busy = false; return hud();
   }
-  if (key === 'bronze>library') { done(true); spend('bronze'); r.done.library = true; play('unlock'); S.save(); return firstPart(); }
-  done(false); play('no'); toast(NOPE[key] || NOPE[`${id}>${t.id}`] || NOPE.other, 5000); hud(); if (WHERE[step(r)] === castle.id && id !== 'jug') await miss(t.id, ASK.cook);
+  if (key === 'bronze>library') { done(true); spend('bronze'); r.done.library = true; play('unlock'); toast('Click! The library door opens.', 3500, 'good'); return rebuild('library'); }
+  if (key === 'rod>drain') { if (!r.done.pump) return toast('The drain is full of water. You can\'t see what is down there.', 4500); done(true); spend('rod'); r.done.fish = true; if (castle.shine) castle.shine.visible = false; carry('handle'); toast('Clink! You pull up an iron handle. Its end is square.', 5000, 'good'); return progress(true); }
+  if (key === 'oil>glove') { done(true); picked = null; r.done.shield = true; for (const m of castle.shieldAt) m.visible = false; castle.drop('glove'); play('unlock'); carry('shield'); toast('Squeak! The metal hand opens. You take the shiny shield.', 5000, 'good'); return progress(); }
+  if (key === 'handle>gate') { done(true); picked = null; r.done.gate = true; play('unlock'); world.shake = .8; toast('You turn the wheel, and the gate goes up. You keep the handle.', 5000, 'good'); return rebuild('tower'); }
+  if (key === 'shield>star') return moonlight(+t.id.at(-1), done);
+  if (key === 'shield>cage' && r.done.clock && !r.done.moon) return toast('The light must come from one of the stars on the floor.', 4500);
+  if (key === 'gold>front') { done(true); spend('gold'); play('unlock'); busy = true; await wait(900); if (!castle) return; play('clank'); world.shake = 1.4; await wait(900); if (!castle) return; r.done.front = true; r.stage = 0; await fade(() => { castle.enter('hall', player); duel(); }); await talk(TALK.duel); busy = false; toast('Tap the shiny shield in your bag to hold it up.', 7000); return progress(); }
+  if (key === 'handle>wheel') return wheel(); if (key === 'oil>clank') return friend();
+  done(false); play('no'); toast(NOPE[key] || NOPE[`${id}>${thing}`] || NOPE.other, 5000); hud();
+}
+// The room changes: the same room is built again, with the player in the same place.
+async function rebuild() { busy = true; controls.reset(); S.save(); await wait(700); if (!castle) return; const { x, z, turn } = player; await fade(() => { castle.enter(castle.id, player); player.put(x, 0, z); player.turn = turn; }); busy = false; progress(); }
+// The shield sends the moonlight across the room. Only one star sends it to the cage.
+async function moonlight(i, done) {
+  const r = castle.run, ok = i === r.star, a = castle.things.find(t => t.id === 'star-' + i); player.put(a.x, 0, a.z); const to = ok ? [castle.X + 4.7, -3.6] : [castle.X + [-6.5, 1, -1][i], [-4.8, -4.8, -4.8][i]]; player.turn = Math.atan2(to[0] - a.x, to[1] - a.z); const L = Math.hypot(to[0] - a.x, to[1] - a.z), ray = castle.box((a.x + to[0]) / 2 - castle.X, 1.15, (a.z + to[1]) / 2, .16, .12, L, 0xfff6c8, { glow: true }); ray.rotation.y = player.turn;
+  done(ok); busy = true; controls.reset(); play('glint'); await wait(1300); if (!castle) return; castle.group.remove(ray); busy = false;
+  if (!ok) { play('no'); toast('The light only hits the wall. This is the wrong star.', 5000, 'bad'); return miss('moon', []); }
+  r.done.moon = true; for (let k = 0; k < 3; k++) castle.drop('star-' + k); for (const m of castle.keyAt) m.visible = false; castle.drop('cage'); picked = null; world.burst(to[0], 1.4, to[1], [0xffc247, 0xfff3a0, 0xffffff], 30); carry('gold'); toast('The cage opens, and you take the gold key!', 5000, 'good'); progress();
 }
 // Two wrong ideas in one place: a question about the clue comes first, so trying everything is not the quick way.
 async function miss(k, ask) {
-  const r = castle.run, n = r.tries[k] = (r.tries[k] || 0) + 1; S.save(); if (n % 2) return; busy = true; controls.reset(); await wait(2600); if (!castle) return; await P.quiz('Stop and think', [...ask, 'read'], { end: 'Try again' }); busy = false; hud();
+  const r = castle.run, n = r.tries[k] = (r.tries[k] || 0) + 1; S.save(); if (n % 2) return; busy = true; controls.reset(); await wait(2600); if (!castle) return; await P.quiz('Stop and think', [...ask, 'read', ...(ask.length ? [] : ['maths'])], { end: 'Try again' }); busy = false; hud();
 }
-// How much warm water does the ice need? The number is typed, so there is nothing to guess from.
+// How much warm water does the ice need?
 async function cups() {
-  const r = castle.run; busy = true; controls.reset(); let tip = ''; for (;;) {
-    const n = r.cups, got = await B.count('The cook\'s card', `A small block of ice needs ${n} cups of warm water. A big block needs 2 times as many.`, 'How many cups does your big block need?', tip, ['Fill the jug', 'cup']), ok = got === n * 2; S.note('double', ok ? 'done' : 'wrong', { ask: `2 × ${n}`, right: n * 2, said: got, why: 'the cook\'s card' });
-    if (ok) break; play('no'); tip = `2 times ${n} means ${n} + ${n}. That is ${n * 2}. Now try a new card.`; let next; do next = 3 + Math.floor(Math.random() * 7); while (next === n); r.cups = next; S.save();
-  } play('good'); r.done.cups = true; close(); busy = false; return !!castle;
+  const r = castle.run; if (!await typed('double', () => ({ title: 'The cook\'s card', text: `A small bucket of ice needs ${r.cups} cups of warm water. A big bucket needs 2 times as many.`, ask: 'How many cups does your big bucket need?', right: r.cups * 2, sum: `2 × ${r.cups}`, why: `2 × ${r.cups} = ${r.cups * 2}.` }), () => { let next; do next = 3 + Math.floor(Math.random() * 7); while (next === r.cups); r.cups = next; }, 'Fill the jug')) return false; return r.done.cups = true;
 }
-$('act').onclick = () => act(); $('chint').onclick = hint; $('cnotes').onclick = async () => { if (busy || frozen()) return; play('tap'); controls.reset(); PAGES.cook = cook(castle.run); await page('cook', PAGES, 'Got it'); close(); hud(); };
+
+// --- Sir Clank at the front door ----------------------------------------------------------------
+function duel() { const r = castle.run; castle.duel = new Duel(castle, r.stage); if (r.stage === 2) lever(); if (r.stage === 3) knee(); if (!r.bag.includes('jug')) r.bag.push('jug'); }
+const lever = () => castle.thing(castle.run.set ? 'wheel-turn' : 'wheel', 6.4, -4.4, 2.9, { name: 'the wheel', verb: castle.run.set ? 'Turn' : 'Look', r: 1.7 }), knee = () => castle.thing('clank', 1.6, -3, 3.6, { name: 'Sir Clank\'s knees', r: 2 });
+// Something went wrong. The same trick is tried again, and nothing is lost.
+async function slipUp(say) { const r = castle.run; r.slips++; play('no'); busy = true; controls.reset(); toast(say, 5200, 'bad'); await wait(1500); if (!castle) return false; await fade(() => { castle.duel.begin(r.stage); if (r.stage === 0) player.put(castle.X + 2.4, 0, -2.6); }); busy = false; picked = null; S.save(); hud(); return true; }
+async function nextTrick(lines) { const r = castle.run; r.stage++; picked = null; busy = true; controls.reset(); S.save(); log.add('stage', { n: r.stage, lives: 3, who: 'Sir Clank' }); await wait(500); if (!castle) return; await fade(() => { castle.duel.begin(r.stage); if (r.stage === 1) player.put(castle.X + .8, 0, 2.9); if (r.stage === 2) { player.put(castle.X + 5.2, 0, -3); lever(); } if (r.stage === 3) knee(); }); await talk(lines); busy = false; progress(); }
+async function duelMove(dt) {
+  const D = castle.duel, was = D.rug, what = D.update(dt, player, picked === 'shield'); if (D.rug !== was) hud(); if (!what) return;
+  if (what === 'follow') { play('glint'); bigText = ''; return hud(); } if (what === 'far') return toast('You are too far away. He can\'t see the light. Go back to him!', 3500); if (what === 'lost') return toast('Hold up the shiny shield. Tap it in your bag.', 3500);
+  if (what === 'caught') return D.stage ? slipUp('He reached the wheel first. Turn it when he is inside the yellow circle!') : slipUp('Bump! You walked into Sir Clank. Keep the light between you and him.');
+  if (what === 'slid') { busy = true; await wait(1300); busy = false; if (castle) nextTrick(TALK.duel3); }
+  if (what === 'lifted') { castle.drop('wheel-turn'); busy = true; await wait(600); if (!castle) return; await talk(TALK.caughtup.slice(0, 2)); await P.quiz('A lonely knight', ASK.lonely, { end: 'Let him down' }); close(); busy = false; if (castle) nextTrick(TALK.caughtup.slice(2)); }
+}
+async function onRug(i) {
+  const r = castle.run, ok = i === r.rug; log.add('use', { item: 'the shiny shield', on: `the ${RUGS[i][0]} rug`, ok }); if (ok) { play('good'); toast('Yes! He stops to look at the shiny light, far away from the door.', 4000, 'good'); return nextTrick(TALK.duel2); }
+  r.rugSay = 1 - r.rugSay; await slipUp(`This is the ${RUGS[i][0]} rug. That was the wrong one, so he walks back to the door.`); bigText = ''; hud();
+}
+async function pour(i) {
+  const D = castle.duel, r = castle.run; log.add('use', { item: 'the jug', on: i ? 'a rug' : 'the stone floor', ok: !i }); play('water'); if (i) return slipUp(i === 1 ? 'The rug drinks up all the water. It is not slippery at all. Moss fills your jug again.' : 'This rug is far away from Sir Clank, and it drinks up the water. Moss fills your jug again.');
+  for (let k = 0; k < 3; k++) castle.drop('pour-' + k); picked = null; r.jug = 'empty'; controls.reset(); D.slip(); player.put(castle.X + 1.2, 0, 2.9); toast('He is running! The floor is wet...', 2500); hud();
+}
+// The handle goes on the wheel. Then it is all about the right moment.
+async function wheel() {
+  const r = castle.run; if (!await typed('divide', () => { const { each, n } = r.turns; return { title: 'The magnet under the roof', text: `The magnet must come down ${each * n} steps. Every turn of the wheel lets it down ${each} steps.`, ask: 'How many turns do you need?', right: n, sum: `${each * n} ÷ ${each}`, why: `${each} × ${n} = ${each * n}, so it was ${n} turns.` }; }, () => { r.turns = { each: [2, 3, 4, 5][Math.floor(Math.random() * 4)], n: 3 + Math.floor(Math.random() * 6) }; }, 'Turn the wheel')) return;
+  spend('handle'); r.set = true; castle.drop('wheel'); lever(); progress(); busy = true; await talk([['Moss', 'Wait here at the wheel. He hears us, so he will come. Tap Turn when he is inside the yellow circle!']]); busy = false; castle?.duel.hunt(); hud();
+}
+function turnWheel() { const D = castle.duel; if (D.mode === 'lost') { D.hunt(); return toast('CLANG! He heard the wheel. Here he comes!', 3000); } const ok = D.turn(); if (ok === null) return; play(ok ? 'unlock' : 'clank'); if (ok) { world.shake = 1; world.burst(player.x - 4, 2, -3, [0xffc247, 0xffffff], 24); toast('Clonk! The magnet lifts him up!', 3000, 'good'); } else toast('Only a spoon flies up. Wait until he is inside the yellow circle.', 2600); hud(); }
+async function friend() {
+  const r = castle.run; spend('oil'); castle.drop('clank'); play('water'); busy = true; controls.reset(); world.burst(castle.X + 1.6, 1, -3, [0xffc247, 0xff7a90], 20); await wait(600); if (!castle) return; await talk(TALK.oiled); await talk(TALK.horse); if (!castle) return;
+  r.done.free = true; r.on = false; endPart(); if (!r.slips) bump('trick'); if (!Object.keys(r.hints).length) bump('nohint'); if (!r.found) bump('unseen');
+  const n = 1 + (r.got.length >= 12) + (r.got.length >= 18), k = bestKey('castle', r.hard), old = st().best[k] || 0, gain = old ? Math.max(0, n - old) * REWARD : 5 + n * REWARD; st().best[k] = Math.max(n, old); st().blocks += gain; log.add('route', { id: k, stars: n }); S.save(); play('badge');
+  await new Promise(go => open(el('h2', { textContent: 'You escaped the castle!' }), el('div', { className: 'stars', innerHTML: [1, 2, 3].map(i => star(n >= i)).join('') }), el('p', { textContent: `You found ${r.got.length} of 18 sparks. ${n > 2 ? 'That is every star!' : `Find ${n > 1 ? 18 : 12} sparks to win another star.`}` }), gain ? el('p', { textContent: `You earned ${gain} building blocks.` }) : null, el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Ride home', onclick: () => { play('tap'); go(); } }))));
+  close(); busy = false; await walk('main-0', r.hard, null, 'castle');
+}
+// A hidden chest from the castle. Its riddle is asked until it is right.
+async function riddle(o, n) {
+  if (busy) return o.again(); busy = true; controls.reset(); trail.safe = 99; const here = trail; play('glint'); await P.quiz('A chest from the castle', [RIDDLES[n]], { end: 'Open the chest!' }); if (trail !== here) return; o.open(); if (!st().chests.includes(n)) st().chests.push(n); busy = false; trail.safe = 2; play('badge'); world.burst(o.x, o.top + 1, -o.f, [0xffc247, 0xfff3a0, 0xffffff], 30); log.add('chest', { n }); S.save(); toast(`You found a new block: ${CHEST[n - 1]}! Use it when you build at camp. Chests: ${st().chests.length} of 8.`, 6000, 'good'); hud();
+}
+$('act').onclick = () => act(); $('chint').onclick = hint; $('cnotes').onclick = () => { if (busy || frozen()) return; play('tap'); sheet('Notes from the castle', ...papers(castle.run).flatMap(p => [el('h3', { textContent: p.title }), storyText(p)])); };
 // A tap on something in the room does the same as the yellow button, when the player is close enough.
-function castleTap(x, y) { if (busy || frozen()) return; const t = castle.tapped(x, y); if (!t) return; if (Math.hypot(player.x - t.x, player.z - t.z) < t.r) act(t); else toast('Walk closer to reach it.', 2000); }
+function castleTap(x, y) { if (busy || frozen() || castle.hidden) return; const t = castle.tapped(x, y); if (!t) return; if (Math.hypot(player.x - t.x, player.z - t.z) < t.r) act(t); else toast('Walk closer to reach it.', 2000); }
 // Each hint says a little more. On the hard trail there is only the first one.
 async function hint() {
   if (busy || frozen()) return; play('tap'); const r = castle.run, k = step(r), l = HINTS[k]?.(r); if (!l) return; const n = Math.min(r.hard ? 1 : 3, (r.hints[k] || 0) + 1); r.hints[k] = n; castle.idle = 0; $('chint').classList.remove('pulse'); log.add('hint', { ...spot(), n }); S.save(); controls.reset();
   busy = true; await talk([['Moss', l[n - 1]]]); busy = false; hud();
 }
+// The map also takes the player to any room that was found before.
 function castleMap() {
-  const r = castle.run, todo = WHERE[step(r)], known = { hall: true, kitchen: true };
-  sheet('Castle map', el('p', { textContent: 'These are the rooms you have found.' }), el('div', { className: 'rooms' }, ...Object.entries(ROOMS).map(([id, R]) => el('div', { className: `${id === castle.id ? 'now' : ''}${known[id] ? '' : ' dim'}` }, el('b', { textContent: known[id] ? R.name : '?' }), known[id] ? el('span', { className: id === todo ? 'todo' : '', textContent: id === todo ? 'Something to do here' : id === castle.id ? 'You are here' : 'Nothing new' }) : null))),
+  const r = castle.run, todo = todos(r).map(k => WHERE[k]), stay = castle.visit || castle.duel;
+  sheet('Castle map', el('p', { textContent: stay ? 'You can\'t leave this room now.' : 'These are the rooms you have found. Tap one to go there.' }), el('div', { className: 'rooms' }, ...Object.entries(ROOMS).map(([id, R]) => { const known = r.known.includes(id), here = id === castle.id; return el('button', { className: `${here ? 'now' : ''}${known ? '' : ' dim'}`, disabled: !known || here || !!stay, onclick: () => { if (busy) return; play('tap'); shut(); go(id); } }, el('b', { textContent: known ? R.name : '?' }), known ? el('span', { className: todo.includes(id) ? 'todo' : '', textContent: todo.includes(id) ? 'Something to do here' : here ? 'You are here' : 'Nothing new' }) : null); })),
     el('div', { className: 'row' }, el('span', { textContent: 'You can leave and come back. Your bag stays as it is.' }), el('button', { textContent: 'Go to camp', onclick: goCamp })));
 }
-const castleCard = () => { const hard = map.hard && st().gear.includes('rope'), e = st().escape; return el('div', { className: 'route' }, el('h3', { textContent: 'Chapter 9: Escape the Castle' }), el('div', { className: 'row' }, el('span', { textContent: 'A crow dropped an old letter at camp.' }), el('button', { className: 'main', textContent: e && !e.done.library ? 'Back to the castle' : 'Go to the castle', onclick: () => { if (busy) return; shut(); enterCastle(hard); } }))); };
-async function firstPart() {
-  busy = true; endPart(); await wait(900); await new Promise(done => { play('badge'); open(el('h2', { textContent: 'The library door opens!' }), el('p', { className: 'ask', textContent: 'You solved the first two rooms.' }), el('p', { textContent: 'The other rooms are still being built. Tell a grown-up what you liked, and what was hard.' }), el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Back to camp', onclick: () => { play('tap'); done(); } }))); });
-  close(); busy = false; goCamp();
-}
+const castleCard = () => { const hard = map.hard && st().gear.includes('rope'), e = st().escape, b = st().best[bestKey('castle', hard)] || 0; return el('div', { className: 'route' }, el('h3', { textContent: 'Chapter 9: Escape the Castle' }), el('div', { className: 'paths' }, el('div', {}, el('b', { textContent: b || st().castle ? 'Six rooms' : 'Not found yet' }), el('div', { className: 'stars small', innerHTML: [1, 2, 3].map(k => star(b >= k)).join('') }))), el('div', { className: 'row' }, el('span', { textContent: st().castle && !e ? 'The clues are different every time.' : 'A crow dropped an old letter at camp.' }), el('button', { className: 'main', textContent: e?.done.free ? 'Ride home' : e ? 'Back to the castle' : 'Go to the castle', onclick: () => { if (busy) return; shut(); enterCastle(hard); } }))); };
 
 // --- free building ---------------------------------------------------------------
 let removing = false;
@@ -587,7 +707,7 @@ function build() {
   toast('Tap the sandy square to place blocks. Drag to look around.');
 }
 function paint() {
-  $('palette').replaceChildren(...blocks().map(([i, name, c]) => { const b = el('button', { className: !removing && i === pickBlock ? 'on' : '', onclick: () => { pickBlock = i; removing = false; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
+  $('palette').replaceChildren(...blocks().map(([i, name, c, , shape]) => { const b = el('button', { className: !removing && i === pickBlock ? 'on' : '', onclick: () => { pickBlock = i; removing = false; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); if (shape) b.innerHTML = SHAPE[shape]; return b; }));
   $('bremove').classList.toggle('on', removing); $('bdone').textContent = `Done (${st().blocks} left)`;
 }
 function buildTap(px, py) {
@@ -659,6 +779,7 @@ function move(dt) {
   if (player.ground && player.y === 0 && !world.blocked.has(Math.round(player.x) + ',' + Math.round(player.z))) safe = [Math.round(player.x), Math.round(player.z)];
   if (player.y < -.9) { play('splash'); world.burst(player.x, -.6, player.z, 0xbfe6f5); player.put(safe[0], 1, safe[1]); toast('Splash! That creek is cold.', 2000); }
   const m = world.people.moss.g.position; world.mossTo = Math.hypot(player.x - m.x, player.z - m.z) > 2.2 ? [player.x, player.z] : null;
+  if (st().castle && world.time - lastChat > 8 && Math.hypot(player.x - CLANK[0], player.z - CLANK[1]) < 1.7) { lastChat = world.time; toast(KNIGHT[Math.floor(Math.random() * KNIGHT.length)]); }
   if (world.time - lastChat > 8) for (const id of Object.keys(CHAT)) if (world.people[id] && Math.hypot(player.x - world.where(id)[0], player.z - world.where(id)[1]) < 1.5) { lastChat = world.time; world.face(id, [player.x, player.z]); toast(CHAT[id]); }
 }
 let last = performance.now();
