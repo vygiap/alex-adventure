@@ -1,7 +1,7 @@
 // Progress lives only in this browser. If storage is blocked, the game still runs.
 import { add } from './log.js';
 const KEY = 'ember-trail-1';
-export const fresh = () => ({ v: 3, hero: null, done: false, run: null, seen: [], blocks: 0, placed: [], read: [], log: {}, guess: null, sound: true, music: true, best: {}, gear: [], met: [], badges: [], stats: {}, daily: { best: 0, days: {} }, caves: false, fire: false, marsh: false, snow: false, sky: false, sea: false, desert: false, trophies: [], skipped: [], learn: { v: 3, levels: {}, streaks: {}, again: [] } });
+export const fresh = () => ({ v: 3, hero: null, done: false, run: null, seen: [], blocks: 0, placed: [], read: [], log: {}, guess: null, sound: true, music: true, best: {}, gear: [], met: [], badges: [], stats: {}, daily: { best: 0, days: {} }, caves: false, fire: false, marsh: false, snow: false, sky: false, sea: false, desert: false, castle: false, escape: null, trophies: [], skipped: [], learn: { v: 3, levels: {}, streaks: {}, again: [] } });
 export let state = fresh();
 export function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY));

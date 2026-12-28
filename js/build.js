@@ -43,11 +43,11 @@ function panel(...kids) {
 const top = (title, say) => el('div', { className: 'top' }, el('b', { textContent: title }), el('button', { textContent: 'Read to me', onclick: () => speak(say.replace(/(\d)\/(\d)/g, (_, a, b) => `${a} out of every ${b}`)) }));
 
 // Ask for a number. There are no answers to pick from.
-function count(title, text, ask, tip) {
+export function count(title, text, ask, tip, [verb, unit] = ['Take', 'block']) {
   let early = !!tip; // After a mistake there is a moment to read the tip.
   return new Promise(done => {
-    let n = ''; const out = el('output', { textContent: '?' }), take = el('button', { className: 'main', textContent: 'Take blocks', disabled: true, onclick: () => finish() });
-    const show = () => { out.textContent = n || '?'; take.disabled = early || !+n; take.textContent = +n ? `Take ${+n} block${+n === 1 ? '' : 's'}` : 'Take blocks'; };
+    let n = ''; const out = el('output', { textContent: '?' }), take = el('button', { className: 'main', textContent: unit === 'block' ? 'Take blocks' : verb, disabled: true, onclick: () => finish() });
+    const show = () => { out.textContent = n || '?'; take.disabled = early || !+n; take.textContent = unit === 'block' ? +n ? `Take ${+n} block${+n === 1 ? '' : 's'}` : 'Take blocks' : verb; };
     const press = k => { play('tap'); n = k === '⌫' ? n.slice(0, -1) : (n + k).replace(/^0+/, '').slice(0, 2); show(); };
     const keys = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter' && +n && !early) { e.preventDefault(); finish(); } };
     const finish = () => { removeEventListener('keydown', keys); done(+n); }; addEventListener('keydown', keys);

@@ -33,6 +33,8 @@ export const TALK = {
   octo: [['Tangle', 'WHO IS THERE? GO AWAY! THIS IS MY LAMP!'], ['Moss', 'Eight arms! Run when one chases you. Go all the way around a post, and the arm will wrap itself up!']],
   tangle: [['Tangle', 'It works! I can see every word. Take the lamp back to Marlo, and tell him that I am sorry.'], ['Tangle', 'Here is a magic bubble. If you fall, it will catch you and take you back. It works once on every walk.'], ['Tangle', 'My friend the whale will carry you home. Hold on tight!']],
   // Chapter 8.
+  castle: [['Moss', 'The door shut all by itself! And now it is locked.'], ['Moss', 'Let\'s search the castle. Walk up to anything with a gold light above it. Then tap the yellow button.']],
+  clank: [['Moss', 'Did you hear that? CLANK! CLANK! Something heavy is walking around upstairs.']],
   desert: [['Moss', 'Look who walked into camp, {hero}! A tired camel, with a letter on its saddle.'],
     ['Moss', 'So much sand! Slide down the hills, and steer around the rocks. I can see the bell tower, far away.']],
   valley: [['Moss', 'Shh! Something long is moving under the sand. It is listening to us!'], ['Moss', 'Watch the ear at the top. Run while the wind is loud. When it goes quiet, stand very still.']],
@@ -48,6 +50,7 @@ export const TALK = {
 
 // Short pages. They also go in the notebook.
 export const PAGES = {
+  crow: { title: 'The crow\'s letter', text: ['A crow lands on the camp fence and drops an old letter.', '"Dear guest, please come to dinner at eight. Don\'t worry about the door."'] },
   letter: { title: 'The letter on the saddle', text: ['"Dear scouts, our town has nine bells. They ring all day and all night, so that nobody gets lost in the desert."', '"But when a bell rings, the ground shakes. The next morning, that bell is gone! Only three are left. Please help! From Zara."'] },
   dn1: { title: 'Zara\'s first note', text: ['"I looked for footprints near the empty bell posts. There were none. I only found a long bump in the sand."', '"Last night I dropped a metal pot. CLANG! A minute later, the ground shook under MY house."'] },
   dn2: { title: 'Zara\'s second note', text: ['"One bell was broken, so it made no sound. The thief went right past it! I don\'t think that he can see."', '"The old bells stand next to big, hard rocks. He always comes up very fast, and he never looks first."'] },
@@ -90,6 +93,7 @@ export const PAGES = {
 // Questions about the story: the first option is always the right one. The hint comes after a first mistake.
 const Q = (skill, clue, ask, options, why, level) => ({ skill, clue, ask, options, why, level }), H = (hint, q) => ({ ...q, hint });
 export const ASK = {
+  cook: [H('What happens to water on a very cold night?', Q('infer', '"I dropped the library key in a bucket of water. That night was the coldest of the year."', 'Where is the key now?', ['Stuck inside ice', 'Under the front door', 'In the cook\'s pocket'], 'The water froze on that cold night, with the key still in it'))],
   dn1: [H('What happened just before the ground shook?', Q('infer', '"I dropped a metal pot. CLANG! Then the ground shook under MY house."', 'What does the thief follow?', ['Loud sounds', 'Bright lights', 'The smell of food'], 'The bells are loud, and the falling pot was loud too')),
     H('He leaves a long bump in the sand', Q('infer', '"There were no footprints. I only found a long bump in the sand."', 'How does the thief move?', ['Under the ground', 'On a camel', 'High in the air'], 'Something that moves under the sand pushes it up into a long bump'))],
   dn2: [H('What was different about that bell?', Q('infer', '"One bell was broken, so it made no sound. The thief went right past it!"', 'Why did he go past that bell?', ['He could not hear it', 'It was too heavy', 'He did not like its colour'], 'He finds the bells by their sound, and that one was silent')),
@@ -322,6 +326,7 @@ export const FIRE = ['The Fire Fields', [['ridge', 'High ridge'], ['tube', 'Lava
 export const CAVES = ['The Crystal Caves', [['river', 'River'], ['mine', 'Old mine']]];
 
 export const WORDS = {
+  castle: 'A big, strong building where kings and queens lived long ago.', guest: 'Somebody you invite to your home.', bronze: 'A brown metal.', bucket: 'You carry water in it. It has a handle.', jug: 'You pour water or milk from it.', froze: 'Turned into ice.', library: 'A room full of books.', crow: 'A big black bird.',
   desert: 'A very dry place where it almost never rains.', quicksand: 'Soft, wet sand that pulls things down.', temple: 'A very old building where people came to pray.', buried: 'Covered with earth or sand.', lullaby: 'A soft song that helps somebody fall asleep.', saddle: 'A seat for riding on an animal\'s back.', thorn: 'A sharp point on a plant.', yawn: 'Open your mouth wide because you are tired.', silent: 'With no sound at all.', snore: 'Breathe loudly while you sleep.', sunrise: 'The time when the sun comes up.', sunset: 'The time when the sun goes down.',
   lighthouse: 'A tall tower by the sea. Its bright light helps ships find their way.', octopus: 'A sea animal with eight long arms.', shipwreck: 'A ship that sank a long time ago.', bay: 'A place where the sea curves into the land.', deck: 'The floor of a ship.', coral: 'Tiny sea animals that grow into hard, bright shapes.', clams: 'Sea animals with two shells that open and shut.', jellyfish: 'A soft sea animal that floats. Some of them glow.', current: 'Water that moves strongly in one direction.', eels: 'Long, thin fish that look like snakes.', helmet: 'A hard hat that covers your head.', crates: 'Big wooden boxes.', curled: 'Rolled up into a round shape.',
   giant: 'A huge person from old stories.', cannon: 'A big, heavy tube that fires things into the air.', thief: 'Somebody who takes things that are not theirs.', guard: 'Watch something to keep it safe.', keeper: 'Somebody who looks after a place.',
@@ -366,4 +371,29 @@ export const SKILLS = {
   words: ['Reading', 'Working out what a word means'],
   recall: ['Reading', 'Remembering the story'],
   signs: ['Reading', 'Using a sign to choose the safe way']
+};
+
+// --- Chapter 9: the castle ---
+// What the thing says when the player looks at it. A list means that one line is for a later time.
+const PLACE = { oven: 'next to the oven', window: 'under the window', sink: 'near the sink' };
+export const cook = r => ({ title: 'The cook\'s note', text: [`"I dropped the library key in the bucket ${PLACE[r.bucket]}."`, '"The bucket was full of water, and that night was the coldest of the year."'] });
+export const LOOKS = {
+  front: 'The front door is locked. Its big lock is made of gold.', table: 'Twelve plates, and thick dust on every one. Nobody has eaten here for a very long time.', stand: 'Two huge footprints in the dust. Somebody very big stood here, and then walked away.',
+  library: 'This door is locked. The lock is made of bronze.', gate: 'The gate is shut. There is a square hole where a handle should go.', pot: 'The water in this pot is nice and warm.', tap: 'Brrr! The water from this tap is very cold.',
+  jars: 'All the jars are empty. One says: "Dinner for twelve, just in case somebody comes."', ice: 'This water froze a long time ago. The ice is too cloudy to see through.'
+};
+// Wrong ideas get a funny answer that also helps. The key is the object and the thing.
+export const NOPE = {
+  'empty>ice': 'You wave the empty jug at the ice. Nothing happens. The jug needs something in it.', 'cold>ice': 'You pour cold water on the ice. Now there is even more ice!', 'empty>front': 'You knock on the door with the jug. Nobody opens.',
+  'warm>front': 'Now the door is clean, but it is still locked.', 'warm>library': 'You wash the door. It is still locked.', 'warm>table': 'You wash one plate. Only eleven more to go!', 'bronze>front': 'The bronze key is much too small for this big gold lock.', 'bronze>gate': 'This gate has no keyhole. It needs a handle.',
+  'bronze>pot': 'Key soup? Yuck! You fish the key out again.', 'cold>stand': 'You water the dust. Now it is mud.', other: 'You try it, but nothing happens. Moss giggles.'
+};
+export const EMPTY = { oven: 'The ice melts. There is only an old spoon in this bucket.', window: 'The ice melts. There is only a wet sock in this bucket.', sink: 'The ice melts. There is only a carrot in this bucket.' };
+export const GOALS = { note: 'You are locked in! Search the castle', jug: 'Get the library key', warm: 'Get the library key', ice: 'Get the library key', library: 'Find the door that this key opens', end: 'The library is open!' };
+export const HINTS = {
+  note: () => ['Somebody left a message for us. It is in this hall.', 'Look on the wall next to the front door.', 'Walk to the board on the left of the front door. Then tap Read.'],
+  jug: () => ['We need something that can carry water. I saw one in the Great Hall.', 'Read the cook\'s note again. How can we melt ice?', 'Take the jug from the small table in the Great Hall.'],
+  warm: () => ['The kitchen has what we need. What makes ice melt?', 'Read the cook\'s note again. Cold water won\'t help us.', 'Go to the big pot in the kitchen. Tap the jug in your bag, and then tap Use.'],
+  ice: r => ['The warm water can melt some ice. The buckets are in the kitchen.', 'Read the cook\'s note again. Which bucket is it?', `Stand by the bucket ${PLACE[r.bucket]}. Tap the jug in your bag, and then tap Use.`],
+  library: () => ['Look closely at the key. What is it made of?', 'One lock in the Great Hall is made of the same metal.', 'Go to the door on the right of the Great Hall. Tap the key in your bag, and then tap Use.']
 };
