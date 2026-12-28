@@ -12,7 +12,7 @@ export function horse(t) {
   g.userData.run = (clock, up) => { legs.forEach((l, i) => l.rotation.x = up ? (i < 2 ? .9 : -.9) : Math.sin(clock * 15 + (i % 3 ? 0 : Math.PI)) * .7); key.rotation.x = clock * 5; }; return g;
 }
 export function gallop(t) {
-  const h = t.hard, q = { quiet: true }; Object.assign(t, { land: 'mount', level: 1, top: 9 }); t.path(4, q); t.cp('Climb on the clockwork horse!'); 
+  const h = t.hard, q = { quiet: true }; Object.assign(t, { land: 'mount', level: 1, top: 9 }); t.path(4, q); t.cp('Ride the clockwork horse home!'); 
   // The castle stands behind the player, with light in every window.
   const box = (...a) => t.mesh(...a); for (const [x, w, hh] of [[-7, 4, 12], [7, 4, 12], [0, 10, 8]]) { box(x, -5, w, hh, 4, t.top + hh / 2 - .5, 0x8d8a99); for (let i = 0; i < w; i += 2) box(x - w / 2 + .5 + i, -5, 1, 1, 4, t.top + hh, 0x827f8f); for (let y = 3; y < hh - 1; y += 3) box(x + (w > 5 ? 3 : 0), -2.96, .8, 1.3, .1, t.top + y, 0xffd98a, true); } box(0, -2.95, 2.6, 3.4, .1, t.top + 1.7, 0x5f3d24);
   t.path(4, q); sled(t, h ? 'RSLJSRSLJSR' : 'RSLJSRSJ', { drop: 7, horse: horse(t) }); t.land = 'edge'; t.summit = t.f; t.cp('You are nearly home!'); t.path(6, q); t.end = t.f - 1; t.path(34, { hw: 6, quiet: true }); noteStones(t);
