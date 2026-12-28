@@ -1,5 +1,6 @@
 // The 3D block world: ground, buildings, people, walking and the camera.
 import * as THREE from '../vendor/three.module.min.js';
+import { ripple, clock, Dots } from './shine.js';
 
 const W = 40, H = 34;
 const pick = (a, r) => a[Math.floor(r * a.length)];
@@ -60,8 +61,11 @@ export class World {
     const g = c.getContext('2d');
     g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 64, 64);
     for (let i = 0; i < 26; i++) { g.fillStyle = i % 2 ? '#f8f8f8' : '#ebebeb'; g.fillRect(rnd(i, 1) * 56, rnd(i, 2) * 56, 5 + rnd(i, 3) * 7, 5); }
+    // Light along the top and left edge, and shade that gathers along the other two.
+    const edge = (x0, y0, x1, y1, c) => { const f = g.createLinearGradient(x0, y0, x1, y1); f.addColorStop(0, c); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); };
+    edge(0, 64, 0, 46, 'rgba(30,20,60,.2)'); edge(64, 0, 50, 0, 'rgba(30,20,60,.12)');
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 3); g.fillRect(0, 0, 3, 64);
-    g.fillStyle = '#cfcfcf'; g.fillRect(0, 61, 64, 3); g.fillRect(61, 0, 3, 64);
+    g.fillStyle = '#c4c0cc'; g.fillRect(0, 61, 64, 3); g.fillRect(61, 0, 3, 64);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     return t;
   }
@@ -114,7 +118,7 @@ export class World {
     }
     this.blocks(list);
     this.water = new THREE.Group();
-    const wm = new THREE.MeshLambertMaterial({ color: 0x4cb0d0, transparent: true, opacity: 0.8 });
+    const wm = ripple(new THREE.MeshLambertMaterial({ color: 0x4cb0d0, transparent: true, opacity: 0.8 }));
     const w = new THREE.InstancedMesh(this.cube, wm, H * 2), m = new THREE.Matrix4();
     for (let z = 0; z < H; z++) for (let i = 0; i < 2; i++) { m.makeScale(1, 0.6, 1).setPosition(creekX(z) + i, -0.65, z); w.setMatrixAt(z * 2 + i, m); }
     w.receiveShadow = true; this.water.add(w); this.scene.add(this.water);
@@ -392,6 +396,16 @@ export class World {
     this.flames.scale.set(1, 1 + Math.sin(t * 12) * .14, 1); this.water.position.y = Math.sin(t * 1.3) * .04;
     this.embers.visible = !this.beaconOff; this.beaconLight.intensity = this.beaconOff ? (this.groups.ember1 ? 14 : 0) : 40;
     this.mothMesh.visible = n > .5;
+    // Camp glows: the fire, the beacon, a few sparks going up and fireflies after dark.
+    if (!this.course) clock.value = t;
+    if (!this.dots) { this.dots = new Dots(42); this.scene.add(this.dots.m); }
+    this.dots.m.visible = !this.course && !this.inside;
+    if (this.dots.m.visible) {
+      const d = this.dots, k = .3 + n * .5; d.put(0, FIRE[0], 1, FIRE[1], 5 + Math.sin(t * 9) * .25, 0xff8a3c, k); d.put(1, 17, 11, 4, this.beaconOff ? 0 : 7 + Math.sin(t * 7) * .3, 0xff9a3c, .7);
+      for (let i = 2; i < 16; i++) { const u = (t * (.22 + rnd(i, 1) * .16) + rnd(i, 2)) % 1; d.put(i, FIRE[0] + Math.sin(t + i * 2) * .3 * (1 + u * 2), .8 + u * 3.6, FIRE[1] + Math.cos(t * .8 + i) * .3 * (1 + u * 2), .22, 0xffa23c, (1 - u) * Math.min(1, u * 8)); }
+      for (let i = 16; i < 42; i++) d.put(i, 4 + rnd(i, 1) * 32 + Math.sin(t * .4 + i) * 1.5, .7 + rnd(i, 3) * 2 + Math.sin(t * .7 + i * 2) * .3, 4 + rnd(i, 2) * 26 + Math.cos(t * .33 + i) * 1.5, .34, 0xe4ff8a, n * Math.max(0, Math.sin(t * (1 + rnd(i, 4)) + i)));
+      d.send(42);
+    }
     if (n > .5) { const m = new THREE.Matrix4(); for (let i = 0; i < 26; i++) { const a = t * (.4 + rnd(i, 1) * .5) + i, r = 1 + rnd(i, 2) * 3.4, s = .1 + Math.abs(Math.sin(t * 9 + i)) * .1; m.makeScale(s, .05, .11).setPosition((this.mothAt?.[0] ?? 35) + Math.cos(a) * r, 1.2 + (this.mothAt?.[2] ?? 0) + rnd(i, 3) * 2.4 + Math.sin(t + i) * .3, (this.mothAt?.[1] ?? 13) + Math.sin(a) * r); this.mothMesh.setMatrixAt(i, m); } this.mothMesh.instanceMatrix.needsUpdate = true; }
     // Marker over the current goal.
     this.mark.visible = !!this.targetId && !this.building;

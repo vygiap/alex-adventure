@@ -14,6 +14,7 @@ import { trek, snowfall } from './snow.js';
 import { soar, islands, heavens } from './sky.js';
 import { dive, deep } from './sea.js';
 import { sands, dunes } from './desert.js';
+import { shade, ripple, Shine, clock } from './shine.js';
 import { pick, shuffle, seeded, partners } from './chance.js';
 
 const rnd = (x, z, k = 0) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -57,7 +58,7 @@ export class Trail {
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
     caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'desert') dunes(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow' || caves === 'castle') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
   }
-  remove() { this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
+  remove() { this.shine?.drop(); this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
 
   // --- pieces ------------------------------------------------------------------
   get X() { return X0 + this.cx; }
@@ -71,7 +72,7 @@ export class Trail {
     this.see = new THREE.MeshLambertMaterial({ map: this.world.mat.map });
     this.see.onBeforeCompile = s => { s.uniforms.uHole = this.hole; s.uniforms.uFeet = this.feet; s.vertexShader = 'varying float vHigh;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 hp = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nhp = instanceMatrix * hp;\n#endif\nvHigh = (modelMatrix * hp).y;'); s.fragmentShader = 'uniform vec4 uHole; uniform float uFeet; varying float vHigh;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `
       float vd = vViewPosition.z, r = distance(gl_FragCoord.xy, uHole.xy) / uHole.w;
-      if (vd < 4.5 || (vd < uHole.z - 1.4 && vHigh > uFeet + .2 && (r < .75 || (r < 1. && mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.) < 1.)))) discard;`); };
+      if (vd < 4.5 || (vd < uHole.z - 1.4 && vHigh > uFeet + .2 && (r < .75 || (r < 1. && mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.) < 1.)))) discard;`); }; shade(this.see);
   }
   // list: [x, top, f, width, height, depth, colour], drawn together.
   boxes3(list, f, mat = this.world.mat, shadow = true) {
@@ -333,7 +334,7 @@ export class Trail {
           else for (const ff of [f, f + 1]) for (const xx of [x + .5, x + 1.5]) { const q = this.away(ff === f ? near : nx, xx); if (q.d <= 0) continue; const top = this.side(q, xx, ff), L = skin(q); ground.push([X0 + xx, top, ff + .5, 1, 11, 1, q.r.cliff ? pick([0x7f8a86, 0x95a099, 0x6f7a76]) : L.side[Math.floor(rnd(xx, ff) * 3)]]); if (!q.r.cliff && q.d < 2 && rnd(xx, ff, 5) > .72) trees.push([X0 + xx, top + .7, ff + .5, .9, .7, .9, pick(q.r.land === 'fire' ? L.trunk : q.r.land === 'snow' ? L.side : L.leaf)]); }
         }
       }
-      this.boxes3(ground, c + 10, this.see); this.boxes3(trees, c + 10, this.see); this.boxes3(glow, c + 10, this.dustMat, false); this.boxes3(water, c + 10, this.waterMat ??= new THREE.MeshLambertMaterial({ transparent: true, opacity: .86 }), false);
+      this.boxes3(ground, c + 10, this.see); this.boxes3(trees, c + 10, this.see); this.boxes3(glow, c + 10, this.caves === 'fire' ? this.hotMat ??= ripple(new THREE.MeshBasicMaterial(), true) : this.dustMat, false); this.boxes3(water, c + 10, this.waterMat ??= ripple(new THREE.MeshLambertMaterial({ transparent: true, opacity: .86 })), false);
     }
   }
   away(rows, x) { let d = 1e9, r = rows[0]; for (const q of rows) { const e = Math.abs(x - q.cx) - q.hw; if (e < d) { d = e; r = q; } } return { d, r, right: x > r.cx }; }
@@ -427,7 +428,7 @@ export class Trail {
   }
   // Things that move even while a sign is open. The obstacles go by `clock`, which stops, so nothing changes under the player meanwhile.
   live(dt, p, still) {
-    this.feet.value = p.y; this.swarm(); this.erupt?.(p); this.weather?.(p);
+    this.feet.value = p.y; this.swarm(); this.erupt?.(p); this.weather?.(p); clock.value = this.time; (this.shine ??= new Shine(this)).move(p);
     this.drops = this.drops.filter(o => { const y = o.m.position.y = Math.max(o.y, o.m.position.y - dt * 9); return y > o.y; });
     this.time += dt; if (!still) this.clock += dt; const f = -p.z; if (Math.abs(f - (this.culled ?? -99)) > 3) { this.culled = f; this.cull(f); }
     this.sparks.forEach((s, i) => { if (!s.got && s.m.visible) { s.m.rotation.y = this.time * 2 + i; s.m.position.y = s.y + Math.sin(this.time * 3 + i) * .1; } });
