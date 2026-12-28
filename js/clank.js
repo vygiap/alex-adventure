@@ -56,15 +56,15 @@ export class Duel {
   update(dt, p, shield) {
     const c = this.castle, k = this.k, x = p.x - c.X, z = p.z, d = near(k.x, k.z, x, z); this.cool = Math.max(0, this.cool - dt); let out = null;
     if (this.mode === 'guard' || this.mode === 'follow') {
-      if (!this.crumbs.length || near(...this.crumbs.at(-1), x, z) > .3) { this.crumbs.push([x, z]); if (this.crumbs.length > 90) this.crumbs.shift(); }
-      this.spot.visible = this.beam.visible = shield; if (shield && d < 6 && this.mode === 'guard') { this.mode = 'follow'; this.crumbs = [[k.x, k.z], [x, z]]; out = 'follow'; }
+      if (this.mode === 'guard') this.crumbs = []; if (!this.crumbs.length || near(...this.crumbs.at(-1), x, z) > .3) { this.crumbs.push([x, z]); }
+      this.spot.visible = this.beam.visible = shield; if (shield && d < 6 && this.mode === 'guard') { this.mode = 'follow'; this.crumbs = [[x, z]]; out = 'follow'; }
       if (this.mode === 'follow') {
         // He follows the light along the same way that the player walked, so he never gets stuck behind the table.
         let left = 2.1, i = this.crumbs.length - 1, at = [x, z]; for (; i >= 0 && left > 0; i--) { const e = near(...at, ...this.crumbs[i]); if (e >= left) { const u = left / e; at = [at[0] + (this.crumbs[i][0] - at[0]) * u, at[1] + (this.crumbs[i][1] - at[1]) * u]; left = 0; break; } left -= e; at = this.crumbs[i]; }
         this.spot.position.set(c.X + at[0], .02, at[1]); this.beam.position.set(c.X + (at[0] + x) / 2, .06, (at[1] + z) / 2); this.spot.rotation.y += dt;
         if (!shield || d > 7.5) { this.far += dt; k.walking = false; if (this.far > 1.6) { this.far = 0; out = shield ? 'far' : 'lost'; } }
-        else { this.far = 0; const first = this.next(at); k.go(...first, dt * (c.run.hard ? 3.2 : 2.6)); }
-        if (d < .95 && !this.cool) { this.cool = 2; out = 'caught'; }
+        else { this.far = 0; k.walking = false; const way = this.crumbs.reduce((n, q, j, l) => n + near(...q, ...(l[j + 1] ?? [x, z])), near(k.x, k.z, ...this.crumbs[0])); if (way > 2.1 && k.go(...this.crumbs[0], dt * (c.run.hard ? 3.2 : 2.6)) && this.crumbs.length > 1) this.crumbs.shift(); }
+        if (d < .85 && !this.cool) { this.cool = 2; out = 'caught'; }
       }
     }
     if (this.mode === 'run') { const to = this.wet ? -4.6 : 1; if (k.y) k.y = Math.max(0, k.y - dt * 2); if (k.go(to, 3.9, dt * 7)) { this.mode = 'slide'; this.u = 0; play('zip'); } }
@@ -76,8 +76,6 @@ export class Duel {
     else if (this.mode === 'friend') { k.turn = Math.atan2(x - k.x, z - k.z); k.y = Math.max(0, k.y - dt * 2); }
     if (this.mode === 'lift') { this.k.g.position.set(k.X + k.x, k.y, k.z); } else k.pose(dt); if (this.mode === 'slide') k.g.rotation.z = Math.sin(this.u * 9) * .5; return out;
   }
-  // The next crumb on the way to the light.
-  next(at) { const k = this.k; let best = this.crumbs.length - 1, far = 1e9; this.crumbs.forEach(([x, z], i) => { const e = near(k.x, k.z, x, z); if (e <= far) { far = e; best = i; } }); const n = this.crumbs[Math.min(best + 1, this.crumbs.length - 1)]; return near(k.x, k.z, ...at) < .7 ? at : n ?? at; }
   slip() { const c = this.castle, [x, z] = POUR[0]; this.add(c.box(x, .01, z, 2, .03, 1.5, 0x7fd4f0, { glow: true })); this.wet = true; this.mode = 'run'; }
   hunt() { this.w = 0; Object.assign(this.k, { x: PILE[0], z: 2.95 }); this.mode = 'hunt'; }
   // The wheel turns. It only works when he stands under the magnet.

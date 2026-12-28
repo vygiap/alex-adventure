@@ -624,7 +624,7 @@ async function use(id, t) {
   if (key === 'handle>gate') { done(true); picked = null; r.done.gate = true; play('unlock'); world.shake = .8; toast('You turn the wheel, and the gate goes up. You keep the handle.', 5000, 'good'); return rebuild('tower'); }
   if (key === 'shield>star') return moonlight(+t.id.at(-1), done);
   if (key === 'shield>cage' && r.done.clock && !r.done.moon) return toast('The light must come from one of the stars on the floor.', 4500);
-  if (key === 'gold>front') { done(true); spend('gold'); play('unlock'); busy = true; await wait(900); if (!castle) return; play('clank'); world.shake = 1.4; await wait(900); if (!castle) return; r.done.front = true; r.stage = 0; await fade(() => { castle.enter('hall', player); duel(); }); await talk(TALK.duel); busy = false; toast('Tap the shiny shield in your bag to hold it up.', 7000); return progress(); }
+  if (key === 'gold>front') { done(true); spend('gold'); play('unlock'); busy = true; await wait(900); if (!castle) return; play('clank'); world.shake = 1.4; await wait(900); if (!castle) return; r.done.front = true; r.stage = 0; await fade(() => { castle.enter('hall', player); player.put(castle.X, 0, -1.95); player.turn = Math.PI; duel(); }); await talk(TALK.duel); busy = false; toast('Tap the shiny shield in your bag to hold it up.', 7000); return progress(); }
   if (key === 'handle>wheel') return wheel(); if (key === 'oil>clank') return friend();
   done(false); play('no'); toast(NOPE[key] || NOPE[`${id}>${thing}`] || NOPE.other, 5000); hud();
 }
@@ -650,7 +650,7 @@ async function cups() {
 function duel() { const r = castle.run; castle.duel = new Duel(castle, r.stage); if (r.stage === 2) lever(); if (r.stage === 3) knee(); if (!r.bag.includes('jug')) r.bag.push('jug'); }
 const lever = () => castle.thing(castle.run.set ? 'wheel-turn' : 'wheel', 6.4, -4.4, 2.9, { name: 'the wheel', verb: castle.run.set ? 'Turn' : 'Look', r: 1.7 }), knee = () => castle.thing('clank', 1.6, -3, 3.6, { name: 'Sir Clank\'s knees', r: 2 });
 // Something went wrong. The same trick is tried again, and nothing is lost.
-async function slipUp(say) { const r = castle.run; r.slips++; play('no'); busy = true; controls.reset(); toast(say, 5200, 'bad'); await wait(1500); if (!castle) return false; await fade(() => { castle.duel.begin(r.stage); if (r.stage === 0) player.put(castle.X + 2.4, 0, -2.6); }); busy = false; picked = null; S.save(); hud(); return true; }
+async function slipUp(say) { const r = castle.run; r.slips++; play('no'); busy = true; controls.reset(); toast(say, 5200, 'bad'); await wait(1500); if (!castle) return false; await fade(() => { castle.duel.begin(r.stage); if (r.stage === 0) player.put(castle.X, 0, -1.95); }); busy = false; picked = null; S.save(); hud(); return true; }
 async function nextTrick(lines) { const r = castle.run; r.stage++; picked = null; busy = true; controls.reset(); S.save(); log.add('stage', { n: r.stage, lives: 3, who: 'Sir Clank' }); await wait(500); if (!castle) return; await fade(() => { castle.duel.begin(r.stage); if (r.stage === 1) player.put(castle.X + .8, 0, 2.9); if (r.stage === 2) { player.put(castle.X + 5.2, 0, -3); lever(); } if (r.stage === 3) knee(); }); await talk(lines); busy = false; progress(); }
 async function duelMove(dt) {
   const D = castle.duel, was = D.rug, what = D.update(dt, player, picked === 'shield'); if (D.rug !== was) hud(); if (!what) return;

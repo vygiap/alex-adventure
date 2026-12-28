@@ -16,7 +16,7 @@ const shields = hard => ({ rows: int(3, 4), wide: int(4, hard ? 8 : 6), more: ha
 const buckets = () => { const each = pick([2, 3, 4, 5]), n = int(4, 9); return { each, n }; };
 // A place in the row of barrels, some steps one way and then some steps back. The last barrel is always inside the row.
 const steps = hard => { const on = int(2, 3 + hard) * pick([1, -1]), at = on > 0 ? int(0, 5 - on) : int(-on, 5); return [at, on, hard || on * on > 4 ? 1 : 0]; };
-export const FRESH = { shields, buckets, mins: () => 5 * pick([3, 4, 5, 7, 8, 9, 10]) };
+export const FRESH = { shields, pump: buckets, mins: () => 5 * pick([3, 4, 5, 7, 8, 9, 10]) };
 // A new visit. The key, the books, the numbers and the places are different each time.
 export const visit = hard => ({ on: true, room: 'hall', hard: !!hard, bag: [], jug: 'empty', done: {}, seen: [], got: [], tries: {}, hints: {}, known: ['hall', 'kitchen'], bucket: pick(Object.keys(BUCKETS)), cups: int(3, 9), book: int(0, BOOKS.length - 1), barrel: steps(+!!hard), pump: buckets(), shields: shields(!!hard), mins: FRESH.mins(), star: int(0, 2), starSay: int(0, 1), rug: int(0, 2), rugSay: int(0, 1), turns: { each: pick([2, 3, 4, 5]), n: int(3, 8) }, stage: 0, slips: 0, found: 0, secs: 0 });
 export const barrelOf = r => r.barrel[0] + r.barrel[1] - Math.sign(r.barrel[1]) * r.barrel[2];
