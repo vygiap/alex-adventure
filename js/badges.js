@@ -32,17 +32,21 @@ export const BADGES = [
   { id: 'snow', name: 'Mountain Climber', goal: 'Finish Chapter 5: The Snowy Mountain.', of: 1, have: () => +(!!state.snow && !state.skipped.includes(5)), look: 0x3f7fa8, prize: 'Yeti hood' },
   { id: 'splat', name: 'Snowball Champion', goal: 'Win the snowball fight without getting hit.', of: 1, have: () => stat('splat'), look: 0x5a8fc0, prize: 'Bobble hat' },
   { id: 'sled', name: 'Sled Star', goal: 'Finish 3 sled rides without a bump.', of: 3, have: () => stat('sled'), look: 0xc9527a, prize: 'Snow cape' },
-  { id: 'sky', name: 'Sky Walker', goal: 'Finish Chapter 6: The Sky Islands.', of: 1, have: () => +!!state.sky, look: 0x6f5fc0, prize: 'Cloud cape' },
+  { id: 'sky', name: 'Sky Walker', goal: 'Finish Chapter 6: The Sky Islands.', of: 1, have: () => +(!!state.sky && !state.skipped.includes(6)), look: 0x6f5fc0, prize: 'Cloud cape' },
   { id: 'giant', name: 'Giant Tamer', goal: 'Beat the Stone Giant without getting hit.', of: 1, have: () => stat('giant'), look: 0x6f7786, prize: 'Stone helmet' },
   { id: 'comet', name: 'Star Rider', goal: 'Finish 3 star rides without a bump.', of: 3, have: () => stat('comet'), look: 0xd9a21c, prize: 'Star hat' },
-  { id: 'shade', name: 'Light Thrower', goal: 'Light up 15 shadow moths.', of: 15, have: () => stat('shade'), look: 0x3b2d5e, prize: 'Shadow wings' }
+  { id: 'shade', name: 'Light Thrower', goal: 'Light up 15 shadow moths.', of: 15, have: () => stat('shade'), look: 0x3b2d5e, prize: 'Shadow wings' },
+  { id: 'sea', name: 'Deep Diver', goal: 'Finish Chapter 7: The Deep Blue Bay.', of: 1, have: () => +!!state.sea, look: 0x2f7fa8, prize: 'Wave cape' },
+  { id: 'octo', name: 'Octopus Friend', goal: 'Beat Tangle the octopus without getting hit.', of: 1, have: () => stat('octo'), look: 0xb4508a, prize: 'Octopus hat' },
+  { id: 'whale', name: 'Whale Rider', goal: 'Finish 3 whale rides without a bump.', of: 3, have: () => stat('whale'), look: 0x3a6f9a, prize: 'Whale hat' },
+  { id: 'knot', name: 'Knot Master', goal: 'Tie 15 octopus arms in knots.', of: 15, have: () => stat('knot'), look: 0x1c5a4e, prize: 'Captain\'s hat' }
 ];
 export const won = id => state.badges.includes(id);
 // Badges that were just earned.
 export function earned() { const l = BADGES.filter(b => !won(b.id) && b.have() >= b.of); state.badges.push(...l.map(b => b.id)); return l; }
 
 // --- things to wear and build with ------------------------------------------------------
-export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'], boat: [0x4f9a4c, 'stars'], sled: [0xf4f8fa, 'stars'], sky: [0xb9a8f0, 'stars'], shade: [0x3b2d5e, 'wings'] };
-export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather', marsh: 'frog', clue: 'detective', snow: 'yeti', splat: 'bobble', giant: 'stone', comet: 'star' };
+export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'], boat: [0x4f9a4c, 'stars'], sled: [0xf4f8fa, 'stars'], sky: [0xb9a8f0, 'stars'], shade: [0x3b2d5e, 'wings'], sea: [0x2f8fb8, 'stars'] };
+export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather', marsh: 'frog', clue: 'detective', snow: 'yeti', splat: 'bobble', giant: 'stone', comet: 'star', octo: 'octopus', whale: 'whale', knot: 'captain' };
 const BLOCKS = { gold: 'fast', purple: 'build', night: 'stone', crystal: 'spark' };
 export const blocks = () => PALETTE.map((b, i) => [i, ...b]).filter(([, name]) => !BLOCKS[name] || won(BLOCKS[name]));

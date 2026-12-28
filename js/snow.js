@@ -35,15 +35,15 @@ function snowballs(t, len, climb, n) {
   } t.spark(0, f0 + len / 2, 1.2 - climb / 2);
 }
 // A high, narrow ridge. The wind rests, whistles, and then blows hard to the right. Snow walls give shelter.
-function windy(t, n) {
+export function windy(t, n, { floor = SNOW, wall = [0xd3e6f1, 0xffffff], streak = 0xffffff, sound = 'wind' } = {}) {
   t.gapStyle = { deep: true }; const len = n * 8 + 3, f0 = t.gap(len); t.gapStyle = null; const T = t.top, X = t.X, lane = t.lane, calm = t.hard ? 2.2 : 2.8, warn = 1, blow = 1.5, all = calm + warn + blow, walls = [];
-  for (let i = 0; i < len; i += 2) t.mesh(0, f0 + i + 1, 4.6, 1.2, 2, T - .6, pick(SNOW)); t.solid(0, f0 + len / 2, 4.6, len, T, 1.2);
+  for (let i = 0; i < len; i += 2) t.mesh(0, f0 + i + 1, 4.6, 1.2, 2, T - .6, pick(floor)); t.solid(0, f0 + len / 2, 4.6, len, T, 1.2);
   // left: seconds until it blows, or below zero while it does.
   const o = { gust: true, left: () => { const k = t.clock % all; return k < calm + warn ? calm + warn - k : k - all; } };
-  for (let i = 0; i <= n; i++) { const f = f0 + 1.6 + i * 8; if (i === n) break; walls.push(f); t.mesh(-1.9, f, .8, 2.3, 2.8, T + 1.15, 0xd3e6f1); t.mesh(-1.9, f, 1, .3, 3, T + 2.35, 0xffffff); t.solid(-1.9, f, .8, 2.8, T + 9, 9); t.mesh(-.1, f, 2.6, .04, 2.6, T + .03, 0xffe39a, true); t.way(-.6, f, T, { gust: o }); t.spark(.9, f + 4, 1); } t.way(-.3, t.f - .5);
-  const streaks = new THREE.InstancedMesh(t.world.cube, t.glowMat(0xffffff), 60), M = new THREE.Matrix4(); streaks.frustumCulled = false; t.g.add(streaks); let was = 9;
+  for (let i = 0; i <= n; i++) { const f = f0 + 1.6 + i * 8; if (i === n) break; walls.push(f); t.mesh(-1.9, f, .8, 2.3, 2.8, T + 1.15, wall[0]); t.mesh(-1.9, f, 1, .3, 3, T + 2.35, wall[1]); t.solid(-1.9, f, .8, 2.8, T + 9, 9); t.mesh(-.1, f, 2.6, .04, 2.6, T + .03, 0xffe39a, true); t.way(-.6, f, T, { gust: o }); t.spark(.9, f + 4, 1); } t.way(-.3, t.f - .5);
+  const streaks = new THREE.InstancedMesh(t.world.cube, t.glowMat(streak), 60), M = new THREE.Matrix4(); streaks.frustumCulled = false; t.g.add(streaks); let was = 9;
   o.move = (dt, p) => {
-    const l = o.left(), f = -p.z, near = f > f0 - 3 && f < t.rows.size && f < f0 + len + 1 && here(t, lane), on = near && l < warn; streaks.visible = on; if (near && was > warn && l <= warn) play('wind'); was = l < 0 ? 0 : l; if (!on) return; const hard = l < 0;
+    const l = o.left(), f = -p.z, near = f > f0 - 3 && f < t.rows.size && f < f0 + len + 1 && here(t, lane), on = near && l < warn; streaks.visible = on; if (near && was > warn && l <= warn) play(sound); was = l < 0 ? 0 : l; if (!on) return; const hard = l < 0;
     for (let i = 0; i < 60; i++) { const u = (t.clock * (hard ? 1.5 : .6) + i * .618) % 1, w = hard ? 2.4 : .8; M.makeScale(w, .05, .05).setPosition(X - 12 + u * 24, T + .4 + (i * .37) % 3.4, p.z - 9 + (i * 1.73) % 15); streaks.setMatrixAt(i, M); } streaks.instanceMatrix.needsUpdate = true;
     if (hard && !t.wet && f > f0 && f < f0 + len && !walls.some(w => Math.abs(f - w) < 1.5 && p.x < X + 1.4)) p.vx += (t.hard ? 46 : 34) * (p.ground ? 1 : .5) * dt;
   }; t.moving.push(o);
@@ -56,10 +56,10 @@ function rope(t, len, rise) {
   for (const [f, y] of [[f0 - .2, y0], [f1 + 1.2, y1]]) { for (const s of [-1, 1]) t.mesh(s * .9, f, .3, 3, .3, y + 1.2, 0xd64933); t.mesh(0, f, 2.1, .3, .5, y + 2.75, 0xffc247); }
   const z = { f0, y0, f1, y1, wx: t.X, u: -1, grip: t.mesh(0, f0, .7, .14, .14, y0 + 1.75, 0xd9480f), lane: t.lane }; t.foxes.push(z); t.way(0, f0, y0, { zip: z }); for (const u of [.25, .5, .75]) t.spark(0, f0 + (f1 - f0) * u, rise * u + .9); t.top = y1; t.path(5, { quiet: true });
 }
-// A mug of hot chocolate. It gives one life back.
-export function mug(t, x = 0) {
+// A mug of hot chocolate, or a pink pearl under the sea. It gives one life back.
+export function mug(t, x = 0, pearl = false) {
   const f = t.f - 2, T = t.top, X = t.X + x, g = new THREE.Group(), box = (w, h, d, a, y, z, c, glow) => { const m = new THREE.Mesh(t.world.cube, glow ? t.glowMat(c) : t.colMat(c)); m.scale.set(w, h, d); m.position.set(a, y, z); g.add(m); return m; };
-  box(.6, .6, .6, 0, 0, 0, 0xd64933); box(.48, .06, .48, 0, .3, 0, 0x5a3422); box(.2, .1, .2, -.08, .36, .04, 0xffffff); box(.12, .36, .14, .4, 0, 0, 0xd64933); const steam = [0, 1, 2].map(i => box(.12, .12, .12, 0, .6 + i * .3, 0, 0xffffff, true)), lane = t.lane, o = { mug: true, got: false, take() { o.got = true; g.visible = false; g.userData.off = true; } };
+  if (pearl) { box(1, .16, .8, 0, -.36, 0, 0xc58bff); box(1, .8, .16, 0, 0, -.4, 0xd6a4ff); for (const s of [[.52, .36, .36], [.36, .52, .36], [.36, .36, .52]]) { const m = box(...s, 0, 0, 0, 0xffb3d1, true); m.position.y = -.02; } } else { box(.6, .6, .6, 0, 0, 0, 0xd64933); box(.48, .06, .48, 0, .3, 0, 0x5a3422); box(.2, .1, .2, -.08, .36, .04, 0xffffff); box(.12, .36, .14, .4, 0, 0, 0xd64933); } const steam = [0, 1, 2].map(i => box(.12, .12, .12, 0, .6 + i * .3, 0, 0xffffff, true)), lane = t.lane, o = { mug: true, got: false, take() { o.got = true; g.visible = false; g.userData.off = true; } };
   g.position.set(X, T + .7, -f); t.add(g, f); (t.mugs ??= []).push(o);
   o.move = (dt, p) => { if (o.got) return; g.rotation.y = t.clock * 1.4; g.position.y = T + .75 + Math.sin(t.clock * 2.5) * .1; steam.forEach((s, i) => { const u = (t.clock * .6 + i / 3) % 1; s.position.set(Math.sin(u * 6 + i) * .12, .45 + u, 0); s.scale.setScalar(.16 * (1 - u) + .02); }); if (here(t, lane) && !t.wet && Math.hypot(p.x - X, -p.z - f) < 1.1 && Math.abs(p.y - T) < 1.8) { o.take(); t.onMug?.(t.mugs.indexOf(o)); } };
   t.moving.push(o);

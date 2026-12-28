@@ -3,14 +3,14 @@ const R = 0.28, TALL = 1.5, GRAVITY = 25, JUMP = 9.2, STEP_UP = 0.52;
 export const SPEED = 5;
 
 export class Player {
-  constructor() { this.x = 15; this.y = 0; this.z = 19; this.vx = this.vy = this.vz = 0; this.ground = null; this.air = 0; this.want = 0; this.stun = 0; this.crouch = false; this.boots = this.twice = false; this.turn = 0.6; this.moving = false; }
+  constructor() { this.x = 15; this.y = 0; this.z = 19; this.vx = this.vy = this.vz = 0; this.ground = null; this.air = 0; this.want = 0; this.stun = 0; this.crouch = false; this.boots = this.twice = this.float = false; this.turn = 0.6; this.moving = false; }
   put(x, y, z) { Object.assign(this, { x, y, z, vx: 0, vy: 0, vz: 0, ground: null, stun: 0, want: 0 }); }
   jump() { this.want = 0.14; }
   knock(dir) { this.vx = dir * 6.5; this.vy = 4.5; this.stun = 0.45; this.ground = null; }
 
   // stick: x right, y up the screen. boxes(x, z): the solid things nearby.
   step(dt, stick, yaw, boxes) {
-    const list = boxes(this.x, this.z), g = this.ground;
+    const list = boxes(this.x, this.z), g = this.ground, up = this.float ? 7.6 : JUMP; // Under water every jump is higher and slower.
     if (g?.ref?.dx) this.x += g.ref.dx; if (g?.ref?.dz) this.z += g.ref.dz;
     this.stun = Math.max(0, this.stun - dt); this.want = Math.max(0, this.want - dt);
     const len = Math.min(1, Math.hypot(stick.x, stick.y)), k = len > .12 ? len / Math.hypot(stick.x, stick.y) : 0, sx = stick.x * k, sy = stick.y * k;
@@ -23,11 +23,11 @@ export class Player {
     this.moving = !!g && Math.hypot(this.vx, this.vz) > .6;
     // A jump still counts just after leaving an edge, or just before landing.
     this.air = g ? 0 : this.air + dt; let jumped = false;
-    if (this.want && this.air < .13 && !this.stun && !this.crouch) { this.vy = JUMP; this.want = 0; this.air = 1; this.ground = null; jumped = true; }
+    if (this.want && this.air < .13 && !this.stun && !this.crouch) { this.vy = up; this.want = 0; this.air = 1; this.ground = null; jumped = true; }
     // The giant's boots: one more jump in the air.
     else if (this.want && this.boots && !g && !this.twice && !this.stun && !this.crouch) { this.vy = JUMP * .92; this.want = 0; this.twice = jumped = true; }
     this.slide('x', this.vx * dt, list); this.slide('z', this.vz * dt, list);
-    const before = this.y; this.vy = Math.max(-18, this.vy - GRAVITY * dt); this.y += this.vy * dt;
+    const before = this.y; this.vy = Math.max(this.float ? -7 : -18, this.vy - (this.float ? 14 : GRAVITY) * dt); this.y += this.vy * dt;
     const was = this.ground; this.ground = null;
     for (const b of list) {
       if (this.x + R <= b.x0 || this.x - R >= b.x1 || this.z + R <= b.z0 || this.z - R >= b.z1) continue;

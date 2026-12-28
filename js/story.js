@@ -27,6 +27,11 @@ export const TALK = {
   sky: [['Moss', 'Look up, {hero}! There are islands in the clouds. The last ember is shining up there!'], ['Moss', 'Take this star lantern. Tap Throw, and it throws a ball of light. When it is empty, answer a question to fill it up.']],
   stone: [['Giant', 'STOP, THIEF! NOBODY TAKES THE FIRE!'], ['Moss', 'He is as big as a house! Jump over the dust rings. When his foot gets stuck, throw your light at it.']],
   giant: [['Giant', 'Take the ember down to the beacon, little scout. That is where it belongs.'], ['Moss', 'But it was your heart! Won\'t you turn cold?'], ['Giant', 'No. You came all this way, and you were kind. That keeps me warm.'], ['Giant', 'The keeper made boots for me, but they were much too small. They will fit you! Tap Jump, and then tap it again in the air.'], ['Giant', 'Now climb up. I want to see the beacon shine!']],
+  // Chapter 7.
+  bay: [['Moss', 'The beacon shines again, {hero}! But look far out in the bay. The lighthouse over there has no light.'], ['Moss', 'A bottle floated up our creek this morning, so somebody needs help. Let\'s look for more on the beach!']],
+  dive: [['Moss', 'Put on this bubble helmet. Now you can breathe under water, and so can I!'], ['Moss', 'You are light down here. You jump high and come down slowly.']],
+  octo: [['Tangle', 'WHO IS THERE? GO AWAY! THIS IS MY LAMP!'], ['Moss', 'Eight arms! Run when one chases you. Go all the way around a post, and the arm will wrap itself up!']],
+  tangle: [['Tangle', 'It works! I can see every word. Take the lamp back to Marlo, and tell him that I am sorry.'], ['Tangle', 'Here is a magic bubble. If you fall, it will catch you and take you back. It works once on every walk.'], ['Tangle', 'My friend the whale will carry you home. Hold on tight!']],
   // Chapter 2.
   cave: [['Moss', 'Look! Small footprints, shiny with silver dust. They go into the Crystal Caves.'], ['Moss', 'These crystals fade in and out. Jump when they shine!']],
   dark2: [['Moss', 'It is so dark in here. Your torch is all we have. Go slowly.']],
@@ -40,6 +45,11 @@ export const PAGES = {
   kn1: { title: 'The keeper\'s book: page 1', text: ['"The fire of the beacon must never go out. So I built a giant from old stones to guard it."', '"I gave him an ember for a heart. Then I told him: never let anybody take the fire."'] },
   kn2: { title: 'The keeper\'s book: the last page', text: ['"I am old now, and I am going home. Oh dear! I forgot to tell the giant that his work is done."', '"His ember went out, so he is asleep. A new ember would wake him up! If you meet him, look for the weak stones. And please be kind."'] },
   giant: { title: 'The giant wakes up', text: ['The giant blinks. He looks at the ember in your hands. Then he looks at the dark forest, far below.', '"It is so dark down there," he says slowly. "I kept the fire safe. But nobody could see it."'] },
+  bn1: { title: 'A message in a bottle', text: ['"We can see your light! But ours is gone. Last night, somebody took the lamp from our lighthouse. Now the ships can\'t find their way."', '"Books are missing from the old shipwreck too. There were eight wet rings on the deck. Please help! From Marlo."'] },
+  bn2: { title: 'The second bottle', text: ['"I saw him! A giant octopus sat next to my lamp. He was holding a book very close to it."', '"His long arms follow you wherever you go. But he never looks where they are going! From Marlo."'] },
+  book: { title: 'The last page', text: ['Tangle laughs so much that he can\'t fight any more. "I tied MYSELF up!" he says. "Will you read me the last page of my book? I can\'t turn it now."', '"The little snail looked behind every rock for a home. Then it started to rain. She curled up inside her shell, warm and dry. "Oh!" she laughed. "I had one all along.""'] },
+  tangle: { title: 'Too dark to read', text: ['"I love books," Tangle says quietly. "But it is so dark at the bottom of the sea. I could not see the words."', 'Moss points up. A pink jellyfish floats past, and it glows like a little moon.'] },
+  home7: { title: 'Two lights', text: ['The whale carries the lamp across the bay. Soon a light blinks far away. One flash. Two flashes. The ships can find their way again.', 'Every Friday night, Marlo reads a story by the sea. Tangle turns the pages, and he never drops a book.'] },
   home6: { title: 'Six embers home', text: ['Ranger Hazel puts the last ember in the beacon. Light shines over the forest, the caves, the fire, the marsh and the snow.', 'The giant sits down next to the beacon. "I will still guard it," he says. "But not alone."'] },
   snote1: { title: 'Ida\'s diary: Monday', text: ['"Somebody threw a snowball at my window last night. I heard a giggle, but nobody was there."', '"In the snow I found a footprint. It was longer than my sled!"'] },
   snote2: { title: 'Ida\'s diary: Thursday', text: ['"Now there are five snowmen on the hill. Each one has a scarf, a smile and a snowball in its hand."', '"At night I hear somebody singing up there. It is always one voice, all alone."'] },
@@ -68,6 +78,11 @@ export const PAGES = {
 // Questions about the story: the first option is always the right one. The hint comes after a first mistake.
 const Q = (skill, clue, ask, options, why, level) => ({ skill, clue, ask, options, why, level }), H = (hint, q) => ({ ...q, hint });
 export const ASK = {
+  bn1: [H('Count the wet rings', Q('infer', '"There were eight wet rings on the deck."', 'Who took the books from the ship?', ['Somebody with eight arms', 'Somebody with two big boots', 'Somebody with sharp teeth'], 'Eight wet arms leave eight wet rings'))],
+  bn2: [H('What was he holding close to the lamp?', Q('infer', '"He was holding a book very close to it."', 'Why did he take the lamp?', ['He needs light to read', 'He wants to stop the ships', 'He is cold in the water'], 'It is dark in the deep sea, and nobody can read in the dark')),
+    H('He never looks where his arms are going', Q('predict', '"His long arms follow you wherever you go."', 'What will happen if you run around a post?', ['The arm will wrap around it', 'The arm will get longer', 'The arm will go back to him'], 'The arm goes the same way as you, so it goes around the post too'))],
+  book: [H('Where did she go when it rained?', Q('infer', '"She curled up inside her shell, warm and dry."', 'What did the snail find out?', ['Her shell was her home', 'She lived behind a rock', 'She did not like rain'], 'She had been carrying her home on her back'))],
+  tangle: [H('What is floating past?', Q('predict', 'A pink jellyfish floats past, and it glows like a little moon.', 'How could Tangle read without the lamp?', ['By the light of the jellyfish', 'By the light of the moon', 'By swimming to the beach'], 'The jellyfish glows, so it can light up his page'))],
   kn1: [H('What did the keeper tell him to do?', Q('predict', '"I told him: never let anybody take the fire."', 'What will the giant do when he sees you?', ['Try to stop you', 'Give you the ember', 'Hide from you'], 'He was told to guard the fire, so he will think that you are a thief'))],
   kn2: [H('What did the keeper forget?', Q('infer', '"I forgot to tell the giant that his work is done."', 'Why is the giant still guarding the fire?', ['Nobody told him to stop', 'He wants it for himself', 'He is waiting for a prize'], 'He is still doing his job, because the keeper forgot to tell him'))],
   giant: [H('What is a beacon for?', Q('infer', '"I kept the fire safe. But nobody could see it."', 'What does the giant understand now?', ['The fire should help people see', 'The fire is too hot to hold', 'The fire should stay in the sky'], 'A beacon helps people find their way, so its fire must be seen')),
@@ -219,6 +234,18 @@ export const WEAK = [
   { clue: 'The weak stone has a star. It is not next to the green one.', row: true, stones: [ST('yellow', 'star'), ST('blue', 'star', 'That stone is next to the green one.'), ST('green', '', 'That stone has no star.')] }
 ];
 
+// The posts in the octopus's cave. The first post of each set is the strong one, and `why` says what is wrong with the others.
+export const POSTS = [
+  { clue: 'The strong post has stripes. It is not red.', posts: [ST('blue', 'stripes'), ST('red', 'stripes', 'That post has stripes, but it is red.'), ST('green', 'dots', 'That post has dots, not stripes.')] },
+  { clue: 'The strong post is the colour of grass. It has no dots.', posts: [ST('green'), ST('green', 'dots', 'That post is green, but it has dots.'), ST('blue', '', 'Grass is green, but that post is blue.')] },
+  { clue: 'The strong post has a shell on it. It is the colour of a banana.', posts: [ST('yellow', 'shell'), ST('yellow', '', 'That post is yellow, but it has no shell.'), ST('red', 'shell', 'A banana is yellow, but that post is red.')] },
+  { clue: 'Two of the posts have dots. The strong post is the other one.', posts: [ST('red'), ST('blue', 'dots', 'That post has dots on it.'), ST('green', 'dots', 'That post has dots on it.')] },
+  { clue: 'The yellow post is too weak. The strong one has stripes.', posts: [ST('green', 'stripes'), ST('yellow', 'stripes', 'That post has stripes, but yellow is too weak.'), ST('red', '', 'That post has no stripes.')] },
+  { clue: 'The strong post has no shell and no stripes.', posts: [ST('blue', 'dots'), ST('red', 'shell', 'That post has a shell on it.'), ST('yellow', 'stripes', 'That post has stripes on it.')] },
+  { clue: 'The strong post is the colour of a clear sky. It has a shell.', posts: [ST('blue', 'shell'), ST('blue', 'dots', 'That post is blue, but it has no shell.'), ST('green', 'shell', 'A clear sky is blue, but that post is green.')] },
+  { clue: 'Two posts are the same colour. The strong post is the other one.', posts: [ST('yellow', 'dots'), ST('red', 'dots', 'There is another red post.'), ST('red', 'stripes', 'There is another red post.')] }
+];
+
 // Animals on the trail. The notebook keeps their facts. A touch from a wild one costs a life, and `tip` says how to get past it.
 export const ANIMALS = {
   cow: { name: 'Cow', facts: ['No two spotted cows have the same pattern.', 'A cow has one big stomach with four parts.', 'Cows feel calmer when a friend is close by.', 'A cow chews its food, swallows it, then brings it back up to chew again!'] },
@@ -227,6 +254,7 @@ export const ANIMALS = {
   wombat: { name: 'Wombat', wild: true, tip: 'Wild wombats are grumpy! Jump over it, or run around it.', facts: ['Wombats do poos shaped like cubes!', 'A mother wombat\'s pouch faces backwards, so dirt stays out when she digs.', 'A wombat can run faster than most people.', 'A wombat\'s front teeth never stop growing.'] },
   // Ducks only live in the marsh, so the Animal Friend badge doesn't ask for them.
   duck: { name: 'Duck', extra: true, facts: ['Water rolls off a duck\'s feathers, so its skin stays dry.', 'Ducklings can swim when they are only one day old.', 'A duck can sleep with one eye open to watch for danger.'] },
+  penguin: { name: 'Little penguin', extra: true, facts: ['Little penguins are the smallest penguins in the world.', 'Little penguins hunt in the sea all day and come home after dark.', 'Penguins can\'t fly. They use their wings to swim fast.'] },
   hare: { name: 'Snow hare', extra: true, facts: ['Some hares turn white in winter, so they are hard to see in the snow.', 'Baby hares are born with their eyes open.', 'Big, furry back feet stop a snowshoe hare from sinking into the snow.'] },
   goat: { name: 'Mountain goat', wild: true, extra: true, tip: 'Mountain goats have sharp horns! Wait until it walks past.', facts: ['A mountain goat\'s feet have soft pads that grip the rock.', 'A baby mountain goat can stand up soon after it is born.', 'Mountain goats grow a thick, woolly coat for winter.'] },
   bat: { name: 'Flying fox', wild: true, tip: 'A flying fox is a big bat. Wait until it flies past.', facts: ['Flying foxes sleep upside down in trees.', 'Flying foxes eat fruit, flowers and nectar.', 'Flying foxes spread seeds that grow into new trees.'] }
@@ -243,6 +271,7 @@ export const SIGNS = {
   marsh: { title: 'Two ways across', text: ['Croc bend: jump on sleepy crocs and find the right order.', 'Old boats: dodge the swinging bags and choose a boat.'], goal: 'Choose a path' },
   snow: { title: 'Two ways up', text: ['Windy ridge: hide from the wind and run over falling planks.', 'Ice cave: watch out for icicles and jump on the right answers.'], goal: 'Choose a path' },
   sky: { title: 'Two ways across', text: ['Sinking clouds: keep hopping, and wait for the crystals to shine.', 'Star wheel: ride round on the wheel and jump on the right answers.'], goal: 'Choose a path' },
+  sea: { title: 'Two ways across', text: ['Coral garden: bounce on jellyfish and cross while the clams are open.', 'Shipwreck: jump over sliding crates and jump on the right answers.'], goal: 'Choose a path' },
   cave: { title: 'Two ways down', text: ['The river path has crystals that fade. The old mine has a fast cart.'], goal: 'Choose a path' },
   bridges: { title: 'Only one bridge is safe', text: ['The safe bridge has no lanterns and no flowers.'], goal: 'Safe bridge: no lanterns, no flowers',
     kinds: [{ lamps: true, why: 'SNAP! The safe bridge has no lanterns.' }, { flowers: true, why: 'SNAP! The safe bridge has no flowers.' }, { gap: true, safe: true }] }
@@ -250,6 +279,7 @@ export const SIGNS = {
 // The seven routes, in the order the forks appear.
 export const FORKS = [['The edge of the forest', [['stream', 'Stream'], ['giants', 'Giants']]], ['The deep forest', [['falls', 'Waterfall'], ['tunnels', 'Tunnels'], ['trees', 'Treetops']]], ['The mountain', [['cliff', 'Cliff'], ['ravine', 'Ravine']]]];
 
+export const SEA = ['The Deep Blue Bay', [['coral', 'Coral garden'], ['wreck', 'Shipwreck']]]; // Chapter 7
 export const SKY = ['The Sky Islands', [['puffs', 'Sinking clouds'], ['wheel', 'Star wheel']]]; // Chapter 6
 export const SNOW = ['The Snowy Mountain', [['windy', 'Windy ridge'], ['icicle', 'Ice cave']]]; // Chapter 5
 // Chapter 2.
@@ -258,6 +288,7 @@ export const FIRE = ['The Fire Fields', [['ridge', 'High ridge'], ['tube', 'Lava
 export const CAVES = ['The Crystal Caves', [['river', 'River'], ['mine', 'Old mine']]];
 
 export const WORDS = {
+  lighthouse: 'A tall tower by the sea. Its bright light helps ships find their way.', octopus: 'A sea animal with eight long arms.', shipwreck: 'A ship that sank a long time ago.', bay: 'A place where the sea curves into the land.', deck: 'The floor of a ship.', coral: 'Tiny sea animals that grow into hard, bright shapes.', clams: 'Sea animals with two shells that open and shut.', jellyfish: 'A soft sea animal that floats. Some of them glow.', current: 'Water that moves strongly in one direction.', eels: 'Long, thin fish that look like snakes.', helmet: 'A hard hat that covers your head.', crates: 'Big wooden boxes.', curled: 'Rolled up into a round shape.',
   giant: 'A huge person from old stories.', cannon: 'A big, heavy tube that fires things into the air.', thief: 'Somebody who takes things that are not theirs.', guard: 'Watch something to keep it safe.', keeper: 'Somebody who looks after a place.',
   yeti: 'A big, furry snow monster from old stories.', avalanche: 'A lot of snow that slides down a mountain very fast.', blizzard: 'A storm with strong wind and lots of snow.', icicles: 'Long, pointed pieces of ice that hang down.', giggle: 'A small, happy laugh.', diary: 'A book where you write what happens each day.', ridge: 'The long, narrow top of a hill.', sled: 'A seat that slides over snow.', drips: 'Falls in small drops.', puddle: 'A small pool of water.',
   marsh: 'Soft, wet land where reeds grow.', mist: 'A thin cloud close to the ground.', webbed: 'With skin between the toes, like a duck\'s feet.', pelican: 'A big water bird with a very large beak.', platypus: 'An animal with a flat tail and a beak like a duck\'s. It swims well.',

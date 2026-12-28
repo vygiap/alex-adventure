@@ -21,12 +21,12 @@ export function blink(t, spots, on = 2.6, off = 1.1) {
   });
 }
 // Mushrooms that throw the player into the air, up to a higher part of the cave.
-export function bounce(t, n, rise = 1.5, { stem = 0xf0e2cc, caps = [0xe0528a, 0xd64933], dots = 0xfff4dc } = {}) {
+export function bounce(t, n, rise = 1.5, { stem = 0xf0e2cc, caps = [0xe0528a, 0xd64933], dots = 0xfff4dc, up = 13.5, legs = false } = {}) {
   const f = t.gap(Math.ceil(n * 4.2 + .6)), T = t.top;
   for (let i = 0; i < n; i++) {
     const x = i % 2 ? .9 : -.9, ff = f + 2 + i * 4.2, y = T + i * rise, ref = {}; if (stem !== null) t.mesh(x, ff, .8, 2.4 + i * rise, .8, y - 1.6 - i * rise / 2, stem);
     const cap = t.mesh(x, ff, 2.5, .6, 2.5, y - .3, pick(caps)), spots = [[-.7, .6], [.6, .7], [.1, -.5], [-.6, -.8], [.9, -.4]].map(([a, b]) => t.mesh(x + a, ff + b, .4, .06, .4, y + .01, dots)); t.solid(x, ff, 2.5, 2.5, y, .6, ref); let k = 0;
-    ref.land = p => { p.vy = 13.5; p.ground = null; p.air = 1; k = 1; play('bounce'); };
+    ref.land = p => { p.vy = up; p.ground = null; p.air = 1; k = 1; play('bounce'); }; if (legs) for (const a of [-.8, -.3, .3, .8]) t.mesh(x + a, ff + (a > 0 ? .4 : -.4), .16, 1.5, .16, y - 1.3, dots, true);
     t.moving.push({ move: dt => { if (k <= 0) return; k = Math.max(0, k - dt * 2.5); const d = Math.sin(k * 9) * k * .22; cap.position.y = y - .3 - Math.max(0, d); for (const s of spots) s.position.y = y + .01 - Math.max(0, d); } });
     t.way(x, ff, y, { bounce: true }); t.spark(x, ff, i * rise + 3);
   }
