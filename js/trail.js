@@ -12,6 +12,7 @@ import { wade } from './marsh.js';
 import { trek, snowfall } from './snow.js';
 import { soar, islands, heavens } from './sky.js';
 import { dive, deep } from './sea.js';
+import { sands, dunes } from './desert.js';
 import { pick, shuffle, seeded, partners } from './chance.js';
 
 const rnd = (x, z, k = 0) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -30,10 +31,14 @@ const LAND = {
   sea: { path: [0xe2d3a0, 0xd8c892], side: [0x8fb0a0, 0x84a696, 0x9abaa8], leaf: [0xf07a8a, 0xffa552, 0xc77af0, 0xffd45a], trunk: [0x5f7f8a, 0x54727e], trees: .3 },
   kelp: { path: [0xc9c490, 0xbdb884], side: [0x5a8a72, 0x528069, 0x64957c], leaf: [0x2f7a4c, 0x3f8f55, 0x5a9a3c], trunk: [0x4a6a62, 0x415e57], trees: .3 },
   ship: { path: [0xa8713f, 0x9a6538], side: [0x7a5230, 0x6d4828, 0x865a36], leaf: [0xc9a05a], trunk: [0x5a4030], trees: 0 },
+  dune: { path: [0xf0d49a, 0xe8c98a], side: [0xe0b870, 0xd8ae64, 0xe6c07c], leaf: [0x5a9a4c, 0x4f8a44, 0x6aa858], trunk: [0xb57c52, 0xa8714a], trees: .1 },
+  slide: { path: [0xf8e2b0, 0xf2d8a0], side: [0xe6c07c, 0xe0b870, 0xeccb8c], leaf: [0x5a9a4c], trunk: [0xb57c52], trees: 0 },
+  oasis: { path: [0xf0d49a, 0xe8c98a], side: [0x8fb85a, 0x84ac50, 0x9ac266], leaf: [0x4f9a4c, 0x5bab52, 0x3f8a4a], trunk: [0x9a7448, 0x8a6640], trees: .3 },
+  tomb: { path: [0xd2b078, 0xc8a56c], side: [0xb48e5a, 0xa88350, 0xbe9864], leaf: [0xc9a26a], trunk: [0x9c7a48], trees: 0 },
   ice: { path: [0xb4d3e4, 0xa6c8dc], side: [0x6f9fc4, 0x6593ba, 0x7cabcd], leaf: [0xd8f6ff, 0x9fe4ff, 0xb9c8ff], trunk: [0x86b4d4, 0x78a7ca], trees: .3 }
 };
 
-const skin = ({ r, d }) => LAND[r.land === 'ship' && d > 1.6 ? 'sea' : r.land];
+const skin = ({ r, d }) => LAND[r.land === 'ship' && d > 1.6 ? 'sea' : r.land === 'tomb' && d > 2.6 ? 'dune' : r.land];
 // Things that grow on the bottom of the sea. In the seaweed forest most of it is seaweed.
 function reef(list, glow, X, top, f, k, d, kelp, q) {
   const c = LAND.sea.leaf[Math.floor(q(1) * 4)], g = LAND.kelp.leaf[Math.floor(q(2) * 3)];
@@ -45,11 +50,11 @@ function reef(list, glow, X, top, f, k, d, kelp, q) {
 }
 
 export class Trail {
-  // day: the date of a Daily Trail, or nothing for the story trail. caves: true for chapter 2, 'fire' for chapter 3, 'marsh' for chapter 4, 'snow' for chapter 5, 'sky' for chapter 6, 'sea' for chapter 7. stage: how much of the Stone Giant or the octopus is already beaten.
+  // day: the date of a Daily Trail, or nothing for the story trail. caves: true for chapter 2, 'fire' for chapter 3, 'marsh' for chapter 4, 'snow' for chapter 5, 'sky' for chapter 6, 'sea' for chapter 7, 'desert' for chapter 8. stage: how much of the Stone Giant, the octopus or the sand worm is already beaten.
   constructor(world, hard, day, caves, stage = 0) {
     Object.assign(this, { world, hard, day, caves, stage, from: 0, carts: [], notes: [], safe: 0, stick: () => ({ x: 0, y: 0 }), rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, time: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
-    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
+    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'desert') dunes(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
   }
   remove() { this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
 
@@ -281,7 +286,7 @@ export class Trail {
     // The moths chase the ember down to the zip line.
     this.cp('Run! The moths want the ember!', { chase: true }); this.path(7, { quiet: true, to: 3 }); this.hurdles(3); this.hops([[1], [-.8, .2], [.8, .4], [0, .2]]); this.path(6, { quiet: true, to: 0 }); this.hurdles(1); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
   }
-  buildCaves() { this.caves === 'sea' ? dive(this) : this.caves === 'sky' ? soar(this) : this.caves === 'snow' ? trek(this) : this.caves === 'marsh' ? wade(this) : this.caves === 'fire' ? burn(this) : dig(this); this.props(); }
+  buildCaves() { this.caves === 'desert' ? sands(this) : this.caves === 'sea' ? dive(this) : this.caves === 'sky' ? soar(this) : this.caves === 'snow' ? trek(this) : this.caves === 'marsh' ? wade(this) : this.caves === 'fire' ? burn(this) : dig(this); this.props(); }
   buildDay() { lay(this); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props(); }
   props() {
     const at = (x, f) => { this.cx = x - X0; return f; };
@@ -295,14 +300,14 @@ export class Trail {
     at(X0, 0); this.cx = this.rows.get(this.end)[0].cx; for (const [x, c] of [[-4.5, 0xe8663c], [4.5, 0x3f8fc4]]) for (let y = 0; y < 3; y++) this.mesh(x, this.end + 4.5, 2.6 - y * .85, .55, 3, .28 + y * .55, c); this.mesh(0, this.end + 5.5, .7, .7, .7, .35, 0xff9a2c, true);
     // Silver dust, a clue that runs beside the path. In the marsh there are wet footprints instead, and in the snow there are huge ones.
     const wet = this.caves === 'marsh', huge = this.caves === 'snow';
-    const d = []; for (const [f, rs] of this.rows) for (const r of rs) if (huge) { if (!r.gap && r.hw >= 3 && f > 60 && f < this.yeti.f0 && f % 3 === 0) d.push([X0 + r.cx + (f % 2 ? .75 : -.75), r.top + .03, f + .5, .55, .04, 1, 0xa9c4d6]); } else if (!r.gap && f > 60 && f < this.summit && rnd(f, r.cx) > .72) d.push([X0 + r.cx + (rnd(f, 2) - .5) * r.hw * 1.4, r.top + (wet ? .03 : .1), f + rnd(f, 3), ...(wet ? [.26, .04, .34, 0x2f4a4a] : [.13, .13, .13, 0xe8f2ff])]);
+    const d = []; for (const [f, rs] of this.rows) for (const r of rs) if (huge) { if (!r.gap && r.hw >= 3 && f > 60 && f < this.yeti.f0 && f % 3 === 0) d.push([X0 + r.cx + (f % 2 ? .75 : -.75), r.top + .03, f + .5, .55, .04, 1, 0xa9c4d6]); } else if (this.caves !== 'desert' && !r.gap && f > 60 && f < this.summit && rnd(f, r.cx) > .72) d.push([X0 + r.cx + (rnd(f, 2) - .5) * r.hw * 1.4, r.top + (wet ? .03 : .1), f + rnd(f, 3), ...(wet ? [.26, .04, .34, 0x2f4a4a] : [.13, .13, .13, 0xe8f2ff])]);
     for (let i = 0; i < d.length; i += 20) this.boxes3(d.slice(i, i + 20), d[i][2], this.dustMat ??= new THREE.MeshBasicMaterial(), false);
   }
 
   // Animals live on the open parts of the path. Each one has its own fact to find.
   herd() {
     if (this.caves === 'fire' || this.caves === 'sky') return; // The flyers and the shadow moths live here instead.
-    const who = { edge: ['cow', 'chicken', 'kangaroo'], deep: ['wombat', 'chicken', 'bat', 'cow', 'kangaroo'], mount: ['kangaroo', 'bat', 'wombat', 'cow'], cave: ['bat', 'wombat'], marsh: ['duck', 'wombat', 'duck', 'bat', 'duck'], snow: ['hare', 'goat', 'hare'], ice: ['hare'], beach: ['penguin'] }, rate = { edge: 1.1, deep: 1.35, mount: 1.6, cave: 1.5, marsh: 1.45, snow: 1.15, ice: 1.15, beach: 1 }, n = {}, turn = {}, last = {};
+    const who = { edge: ['cow', 'chicken', 'kangaroo'], deep: ['wombat', 'chicken', 'bat', 'cow', 'kangaroo'], mount: ['kangaroo', 'bat', 'wombat', 'cow'], cave: ['bat', 'wombat'], marsh: ['duck', 'wombat', 'duck', 'bat', 'duck'], snow: ['hare', 'goat', 'hare'], ice: ['hare'], beach: ['penguin'], dune: ['camel', 'devil'] }, rate = { edge: 1.1, deep: 1.35, mount: 1.6, cave: 1.5, marsh: 1.45, snow: 1.15, ice: 1.15, beach: 1, dune: 1 }, n = {}, turn = {}, last = {};
     for (const s of this.spots.filter(s => who[s.land] && s.f < this.end && (!s.lane || s.f > this.cps.find(c => c.route === s.lane).f) && !this.cps.some(c => c.lane === s.lane && Math.abs(c.f - s.f) < 2.5))) {
       if (s.f - (last[s.lane] ?? -99) < 9) continue; last[s.lane] = s.f; const r = this.rows.get(s.f).find(r => r.lane === s.lane), list = who[s.land]; turn[s.land] = (turn[s.land] ?? -1) + 1; const kind = list[turn[s.land] % list.length], i = n[kind] = (n[kind] ?? -1) + 1;
       for (let k = 0; k < (/chicken|duck|penguin/.test(kind) ? 3 : 1); k++) { const a = new Animal(kind, X0 + r.cx, r.top, -(s.f + .5) - (k ? (k - 1.5) * 1.6 : 0), { id: `${kind}-${i % ANIMALS[kind].facts.length}`, size: k ? .8 : 1, mark: !k, wild: !!ANIMALS[kind].wild, rate: rate[s.land] * (this.hard ? 1.2 : 1) }); a.lane = s.lane; a.f = s.f + .5; if (!a.wild) a.g.position.x += (rnd(s.f, k) - .5) * 3.4; this.add(a.g, s.f); this.animals.push(a); }
@@ -314,7 +319,7 @@ export class Trail {
     for (let c = this.from; c <= max; c += 20) {
       const ground = [], trees = [], water = [], glow = [];
       for (let f = c; f < Math.min(c + 20, max + 1); f++) for (const r of this.rows.get(f) || []) {
-        const L = LAND[r.land]; if (r.magma) { glow.push([X0 + r.cx, r.top - 1.35 + rnd(f, 9) * .08, f + .5, 13, .5, 1.02, pick([0xff7a1c, 0xff8d24, 0xf56a14, 0xffa52e])]); continue; } if (r.gap) { water.push([X0 + r.cx, r.top - (r.deep ? 6 : 1.35) + rnd(f, 9) * .05, f + .5, 13, .5, 1.02, pick(r.land === 'marsh' ? MURK : [0x3f9fc2, 0x49a8ca, 0x3a97ba])]); ground.push([X0 + r.cx, r.top - (r.deep ? 7 : 2.4), f + .5, 13, 1, 1, 0x4a5a50]); continue; }
+        const L = LAND[r.land]; if (r.magma) { glow.push([X0 + r.cx, r.top - 1.35 + rnd(f, 9) * .08, f + .5, 13, .5, 1.02, pick([0xff7a1c, 0xff8d24, 0xf56a14, 0xffa52e])]); continue; } if (r.sand) { if (r.sand !== 'pit') { const fly = r.sand === 'fly'; for (let a = -6; a < 7; a++) ground.push([X0 + r.cx + a, r.top - (fly ? 0 : 6) + Math.round(rnd(Math.floor(a / 2), Math.floor(f / 3), 9) * 2) * .25, f + .5, 1, 3, 1, pick(LAND.dune.side)]); } continue; } if (r.gap) { water.push([X0 + r.cx, r.top - (r.deep ? 6 : 1.35) + rnd(f, 9) * .05, f + .5, 13, .5, 1.02, pick(r.land === 'marsh' ? MURK : [0x3f9fc2, 0x49a8ca, 0x3a97ba])]); ground.push([X0 + r.cx, r.top - (r.deep ? 7 : 2.4), f + .5, 13, 1, 1, 0x4a5a50]); continue; }
         for (let i = 0; i < r.hw * 2; i++) { const x = r.cx - r.hw + .5 + i, edge = Math.abs(x - r.cx) > Math.min(r.hw, 3) - 1.2 + rnd(x, f) * .9; ground.push([X0 + x, r.top, f + .5, 1, 9, 1, (edge ? L.side : L.path)[Math.floor(rnd(x, f, 4) * (edge ? 3 : 2))]]); if (edge && r.hw > 1 && rnd(x, f, 7) > .8) trees.push([X0 + x, r.top + .3, f + .5, .3, .3, .3, pick(r.land === 'fire' ? L.trunk : r.land === 'snow' || r.land === 'ice' ? L.side : [L.leaf[1], 0xffe08a, 0xf08a7a])]); }
       }
       for (let f = c; f < Math.min(c + 20, max + 1); f += 2) {
@@ -331,7 +336,7 @@ export class Trail {
     }
   }
   away(rows, x) { let d = 1e9, r = rows[0]; for (const q of rows) { const e = Math.abs(x - q.cx) - q.hw; if (e < d) { d = e; r = q; } } return { d, r, right: x > r.cx }; }
-  side({ d, r, right }, x, f) { const base = r.top; if ((this.clear || []).some(([a, b, q]) => Math.hypot(a - X0 - x, b - f) < q - 1)) return base; const bump = Math.floor(rnd(Math.floor(x / 3), Math.floor(f / 3)) * 3) * .5; if (r.fly) return base - .5 + bump; if (r.land === 'fire' && !r.cliff) return base + .3 + Math.min(4, Math.max(0, d - 1) * .3) + bump * .8; if (r.land === 'ship') return base + (d < 1.6 ? 3 : .4 + bump); if (/sea|kelp/.test(r.land)) return base + .4 + Math.min(4, Math.max(0, d - 2) * .3) + bump * (d > 2 ? 1.2 : 0); if (r.land === 'beach') return base + .3 + Math.min(1.5, Math.max(0, d - 2) * .12) + bump * .4; if (r.land === 'marsh' && !r.cliff) return base + .15 + Math.min(1.5, Math.max(0, d - 2) * .12) + bump * .35; if ((r.land === 'cave' || r.land === 'ice') && !r.falls) return base + .5 + Math.min(7, Math.max(0, d - 1) * .8) + bump * 1.5; if (r.cliff) return base + (r.falls && !right ? .5 : r.cliff) + bump * .5; return base + .5 + Math.min(r.land === 'mount' || r.land === 'snow' ? 7 : 3.5, Math.max(0, d - 1) * (r.land === 'mount' || r.land === 'snow' ? .55 : .28)) + bump * (d > 2 ? 1 : 0); }
+  side({ d, r, right }, x, f) { const base = r.top; if ((this.clear || []).some(([a, b, q]) => Math.hypot(a - X0 - x, b - f) < q - 1)) return base; const bump = Math.floor(rnd(Math.floor(x / 3), Math.floor(f / 3)) * 3) * .5; if (r.fly) return base - .5 + bump; if (r.land === 'tomb') return base + (d < 2.6 ? 3.5 : 1 + bump); if (/dune|slide|oasis/.test(r.land)) return base + .3 + Math.min(r.land === 'oasis' ? 2 : 4.5, Math.max(0, d - 1) * .3) + bump * (d > 2 ? .7 : 0); if (r.land === 'fire' && !r.cliff) return base + .3 + Math.min(4, Math.max(0, d - 1) * .3) + bump * .8; if (r.land === 'ship') return base + (d < 1.6 ? 3 : .4 + bump); if (/sea|kelp/.test(r.land)) return base + .4 + Math.min(4, Math.max(0, d - 2) * .3) + bump * (d > 2 ? 1.2 : 0); if (r.land === 'beach') return base + .3 + Math.min(1.5, Math.max(0, d - 2) * .12) + bump * .4; if (r.land === 'marsh' && !r.cliff) return base + .15 + Math.min(1.5, Math.max(0, d - 2) * .12) + bump * .35; if ((r.land === 'cave' || r.land === 'ice') && !r.falls) return base + .5 + Math.min(7, Math.max(0, d - 1) * .8) + bump * 1.5; if (r.cliff) return base + (r.falls && !right ? .5 : r.cliff) + bump * .5; return base + .5 + Math.min(r.land === 'mount' || r.land === 'snow' ? 7 : 3.5, Math.max(0, d - 1) * (r.land === 'mount' || r.land === 'snow' ? .55 : .28)) + bump * (d > 2 ? 1 : 0); }
   tree(list, glow, x, f, top, { d, r }, L) {
     if ((this.clear || []).some(([a, b, q]) => Math.hypot(a - X0 - x, b - f) < q)) return;
     if (r.fly && d < 3) return; const k = rnd(x, f, 11);
@@ -344,7 +349,9 @@ export class Trail {
     }
     // Under the sea there are corals, tall seaweed and dark rocks. On the beach there are palm trees and shells.
     if (/sea|kelp|ship/.test(r.land)) return reef(list, glow, X0 + x, top, f, k, d, r.land === 'kelp', (a, b) => rnd(x, f, 20 + a * 3 + (b || 0)));
-    if (r.land === 'beach') { const X = X0 + x; if (k < .09 && d > 2) { const h = 4 + rnd(x, f, 12) * 3, g = pick(L.leaf); for (let i = 0; i < 4; i++) list.push([X + i * .25, top + h * (i + 1) / 4, f, .7, h / 4 + .1, .7, pick(L.trunk)]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) list.push([X + .75 + a * 1.2, top + h + .3, f + b * 1.2, a ? 2.4 : .8, .3, b ? 2.4 : .8, g], [X + .75 + a * 2.5, top + h - .1, f + b * 2.5, a ? 1 : .7, .3, b ? 1 : .7, g]); } else if (k > .9) list.push([X, top + .25, f, .5, .25, .4, pick([0xffb3d1, 0xffffff, 0xf7a86a])]); return; }
+    // In the desert there are cactuses, red rocks and dry bushes. Palm trees grow around the pool.
+    if (/dune|slide|tomb/.test(r.land)) { if (r.land === 'tomb' && d < 4) return; const X = X0 + x, g = pick(LAND.dune.leaf); if (k < .05 && d > 1.5) { const h = 2 + rnd(x, f, 12) * 2.4; list.push([X, top + h, f, .8, h + .3, .8, g], [X + .8, top + h * .7, f, .9, .5, .5, g], [X + 1.1, top + h * .7 + .9, f, .5, 1.3, .5, g], [X - .8, top + h * .5, f, .9, .5, .5, g], [X - 1.1, top + h * .5 + .8, f, .5, 1.2, .5, g], [X, top + h + .2, f, .4, .2, .4, 0xf08ab0]); } else if (k < .09 && d > 2) { const h = 1.4 + rnd(x, f, 12) * 3; list.push([X, top + h, f, 1.9, h, 1.9, LAND.dune.trunk[0]], [X + .2, top + h + .8, f, 1.2, .8, 1.2, LAND.dune.trunk[1]]); } else if (k > .95) list.push([X, top + .7, f, .9, .7, .9, 0x9a8648], [X, top + 1, f, .4, .5, .4, 0xb09a58]); return; }
+    if (/beach|oasis/.test(r.land)) { const X = X0 + x; if (k < (r.land === 'oasis' ? .16 : .09) && d > 2) { const h = 4 + rnd(x, f, 12) * 3, g = pick(L.leaf); for (let i = 0; i < 4; i++) list.push([X + i * .25, top + h * (i + 1) / 4, f, .7, h / 4 + .1, .7, pick(L.trunk)]); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) list.push([X + .75 + a * 1.2, top + h + .3, f + b * 1.2, a ? 2.4 : .8, .3, b ? 2.4 : .8, g], [X + .75 + a * 2.5, top + h - .1, f + b * 2.5, a ? 1 : .7, .3, b ? 1 : .7, g]); } else if (k > .9) list.push([X, top + .25, f, .5, .25, .4, pick([0xffb3d1, 0xffffff, 0xf7a86a])]); return; }
     // In the caves, pillars of rock and glowing crystals stand where trees would be.
     if (r.land === 'cave' || r.land === 'ice') { const X = X0 + x, c = pick(L.leaf); if (k < .22) { const h = 2 + rnd(x, f, 12) * 5; list.push([X, top + h, f, 1.8, h, 1.8, pick(L.trunk)], [X, top + h + 1.4, f, 1, 1.4, 1, pick(L.trunk)]); } else if (k < .42) for (let i = 0; i < 3; i++) { const h = .8 + rnd(x, f, i) * 1.8; glow.push([X + (i - 1) * .55, top + h, f + (rnd(f, x, i) - .5), .42, h, .42, c]); } return; }
     if (k > L.trees * (d < 6 ? 1.1 : .8)) { if (this.level && r.land === 'deep' && rnd(x, f, 13) > .965 && d < 9) { this.eye(x, f, top); } else if (r.land !== 'edge' && r.land !== 'snow' && rnd(x, f, 14) > .93) { glow.push([X0 + x, top + .45, f, .2, .5, .2, 0xd8f7ec], [X0 + x, top + .62, f, .7, .24, .7, pick([0x5fd6c4, 0x7ab8ff, 0xc79bff])]); } return; }
@@ -374,7 +381,7 @@ export class Trail {
   start(p, i = 0) { const c = this.cps[i]; this.moths = null; p.riding = p.inCart = false; this.safe = 2; for (const k of this.carts) { k.u = -1; if (k.f0 > c.f) k.done = false; } for (const z of this.foxes) if (z.u < 1) z.u = -1; this.on = c.route || c.lane; this.reach(i, true); p.put(c.wx, c.top + .3, -c.f); this.cull(c.f); }
   next(i = this.at) { return this.cps.findIndex((c, k) => k > i && (!c.lane || c.lane === this.on)); }
   reach(i, quiet) {
-    this.at = i; this.tries = 0; this.hold = null; const c = this.cps[i]; if (c.route) { this.on = c.route; this.splashes = 0; this.sparks.forEach(s => { if (s.lane === c.route) s.got = false, s.m.visible = true, s.m.userData.off = false; }); }
+    this.at = i; this.tries = 0; this.hold = null; const c = this.cps[i]; if (c.route) { this.on = c.route; this.splashes = 0; this.sparks.forEach(s => { if (s.lane === c.route) if (s.home) [s.x, s.y, s.z] = s.home, s.m.position.set(...s.home); if (s.lane === c.route) s.got = false, s.m.visible = true, s.m.userData.off = false; }); }
     const was = this.on; if (c.merge) this.on = null;
     const n = this.cps[c.fork ? i : this.next()] ?? { wx: c.wx, f: this.end + 2, top: 0 }, m = this.world.people.moss; if (m) { m.g.position.set(n.wx - 1.5, n.top, -(n.f + (c.fork ? 3 : .8))); m.base = n.top; m.turn = c.fork ? Math.PI : 0; }
     this.onReach?.(c, quiet, was);
@@ -383,10 +390,12 @@ export class Trail {
   crash(p, say) { if (this.safe > 0 || this.wet) return false; this.safe = 1.6; this.calm = Math.max(this.calm || 0, 1.6); this.splashes++; this.tries++; play('bump'); this.world.burst(p.x, p.y + .8, p.z, [0xff5a5f, 0xffc247]); this.onSplash?.({ say }); return true; }
   stars(lane) { const s = this.sparks.filter(s => s.lane === lane); return [true, this.splashes <= 1, s.every(q => q.got)]; }
   // Lose a life, by falling in or by touching a wild animal.
-  splash(p, animal) { this.wet = .75; this.splashes++; this.tries++; const hot = this.caves === 'fire'; play(animal ? 'bump' : hot ? 'sizzle' : this.caves === 'sky' ? 'bounce' : 'splash'); this.world.burst(p.x, p.y + (animal ? .8 : 0), p.z, animal || hot ? [0xff5a5f, 0xffc247] : this.caves === 'sky' ? 0xf3f0ff : 0xbfe6f5); this.onSplash?.(animal); }
+  splash(p, animal) { this.wet = .75; this.splashes++; this.tries++; const hot = this.caves === 'fire'; play(animal ? 'bump' : hot ? 'sizzle' : this.caves === 'sky' ? 'bounce' : this.caves === 'desert' ? 'hush' : 'splash'); this.world.burst(p.x, p.y + (animal ? .8 : 0), p.z, animal || hot ? [0xff5a5f, 0xffc247] : this.caves === 'sky' ? 0xf3f0ff : this.caves === 'desert' ? 0xe8c98a : 0xbfe6f5); this.onSplash?.(animal); }
   update(dt, p) {
     const f = -p.z; for (const m of [...this.moving]) m.move(dt, p);
     p.crouch = this.zones.some(([a, b, l]) => f > a && f < b && l === this.on);
+    // Rumble's golden bell: sparks close by fly to the player. Sparks on another path stay where they are.
+    if (this.bell && !this.wet) for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 3.4 && (!s.lane || s.lane === this.on)) { const dx = p.x - s.x, dy = p.y + .8 - s.y, dz = p.z - s.z, d = Math.hypot(dx, dy, dz); if (d > 3.4 || d < .1) continue; const k = Math.min(1, dt * 9 / d); s.home ??= [s.x, s.y, s.z]; s.x += dx * k; s.y += dy * k; s.z += dz * k; s.m.position.set(s.x, s.y, s.z); }
     for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 1 && Math.hypot(p.x - s.x, p.z - s.z) < .95 && Math.abs(p.y + .8 - s.y) < 1.2) { s.got = true; s.m.visible = false; s.m.userData.off = true; play('spark'); this.world.burst(s.x, s.y, s.z, 0xffc247, 7); this.onSpark?.(); }
     if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; this.fault = false; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); this.calm = this.safe = 1.5; this.moths = null; } return; }
     // A touch from a wild animal costs a life. There is a short safe time after coming back.

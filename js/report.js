@@ -47,7 +47,7 @@ const line = (e, from) => `+${two(Math.floor((e.t - from) / 60))}:${two((e.t - f
 export function report() {
   const s = summary(), st = state, list = (title, l, f = ([k, n]) => `- ${k}: ${n}`) => l.length ? ['', title, ...l.slice(0, 12).map(f)] : [];
   const out = ['THE EMBER TRAIL: PLAY REPORT', `Made ${when(Date.now() / 1000)}`, '',
-    `Chapters finished: ${['done', 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea'].flatMap((k, i) => st[k] && !st.skipped.includes(i + 1) ? [i + 1] : []).join(', ') || 'none'}${st.skipped.length ? `. Skipped: ${st.skipped.join(', ')}` : ''}`,
+    `Chapters finished: ${['done', 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert'].flatMap((k, i) => st[k] && !st.skipped.includes(i + 1) ? [i + 1] : []).join(', ') || 'none'}${st.skipped.length ? `. Skipped: ${st.skipped.join(', ')}` : ''}`,
     `Question levels, 1 to 4: maths ${st.learn.levels.maths || 2}, reading ${st.learn.levels.read || 2}`,
     '', `LAST ${DAYS} DAYS`, `Plays: ${s.plays}, ${mins(s.time)} in total`, `Wrong in under 3 seconds, which may be guessing: ${s.quick} of ${s.answers} first answers`, `Pages, signs and speech bubbles: ${s.pages}. Probably skipped: ${s.skipped}. Used Read to me: ${s.heard}`,
     ...list('First answers for each skill, weakest first', s.skills, k => `- ${k.name}: ${k.right} of ${k.of} right${k.secs ? `, usually ${k.secs}s` : ''}${k.heard ? `, Read to me ${k.heard} times` : ''}`),

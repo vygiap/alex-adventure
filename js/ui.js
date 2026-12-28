@@ -33,6 +33,8 @@ const FX = {
   zap: () => { tone(880, 0, .16, 'triangle', .12, 1900); tone(1320, .05, .16, 'square', .03, 2400); }, crack: () => { tone(420, 0, .08, 'square', .07, 120); tone(1500, .02, .2, 'triangle', .07, 700); }, boom: () => { tone(110, 0, .5, 'sine', .3, 36); tone(75, .03, .5, 'sawtooth', .07, 30); },
   wind: () => { tone(320, 0, 1, 'sawtooth', .02, 760); tone(180, .9, 1.6, 'sawtooth', .04, 90); tone(900, .9, 1.5, 'triangle', .03, 400); }, giggle: () => [0, .14, .28, .42].forEach((t, i) => tone(300 - i * 20, t, .11, 'triangle', .14, 420 - i * 20)), bleat: () => [0, .12, .24].forEach(t => tone(430, t, .11, 'sawtooth', .04, 370)),
   current: () => { tone(140, 0, 1, 'sine', .08, 260); tone(260, .9, 1.6, 'sine', .12, 90); tone(520, 1, 1.2, 'triangle', .03, 180); },
+  gale: () => { tone(240, 0, 1.4, 'sawtooth', .035, 620); tone(520, .5, 1.6, 'triangle', .04, 260); }, hush: () => { tone(500, 0, .5, 'sine', .07, 160); tone(900, 0, .35, 'triangle', .02, 300); }, quake: () => [0, .16, .32, .48, .64].forEach((t, i) => tone(70 - i * 4, t, .2, 'triangle', .26, 44)), pour: () => { tone(1500, 0, 1.2, 'triangle', .025, 700); tone(260, 0, 1.2, 'sawtooth', .015, 180); },
+  bell: () => { for (const t of [0, .55, 1.1]) for (const [f, v] of [[440, .13], [880, .07], [1318, .05], [1760, .03]]) tone(f, t, .9, 'sine', v); }, chime1: () => { tone(659, 0, .9, 'sine', .14); tone(1318, 0, .7, 'sine', .05); }, chime2: () => { tone(587, 0, .9, 'sine', .14); tone(1175, 0, .7, 'sine', .05); }, chime3: () => [523, 440, 392, 330].forEach((f, i) => { tone(f, i * .45, 1.1, 'sine', .14); tone(f * 2, i * .45, .8, 'sine', .04); }),
   thump: () => { tone(120, 0, .12, 'sine', .2, 60); tone(120, .18, .12, 'sine', .2, 60); }, screech: () => { tone(1500, 0, .1, 'square', .03, 900); tone(1700, .12, .14, 'square', .03, 800); }, grunt: () => { tone(110, 0, .14, 'sawtooth', .06, 80); tone(125, .18, .2, 'sawtooth', .06, 75); }, heart: () => [440, 349, 262].forEach((f, i) => tone(f, .25 + i * .14, .22, 'triangle', .13)),
   dark: () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * .3, .6, 'sine', .16)), whistle: () => [0, .5, 1].forEach(t => tone(1500, t, .32, 'sine', .08)), badge: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .5))
 };
@@ -115,7 +117,7 @@ export function sign(s) {
     el('button', { className: 'main', textContent: 'Got it', onclick: () => { play('tap'); close(); end(); done(); } }))); });
 }
 // Speech bubbles, one short thought at a time.
-const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Dot: '#6b4a34', Tumble: '#6fa8c9', Giant: '#8a939e' };
+const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Dot: '#6b4a34', Tumble: '#6fa8c9', Giant: '#8a939e', Rumble: '#d98a5a' };
 export async function talk(lines) {
   const end = reading(`what ${[...new Set(lines.map(l => l[0]))].join(' and ')} said`, lines.map(l => l[1]).join(' '));
   for (const [who, text] of lines) await new Promise(done => {

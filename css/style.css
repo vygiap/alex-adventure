@@ -160,7 +160,7 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .grid{display:grid;gap:2px;margin-top:12px}.grid i{aspect-ratio:1;background:var(--gold);border:2px solid var(--ink);border-radius:3px}
 .graph{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;margin-top:12px;font-size:20px}.graph span{display:flex;gap:3px;border-left:3px solid var(--ink);padding-left:4px}.graph i,.key i{display:inline-block;width:26px;height:26px;border-radius:5px;background:#3f7fc4}.key{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:18px;font-weight:700}
 /* Held upright, the buttons at the top take two rows, so messages start below them */
-@media(orientation:portrait){#goal{max-width:240px}#toast,.building #toast{top:calc(132px + var(--safe-t))}#prize{top:calc(132px + var(--safe-t))}#prize:not([hidden])~#toast{top:calc(358px + var(--safe-t))}}
+@media(orientation:portrait){#goal{max-width:240px}#hud nav{min-width:min(212px,40vw);gap:8px}#toast,.building #toast{top:calc(132px + var(--safe-t))}#prize{top:calc(132px + var(--safe-t))}#prize:not([hidden])~#toast{top:calc(358px + var(--safe-t))}}
 
 /* The Misty Marsh: the sky fades into the mist, and notes look like slips of paper */
 .cave.marsh #sky,.cave.marsh #skynight{background:linear-gradient(#2f4f62,#6d8f90 40%,#88a2a2 56%)}
@@ -184,4 +184,10 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 .cave.sea #sky,.cave.sea #skynight{background:linear-gradient(#5fb0dc,#bfe3ee 46%,#e6f1ea 58%)}
 .cave.sea.under #sky,.cave.sea.under #skynight{background:linear-gradient(#1a7fa8,#0d5a85 45%,#083f66)}
 #tally #bubble{flex:none;width:26px;min-width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 14%,#bff0ff 16% 40%,#5fc4ea);box-shadow:0 0 0 2px #fff}#bubble[hidden]{display:none}
-#boss.eight i{background:#d978b4}
+#boss.eight i:not(.gone){background:#d978b4}#boss.six i:not(.gone){background:#ffc247}
+
+/* The Whispering Desert, and the ear that shows when the worm can hear */
+.cave.desert #sky,.cave.desert #skynight{background:linear-gradient(#5aa6d8,#cfe0d6 40%,#f0d29a 58%)}
+#ear{position:fixed;left:50%;top:calc(92px + var(--safe-t));transform:translateX(-50%);display:flex;align-items:center;gap:12px;border-radius:18px;padding:8px 22px 8px 16px;font-size:26px;color:#fff;background:#1f7a3f;pointer-events:none;box-shadow:0 5px 0 #0003}#ear[hidden]{display:none}#ear svg{width:34px;height:41px}#ear.soon{background:#ffb52e;color:var(--ink)}#ear.quiet{background:#b3261e}
+#ear:not([hidden])~#toast{top:calc(172px + var(--safe-t))}.reading #ear{visibility:hidden}
+@media(orientation:portrait){#ear{top:calc(186px + var(--safe-t))}#ear:not([hidden])~#toast{top:calc(262px + var(--safe-t))}}
