@@ -401,7 +401,7 @@ export class World {
     if (!this.dots) { this.dots = new Dots(42); this.scene.add(this.dots.m); }
     this.dots.m.visible = !this.course && !this.inside;
     if (this.dots.m.visible) {
-      const d = this.dots, k = .3 + n * .5; d.put(0, FIRE[0], 1, FIRE[1], 5 + Math.sin(t * 9) * .25, 0xff8a3c, k); d.put(1, 17, 11, 4, this.beaconOff ? 0 : 7 + Math.sin(t * 7) * .3, 0xff9a3c, .7);
+      const d = this.dots, k = .12 + n * .13; d.put(0, FIRE[0], 1, FIRE[1], 4 + Math.sin(t * 9) * .25, 0xff8a3c, k); d.put(1, 17, 11, 4, this.beaconOff ? 0 : 7 + Math.sin(t * 7) * .3, 0xff9a3c, .7);
       for (let i = 2; i < 16; i++) { const u = (t * (.22 + rnd(i, 1) * .16) + rnd(i, 2)) % 1; d.put(i, FIRE[0] + Math.sin(t + i * 2) * .3 * (1 + u * 2), .8 + u * 3.6, FIRE[1] + Math.cos(t * .8 + i) * .3 * (1 + u * 2), .22, 0xffa23c, (1 - u) * Math.min(1, u * 8)); }
       for (let i = 16; i < 42; i++) d.put(i, 4 + rnd(i, 1) * 32 + Math.sin(t * .4 + i) * 1.5, .7 + rnd(i, 3) * 2 + Math.sin(t * .7 + i * 2) * .3, 4 + rnd(i, 2) * 26 + Math.cos(t * .33 + i) * 1.5, .34, 0xe4ff8a, n * Math.max(0, Math.sin(t * (1 + rnd(i, 4)) + i)));
       d.send(42);

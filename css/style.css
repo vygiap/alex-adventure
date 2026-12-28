@@ -64,6 +64,7 @@ button:disabled{opacity:.45}
 .badge{display:block;margin:4px auto 10px;width:170px}
 
 #toast{position:fixed;left:50%;bottom:calc(30px + var(--safe-b));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:18px;padding:14px 22px;font-size:19px;width:max-content;max-width:min(620px,90vw);z-index:6}
+.building #big{display:none}
 .building #toast{bottom:auto;top:calc(24px + var(--safe-t))}
 #word{position:fixed;z-index:9;background:var(--ink);color:#fff;border-radius:16px;padding:12px 18px;max-width:300px;pointer-events:none}
 #word b{color:var(--gold);font-size:21px;display:block}
