@@ -32,6 +32,12 @@ export const TALK = {
   dive: [['Moss', 'Put on this bubble helmet. Now you can breathe under water, and so can I!'], ['Moss', 'You are light down here. You jump high and come down slowly.']],
   octo: [['Tangle', 'WHO IS THERE? GO AWAY! THIS IS MY LAMP!'], ['Moss', 'Eight arms! Run when one chases you. Go all the way around a post, and the arm will wrap itself up!']],
   tangle: [['Tangle', 'It works! I can see every word. Take the lamp back to Marlo, and tell him that I am sorry.'], ['Tangle', 'Here is a magic bubble. If you fall, it will catch you and take you back. It works once on every walk.'], ['Tangle', 'My friend the whale will carry you home. Hold on tight!']],
+  // Chapter 8.
+  desert: [['Moss', 'Look who walked into camp, {hero}! A tired camel, with a letter on its saddle.'],
+    ['Moss', 'So much sand! Slide down the hills, and steer around the rocks. I can see the bell tower, far away.']],
+  valley: [['Moss', 'Shh! Something long is moving under the sand. It is listening to us!'], ['Moss', 'Watch the ear at the top. Run while the wind is loud. When it goes quiet, stand very still.']],
+  worm: [['Rumble', 'WHO IS MAKING ALL THAT NOISE?'], ['Moss', 'A giant sand worm! He can\'t see us, but he hears everything. Ring the bell next to a rock, and then run!']],
+  rumble: [['Rumble', 'Quiet nights? Really? Then take the bells back to the town. I hid them all under my bed.'], ['Rumble', 'Keep this little golden bell. Its song is so soft that sparks fly to it. It works on every trail!'], ['Rumble', 'Now climb on my back. I know the fastest way home!']],
   // Chapter 2.
   cave: [['Moss', 'Look! Small footprints, shiny with silver dust. They go into the Crystal Caves.'], ['Moss', 'These crystals fade in and out. Jump when they shine!']],
   dark2: [['Moss', 'It is so dark in here. Your torch is all we have. Go slowly.']],
@@ -42,6 +48,12 @@ export const TALK = {
 
 // Short pages. They also go in the notebook.
 export const PAGES = {
+  letter: { title: 'The letter on the saddle', text: ['"Dear scouts, our town has nine bells. They ring all day and all night, so that nobody gets lost in the desert."', '"But when a bell rings, the ground shakes. The next morning, that bell is gone! Only three are left. Please help! From Zara."'] },
+  dn1: { title: 'Zara\'s first note', text: ['"I looked for footprints near the empty bell posts. There were none. I only found a long bump in the sand."', '"Last night I dropped a metal pot. CLANG! A minute later, the ground shook under MY house."'] },
+  dn2: { title: 'Zara\'s second note', text: ['"One bell was broken, so it made no sound. The thief went right past it! I don\'t think that he can see."', '"The old bells stand next to big, hard rocks. He always comes up very fast, and he never looks first."'] },
+  rumble1: { title: 'A very tired worm', text: ['Rumble gives a huge yawn. "What a soft song," he whispers. "Nobody ever played me a soft one."', '"My bed is under the town. CLANG! CLANG! All night long! I have not slept for a hundred days."'] },
+  rumble: { title: 'Bells and beds', text: ['"I am sorry that I took the bells," says Rumble. "But I can\'t sleep when they ring."', 'Moss thinks hard. "People walk across the desert in the day. At night, they are all asleep in bed."'] },
+  home8: { title: 'A quiet night', text: ['The nine bells hang in the town again. They ring from sunrise to sunset, and nobody gets lost.', 'When the stars come out, Zara plays one soft song. Far below, somebody starts to snore. The whole town giggles.'] },
   kn1: { title: 'The keeper\'s book: page 1', text: ['"The fire of the beacon must never go out. So I built a giant from old stones to guard it."', '"I gave him an ember for a heart. Then I told him: never let anybody take the fire."'] },
   kn2: { title: 'The keeper\'s book: the last page', text: ['"I am old now, and I am going home. Oh dear! I forgot to tell the giant that his work is done."', '"His ember went out, so he is asleep. A new ember would wake him up! If you meet him, look for the weak stones. And please be kind."'] },
   giant: { title: 'The giant wakes up', text: ['The giant blinks. He looks at the ember in your hands. Then he looks at the dark forest, far below.', '"It is so dark down there," he says slowly. "I kept the fire safe. But nobody could see it."'] },
@@ -78,6 +90,12 @@ export const PAGES = {
 // Questions about the story: the first option is always the right one. The hint comes after a first mistake.
 const Q = (skill, clue, ask, options, why, level) => ({ skill, clue, ask, options, why, level }), H = (hint, q) => ({ ...q, hint });
 export const ASK = {
+  dn1: [H('What happened just before the ground shook?', Q('infer', '"I dropped a metal pot. CLANG! Then the ground shook under MY house."', 'What does the thief follow?', ['Loud sounds', 'Bright lights', 'The smell of food'], 'The bells are loud, and the falling pot was loud too')),
+    H('He leaves a long bump in the sand', Q('infer', '"There were no footprints. I only found a long bump in the sand."', 'How does the thief move?', ['Under the ground', 'On a camel', 'High in the air'], 'Something that moves under the sand pushes it up into a long bump'))],
+  dn2: [H('What was different about that bell?', Q('infer', '"One bell was broken, so it made no sound. The thief went right past it!"', 'Why did he go past that bell?', ['He could not hear it', 'It was too heavy', 'He did not like its colour'], 'He finds the bells by their sound, and that one was silent')),
+    H('What stands next to the old bells?', Q('predict', '"The old bells stand next to big, hard rocks. He comes up very fast."', 'What will happen if one of those bells rings?', ['He will bump his head', 'He will ring it again', 'He will fall asleep'], 'He can\'t see the rock next to the bell, so he will hit it'))],
+  rumble1: [H('What does he hear all night long?', Q('infer', '"CLANG! CLANG! All night long! I have not slept for a hundred days."', 'Why did Rumble take the bells?', ['He wanted to sleep', 'He wanted to sell them', 'He wanted to play music'], 'The bells ring all night above his bed and keep him awake'))],
+  rumble: [H('When are the people out in the desert?', Q('predict', 'People walk across the desert in the day. Rumble sleeps at night.', 'How can the town help Rumble and still keep people safe?', ['Ring the bells only in the day', 'Ring the bells only at night', 'Give all the bells to Rumble'], 'In the day the bells help people, and at night Rumble can sleep'))],
   bn1: [H('Count the wet rings', Q('infer', '"There were eight wet rings on the deck."', 'Who took the books from the ship?', ['Somebody with eight arms', 'Somebody with two big boots', 'Somebody with sharp teeth'], 'Eight wet arms leave eight wet rings'))],
   bn2: [H('What was he holding close to the lamp?', Q('infer', '"He was holding a book very close to it."', 'Why did he take the lamp?', ['He needs light to read', 'He wants to stop the ships', 'He is cold in the water'], 'It is dark in the deep sea, and nobody can read in the dark')),
     H('He never looks where his arms are going', Q('predict', '"His long arms follow you wherever you go."', 'What will happen if you run around a post?', ['The arm will wrap around it', 'The arm will get longer', 'The arm will go back to him'], 'The arm goes the same way as you, so it goes around the post too'))],
@@ -246,6 +264,18 @@ export const POSTS = [
   { clue: 'Two posts are the same colour. The strong post is the other one.', posts: [ST('yellow', 'dots'), ST('red', 'dots', 'There is another red post.'), ST('red', 'stripes', 'There is another red post.')] }
 ];
 
+// The lullaby for the sand worm. Each note fits only one order of its three bells, and `why` explains it after a mistake.
+export const LULLABY = [
+  { clue: 'Ring the blue bell first. The red bell is not last.', order: ['blue', 'red', 'green'], why: 'Blue was first. Red was not last, so red was second.' },
+  { clue: 'Finish with the green bell. Ring the red bell before the blue one.', order: ['red', 'blue', 'green'], why: 'Green was last. Red came before blue.' },
+  { clue: 'Do not start with red or blue. The red bell is last.', order: ['green', 'blue', 'red'], why: 'Only green was left to start with. Red was last.' },
+  { clue: 'The yellow bell is in the middle. Ring blue before red.', order: ['blue', 'yellow', 'red'], why: 'Yellow was in the middle, and blue came before red.' },
+  { clue: 'Start with the colour of grass. Finish with the colour of a banana.', order: ['green', 'red', 'yellow'], why: 'Grass is green, and a banana is yellow.' },
+  { clue: 'Finish with the blue bell. Do not start with the red one.', order: ['green', 'red', 'blue'], why: 'Blue was last. Red was not first, so green was first.' },
+  { clue: 'The yellow bell is not first and not last. Start with the red one.', order: ['red', 'yellow', 'blue'], why: 'Red was first. Yellow was in the middle.' },
+  { clue: 'Start with the colour of a clear sky. The green bell is not second.', order: ['blue', 'yellow', 'green'], why: 'A clear sky is blue. Green was not second, so it was last.' }
+];
+
 // Animals on the trail. The notebook keeps their facts. A touch from a wild one costs a life, and `tip` says how to get past it.
 export const ANIMALS = {
   cow: { name: 'Cow', facts: ['No two spotted cows have the same pattern.', 'A cow has one big stomach with four parts.', 'Cows feel calmer when a friend is close by.', 'A cow chews its food, swallows it, then brings it back up to chew again!'] },
@@ -255,6 +285,8 @@ export const ANIMALS = {
   // Ducks only live in the marsh, so the Animal Friend badge doesn't ask for them.
   duck: { name: 'Duck', extra: true, facts: ['Water rolls off a duck\'s feathers, so its skin stays dry.', 'Ducklings can swim when they are only one day old.', 'A duck can sleep with one eye open to watch for danger.'] },
   penguin: { name: 'Little penguin', extra: true, facts: ['Little penguins are the smallest penguins in the world.', 'Little penguins hunt in the sea all day and come home after dark.', 'Penguins can\'t fly. They use their wings to swim fast.'] },
+  camel: { name: 'Camel', extra: true, facts: ['A camel\'s hump is full of fat, not water.', 'A camel can shut its nose to keep the sand out.', 'Camels have two rows of long eyelashes.'] },
+  devil: { name: 'Thorny devil', extra: true, facts: ['A thorny devil is a small Australian lizard covered in spikes.', 'A thorny devil can drink with its skin. Water runs along it to its mouth!', 'Thorny devils only eat ants. They can eat thousands in a day.'] },
   hare: { name: 'Snow hare', extra: true, facts: ['Some hares turn white in winter, so they are hard to see in the snow.', 'Baby hares are born with their eyes open.', 'Big, furry back feet stop a snowshoe hare from sinking into the snow.'] },
   goat: { name: 'Mountain goat', wild: true, extra: true, tip: 'Mountain goats have sharp horns! Wait until it walks past.', facts: ['A mountain goat\'s feet have soft pads that grip the rock.', 'A baby mountain goat can stand up soon after it is born.', 'Mountain goats grow a thick, woolly coat for winter.'] },
   bat: { name: 'Flying fox', wild: true, tip: 'A flying fox is a big bat. Wait until it flies past.', facts: ['Flying foxes sleep upside down in trees.', 'Flying foxes eat fruit, flowers and nectar.', 'Flying foxes spread seeds that grow into new trees.'] }
@@ -272,6 +304,7 @@ export const SIGNS = {
   snow: { title: 'Two ways up', text: ['Windy ridge: hide from the wind and run over falling planks.', 'Ice cave: watch out for icicles and jump on the right answers.'], goal: 'Choose a path' },
   sky: { title: 'Two ways across', text: ['Sinking clouds: keep hopping, and wait for the crystals to shine.', 'Star wheel: ride round on the wheel and jump on the right answers.'], goal: 'Choose a path' },
   sea: { title: 'Two ways across', text: ['Coral garden: bounce on jellyfish and cross while the clams are open.', 'Shipwreck: jump over sliding crates and jump on the right answers.'], goal: 'Choose a path' },
+  desert: { title: 'Two ways across', text: ['Quicksand flats: keep moving so that you don\'t sink, and bounce on big drums.', 'Buried temple: run past moving walls and jump on the right answers.'], goal: 'Choose a path' },
   cave: { title: 'Two ways down', text: ['The river path has crystals that fade. The old mine has a fast cart.'], goal: 'Choose a path' },
   bridges: { title: 'Only one bridge is safe', text: ['The safe bridge has no lanterns and no flowers.'], goal: 'Safe bridge: no lanterns, no flowers',
     kinds: [{ lamps: true, why: 'SNAP! The safe bridge has no lanterns.' }, { flowers: true, why: 'SNAP! The safe bridge has no flowers.' }, { gap: true, safe: true }] }
@@ -279,6 +312,7 @@ export const SIGNS = {
 // The seven routes, in the order the forks appear.
 export const FORKS = [['The edge of the forest', [['stream', 'Stream'], ['giants', 'Giants']]], ['The deep forest', [['falls', 'Waterfall'], ['tunnels', 'Tunnels'], ['trees', 'Treetops']]], ['The mountain', [['cliff', 'Cliff'], ['ravine', 'Ravine']]]];
 
+export const DESERT = ['The Whispering Desert', [['quick', 'Quicksand flats'], ['temple', 'Buried temple']]]; // Chapter 8
 export const SEA = ['The Deep Blue Bay', [['coral', 'Coral garden'], ['wreck', 'Shipwreck']]]; // Chapter 7
 export const SKY = ['The Sky Islands', [['puffs', 'Sinking clouds'], ['wheel', 'Star wheel']]]; // Chapter 6
 export const SNOW = ['The Snowy Mountain', [['windy', 'Windy ridge'], ['icicle', 'Ice cave']]]; // Chapter 5
@@ -288,6 +322,7 @@ export const FIRE = ['The Fire Fields', [['ridge', 'High ridge'], ['tube', 'Lava
 export const CAVES = ['The Crystal Caves', [['river', 'River'], ['mine', 'Old mine']]];
 
 export const WORDS = {
+  desert: 'A very dry place where it almost never rains.', quicksand: 'Soft, wet sand that pulls things down.', temple: 'A very old building where people came to pray.', buried: 'Covered with earth or sand.', lullaby: 'A soft song that helps somebody fall asleep.', saddle: 'A seat for riding on an animal\'s back.', thorn: 'A sharp point on a plant.', yawn: 'Open your mouth wide because you are tired.', silent: 'With no sound at all.', snore: 'Breathe loudly while you sleep.', sunrise: 'The time when the sun comes up.', sunset: 'The time when the sun goes down.',
   lighthouse: 'A tall tower by the sea. Its bright light helps ships find their way.', octopus: 'A sea animal with eight long arms.', shipwreck: 'A ship that sank a long time ago.', bay: 'A place where the sea curves into the land.', deck: 'The floor of a ship.', coral: 'Tiny sea animals that grow into hard, bright shapes.', clams: 'Sea animals with two shells that open and shut.', jellyfish: 'A soft sea animal that floats. Some of them glow.', current: 'Water that moves strongly in one direction.', eels: 'Long, thin fish that look like snakes.', helmet: 'A hard hat that covers your head.', crates: 'Big wooden boxes.', curled: 'Rolled up into a round shape.',
   giant: 'A huge person from old stories.', cannon: 'A big, heavy tube that fires things into the air.', thief: 'Somebody who takes things that are not theirs.', guard: 'Watch something to keep it safe.', keeper: 'Somebody who looks after a place.',
   yeti: 'A big, furry snow monster from old stories.', avalanche: 'A lot of snow that slides down a mountain very fast.', blizzard: 'A storm with strong wind and lots of snow.', icicles: 'Long, pointed pieces of ice that hang down.', giggle: 'A small, happy laugh.', diary: 'A book where you write what happens each day.', ridge: 'The long, narrow top of a hill.', sled: 'A seat that slides over snow.', drips: 'Falls in small drops.', puddle: 'A small pool of water.',
