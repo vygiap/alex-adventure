@@ -43,14 +43,20 @@ export const BADGES = [
   { id: 'desert', name: 'Desert Explorer', goal: 'Finish Chapter 8: The Whispering Desert.', of: 1, have: () => +(!!state.desert && !state.skipped.includes(8)), look: 0xc9803a, prize: 'Sand cape' },
   { id: 'worm', name: 'Worm Whisperer', goal: 'Calm Rumble the sand worm without getting hit.', of: 1, have: () => stat('worm'), look: 0xd98a5a, prize: 'Nightcap' },
   { id: 'dune', name: 'Dune Rider', goal: 'Finish 3 rides on Rumble without a bump.', of: 3, have: () => stat('dune'), look: 0xe0a83c, prize: 'Desert scarf' },
-  { id: 'song', name: 'Bell Ringer', goal: 'Get 5 lullabies right the first time.', of: 5, have: () => stat('song'), look: 0x4a6fb8, prize: 'Golden bell hat' }
+  { id: 'song', name: 'Bell Ringer', goal: 'Get 5 lullabies right the first time.', of: 5, have: () => stat('song'), look: 0x4a6fb8, prize: 'Golden bell hat' },
+  { id: 'castle', name: 'Castle Escaper', goal: 'Finish Chapter 9: Escape the Castle.', of: 1, have: () => +(!!state.castle && !state.skipped.includes(9)), look: 0x6b6878, prize: 'Royal cape' },
+  { id: 'trick', name: 'Clever Fox', goal: 'Trick Sir Clank without one mistake.', of: 1, have: () => stat('trick'), look: 0xd9722e, prize: 'Knight\'s helmet' },
+  { id: 'nohint', name: 'Puzzle Master', goal: 'Escape the castle without asking for a hint.', of: 1, have: () => stat('nohint'), look: 0x4a4f7a, prize: 'Jester hat' },
+  { id: 'chests', name: 'Treasure Hunter', goal: 'Open the hidden chest in all 8 older chapters.', of: 8, have: () => state.chests.length, look: 0xb9822a, prize: 'Treasure cape' }
 ];
 export const won = id => state.badges.includes(id);
 // Badges that were just earned.
 export function earned() { const l = BADGES.filter(b => !won(b.id) && b.have() >= b.of); state.badges.push(...l.map(b => b.id)); return l; }
 
 // --- things to wear and build with ------------------------------------------------------
-export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'], boat: [0x4f9a4c, 'stars'], sled: [0xf4f8fa, 'stars'], sky: [0xb9a8f0, 'stars'], shade: [0x3b2d5e, 'wings'], sea: [0x2f8fb8, 'stars'], desert: [0xe8b65a, 'stars'] };
-export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather', marsh: 'frog', clue: 'detective', snow: 'yeti', splat: 'bobble', giant: 'stone', comet: 'star', octo: 'octopus', whale: 'whale', knot: 'captain', worm: 'nightcap', dune: 'turban', song: 'bell' };
+export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'], boat: [0x4f9a4c, 'stars'], sled: [0xf4f8fa, 'stars'], sky: [0xb9a8f0, 'stars'], shade: [0x3b2d5e, 'wings'], sea: [0x2f8fb8, 'stars'], desert: [0xe8b65a, 'stars'], castle: [0x7a2f8a, 'stars'], chests: [0xe0a21c, 'stars'] };
+export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather', marsh: 'frog', clue: 'detective', snow: 'yeti', splat: 'bobble', giant: 'stone', comet: 'star', octo: 'octopus', whale: 'whale', knot: 'captain', worm: 'nightcap', dune: 'turban', song: 'bell', trick: 'knight', nohint: 'jester' };
 const BLOCKS = { gold: 'fast', purple: 'build', night: 'stone', crystal: 'spark' };
-export const blocks = () => PALETTE.map((b, i) => [i, ...b]).filter(([, name]) => !BLOCKS[name] || won(BLOCKS[name]));
+// The castle blocks are in the hidden chests of Chapters 1 to 8.
+export const CHEST = ['castle wall', 'window', 'flag', 'door', 'tower roof', 'iron gate', 'banner', 'torch'];
+export const blocks = () => PALETTE.map((b, i) => [i, ...b]).filter(([, name]) => CHEST.includes(name) ? state.chests.includes(CHEST.indexOf(name) + 1) : !BLOCKS[name] || won(BLOCKS[name]));

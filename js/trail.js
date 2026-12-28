@@ -7,12 +7,14 @@ import { play, toast } from './ui.js';
 import { plan } from './build.js';
 import { lay } from './daily.js';
 import { dig, ride, asking } from './caves.js';
+import { gallop } from './ride.js';
 import { burn, volcanoes } from './fire.js';
 import { wade } from './marsh.js';
 import { trek, snowfall } from './snow.js';
 import { soar, islands, heavens } from './sky.js';
 import { dive, deep } from './sea.js';
 import { sands, dunes } from './desert.js';
+import { shade, ripple, Shine, clock } from './shine.js';
 import { pick, shuffle, seeded, partners } from './chance.js';
 
 const rnd = (x, z, k = 0) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -50,13 +52,13 @@ function reef(list, glow, X, top, f, k, d, kelp, q) {
 }
 
 export class Trail {
-  // day: the date of a Daily Trail, or nothing for the story trail. caves: true for chapter 2, 'fire' for chapter 3, 'marsh' for chapter 4, 'snow' for chapter 5, 'sky' for chapter 6, 'sea' for chapter 7, 'desert' for chapter 8. stage: how much of the Stone Giant, the octopus or the sand worm is already beaten.
+  // day: the date of a Daily Trail, or nothing for the story trail. caves: true for chapter 2, 'fire' for chapter 3, 'marsh' for chapter 4, 'snow' for chapter 5, 'sky' for chapter 6, 'sea' for chapter 7, 'desert' for chapter 8, 'castle' for the ride home in chapter 9. stage: how much of the Stone Giant, the octopus or the sand worm is already beaten.
   constructor(world, hard, day, caves, stage = 0) {
     Object.assign(this, { world, hard, day, caves, stage, from: 0, carts: [], notes: [], safe: 0, stick: () => ({ x: 0, y: 0 }), rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, time: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
-    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'desert') dunes(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
+    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'desert') dunes(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow' || caves === 'castle') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
   }
-  remove() { this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
+  remove() { this.shine?.drop(); this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
 
   // --- pieces ------------------------------------------------------------------
   get X() { return X0 + this.cx; }
@@ -70,7 +72,7 @@ export class Trail {
     this.see = new THREE.MeshLambertMaterial({ map: this.world.mat.map });
     this.see.onBeforeCompile = s => { s.uniforms.uHole = this.hole; s.uniforms.uFeet = this.feet; s.vertexShader = 'varying float vHigh;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 hp = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nhp = instanceMatrix * hp;\n#endif\nvHigh = (modelMatrix * hp).y;'); s.fragmentShader = 'uniform vec4 uHole; uniform float uFeet; varying float vHigh;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `
       float vd = vViewPosition.z, r = distance(gl_FragCoord.xy, uHole.xy) / uHole.w;
-      if (vd < 4.5 || (vd < uHole.z - 1.4 && vHigh > uFeet + .2 && (r < .75 || (r < 1. && mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.) < 1.)))) discard;`); };
+      if (vd < 4.5 || (vd < uHole.z - 1.4 && vHigh > uFeet + .2 && (r < .75 || (r < 1. && mod(floor(gl_FragCoord.x * .5) + floor(gl_FragCoord.y * .5), 2.) < 1.)))) discard;`); }; shade(this.see);
   }
   // list: [x, top, f, width, height, depth, colour], drawn together.
   boxes3(list, f, mat = this.world.mat, shadow = true) {
@@ -286,7 +288,7 @@ export class Trail {
     // The moths chase the ember down to the zip line.
     this.cp('Run! The moths want the ember!', { chase: true }); this.path(7, { quiet: true, to: 3 }); this.hurdles(3); this.hops([[1], [-.8, .2], [.8, .4], [0, .2]]); this.path(6, { quiet: true, to: 0 }); this.hurdles(1); this.path(3); this.cp('Ride the last zip line to camp!'); this.path(4); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props();
   }
-  buildCaves() { this.caves === 'desert' ? sands(this) : this.caves === 'sea' ? dive(this) : this.caves === 'sky' ? soar(this) : this.caves === 'snow' ? trek(this) : this.caves === 'marsh' ? wade(this) : this.caves === 'fire' ? burn(this) : dig(this); this.props(); }
+  buildCaves() { this.caves === 'castle' ? gallop(this) : this.caves === 'desert' ? sands(this) : this.caves === 'sea' ? dive(this) : this.caves === 'sky' ? soar(this) : this.caves === 'snow' ? trek(this) : this.caves === 'marsh' ? wade(this) : this.caves === 'fire' ? burn(this) : dig(this); this.props(); }
   buildDay() { lay(this); this.summit = this.f; this.zip(62, this.top); this.path(4); this.end = this.f - 1; this.path(34, { hw: 6 }); this.props(); }
   props() {
     const at = (x, f) => { this.cx = x - X0; return f; };
@@ -332,7 +334,7 @@ export class Trail {
           else for (const ff of [f, f + 1]) for (const xx of [x + .5, x + 1.5]) { const q = this.away(ff === f ? near : nx, xx); if (q.d <= 0) continue; const top = this.side(q, xx, ff), L = skin(q); ground.push([X0 + xx, top, ff + .5, 1, 11, 1, q.r.cliff ? pick([0x7f8a86, 0x95a099, 0x6f7a76]) : L.side[Math.floor(rnd(xx, ff) * 3)]]); if (!q.r.cliff && q.d < 2 && rnd(xx, ff, 5) > .72) trees.push([X0 + xx, top + .7, ff + .5, .9, .7, .9, pick(q.r.land === 'fire' ? L.trunk : q.r.land === 'snow' ? L.side : L.leaf)]); }
         }
       }
-      this.boxes3(ground, c + 10, this.see); this.boxes3(trees, c + 10, this.see); this.boxes3(glow, c + 10, this.dustMat, false); this.boxes3(water, c + 10, this.waterMat ??= new THREE.MeshLambertMaterial({ transparent: true, opacity: .86 }), false);
+      this.boxes3(ground, c + 10, this.see); this.boxes3(trees, c + 10, this.see); this.boxes3(glow, c + 10, this.caves === 'fire' ? this.hotMat ??= ripple(new THREE.MeshBasicMaterial(), true) : this.dustMat, false); this.boxes3(water, c + 10, this.waterMat ??= ripple(new THREE.MeshLambertMaterial({ transparent: true, opacity: .86 })), false);
     }
   }
   away(rows, x) { let d = 1e9, r = rows[0]; for (const q of rows) { const e = Math.abs(x - q.cx) - q.hw; if (e < d) { d = e; r = q; } } return { d, r, right: x > r.cx }; }
@@ -426,7 +428,7 @@ export class Trail {
   }
   // Things that move even while a sign is open. The obstacles go by `clock`, which stops, so nothing changes under the player meanwhile.
   live(dt, p, still) {
-    this.feet.value = p.y; this.swarm(); this.erupt?.(p); this.weather?.(p);
+    this.feet.value = p.y; this.swarm(); this.erupt?.(p); this.weather?.(p); clock.value = this.time; (this.shine ??= new Shine(this)).move(p);
     this.drops = this.drops.filter(o => { const y = o.m.position.y = Math.max(o.y, o.m.position.y - dt * 9); return y > o.y; });
     this.time += dt; if (!still) this.clock += dt; const f = -p.z; if (Math.abs(f - (this.culled ?? -99)) > 3) { this.culled = f; this.cull(f); }
     this.sparks.forEach((s, i) => { if (!s.got && s.m.visible) { s.m.rotation.y = this.time * 2 + i; s.m.position.y = s.y + Math.sin(this.time * 3 + i) * .1; } });

@@ -33,6 +33,17 @@ export const TALK = {
   octo: [['Tangle', 'WHO IS THERE? GO AWAY! THIS IS MY LAMP!'], ['Moss', 'Eight arms! Run when one chases you. Go all the way around a post, and the arm will wrap itself up!']],
   tangle: [['Tangle', 'It works! I can see every word. Take the lamp back to Marlo, and tell him that I am sorry.'], ['Tangle', 'Here is a magic bubble. If you fall, it will catch you and take you back. It works once on every walk.'], ['Tangle', 'My friend the whale will carry you home. Hold on tight!']],
   // Chapter 8.
+  castle: [['Moss', 'The door shut all by itself! And now it is locked.'], ['Moss', 'Let\'s search the castle. Walk up to anything with a gold light above it. Then tap the yellow button.']],
+  clank: [['Moss', 'Did you hear that? CLANK! CLANK! Something heavy is walking around upstairs.']],
+  secret: [['Moss', 'The bookcase is moving! There are stairs behind it.'], ['Moss', 'The map can take us to any room we know. Tap Map, and then tap a room.']],
+  visit: [['Moss', 'Listen! Clank, clank, clank. Somebody is coming. Quick, let\'s hide!']],
+  caught: [['Sir Clank', 'Oh! Excuse me. Guests must wait in the Great Hall. Please follow me.']],
+  duel: [['Sir Clank', 'Stop! You can\'t leave yet. Dinner is not ready!'], ['Moss', 'He won\'t move away from the door. But look at his eyes. He can\'t walk past anything shiny!']],
+  duel2: [['Sir Clank', 'Hey! You tricked me. Now I will come and get you!'], ['Moss', 'He is going to run straight at us. I filled your jug with water. Let\'s make the floor slippery!']],
+  duel3: [['Sir Clank', 'Who turned the lights off?'], ['Moss', 'His helmet is on backwards! He can\'t see, but he can still hear us.'], ['Moss', 'There is a giant magnet under the roof. Put your iron handle on the wheel!']],
+  caughtup: [['Sir Clank', 'Oh no. Now you will leave too. Everybody leaves.'], ['Sir Clank', 'I only wanted somebody to stay for dinner.'], ['Moss', 'He is not angry. He is lonely. Let\'s bring him down, {hero}. His poor knees squeak!']],
+  oiled: [['Sir Clank', 'No more squeaks! Thank you. Nobody has helped me for a hundred years.']],
+  horse: [['Sir Clank', 'The front door is open for everybody now. Take my clockwork horse. It is the fastest way home!'], ['Moss', 'Come to our camp, Sir Clank! There is always a place at our fire.']],
   desert: [['Moss', 'Look who walked into camp, {hero}! A tired camel, with a letter on its saddle.'],
     ['Moss', 'So much sand! Slide down the hills, and steer around the rocks. I can see the bell tower, far away.']],
   valley: [['Moss', 'Shh! Something long is moving under the sand. It is listening to us!'], ['Moss', 'Watch the ear at the top. Run while the wind is loud. When it goes quiet, stand very still.']],
@@ -48,12 +59,14 @@ export const TALK = {
 
 // Short pages. They also go in the notebook.
 export const PAGES = {
+  crow: { title: 'The crow\'s letter', text: ['A crow lands on the camp fence and drops an old letter.', '"Dear guest, please come to dinner at eight. Don\'t worry about the door."'] },
   letter: { title: 'The letter on the saddle', text: ['"Dear scouts, our town has nine bells. They ring all day and all night, so that nobody gets lost in the desert."', '"But when a bell rings, the ground shakes. The next morning, that bell is gone! Only three are left. Please help! From Zara."'] },
   dn1: { title: 'Zara\'s first note', text: ['"I looked for footprints near the empty bell posts. There were none. I only found a long bump in the sand."', '"Last night I dropped a metal pot. CLANG! A minute later, the ground shook under MY house."'] },
   dn2: { title: 'Zara\'s second note', text: ['"One bell was broken, so it made no sound. The thief went right past it! I don\'t think that he can see."', '"The old bells stand next to big, hard rocks. He always comes up very fast, and he never looks first."'] },
   rumble1: { title: 'A very tired worm', text: ['Rumble gives a huge yawn. "What a soft song," he whispers. "Nobody ever played me a soft one."', '"My bed is under the town. CLANG! CLANG! All night long! I have not slept for a hundred days."'] },
   rumble: { title: 'Bells and beds', text: ['"I am sorry that I took the bells," says Rumble. "But I can\'t sleep when they ring."', 'Moss thinks hard. "People walk across the desert in the day. At night, they are all asleep in bed."'] },
   home8: { title: 'A quiet night', text: ['The nine bells hang in the town again. They ring from sunrise to sunset, and nobody gets lost.', 'When the stars come out, Zara plays one soft song. Far below, somebody starts to snore. The whole town giggles.'] },
+  home9: { title: 'Dinner for everybody', text: ['Moss and the scouts took one hundred letters to the post. The next night, the castle was full of guests, and nobody wanted to go home.', 'Now Sir Clank often sits at your campfire. He gave you the castle key. It opens a hidden chest in every older chapter!'] },
   kn1: { title: 'The keeper\'s book: page 1', text: ['"The fire of the beacon must never go out. So I built a giant from old stones to guard it."', '"I gave him an ember for a heart. Then I told him: never let anybody take the fire."'] },
   kn2: { title: 'The keeper\'s book: the last page', text: ['"I am old now, and I am going home. Oh dear! I forgot to tell the giant that his work is done."', '"His ember went out, so he is asleep. A new ember would wake him up! If you meet him, look for the weak stones. And please be kind."'] },
   giant: { title: 'The giant wakes up', text: ['The giant blinks. He looks at the ember in your hands. Then he looks at the dark forest, far below.', '"It is so dark down there," he says slowly. "I kept the fire safe. But nobody could see it."'] },
@@ -90,6 +103,10 @@ export const PAGES = {
 // Questions about the story: the first option is always the right one. The hint comes after a first mistake.
 const Q = (skill, clue, ask, options, why, level) => ({ skill, clue, ask, options, why, level }), H = (hint, q) => ({ ...q, hint });
 export const ASK = {
+  diary: [H('What does he write about his letters?', Q('infer', '"Nobody came to dinner again. Why does nobody answer my letters?"', 'How does the writer of the diary feel?', ['Lonely', 'Angry with the cook', 'Too full to eat'], 'He waits for guests, but nobody comes, so he is lonely'))],
+  letters: [H('Did anybody get a letter?', Q('infer', 'There are one hundred letters in the drawer. Nobody ever took them to the post.', 'Why did nobody come to dinner?', ['They never got a letter', 'They did not like soup', 'They came on the wrong day'], 'The letters are still in the drawer, so nobody knew about the dinner'))],
+  lonely: [H('Think about the letters and the empty plates.', Q('infer', 'Sir Clank locked the door when somebody came in. He said, "I only wanted somebody to stay for dinner."', 'Why did Sir Clank lock the front door?', ['He did not want to be alone', 'He wanted to keep the gold key', 'He was afraid of the crow'], 'He was lonely, and he hoped that a guest would stay')), H('Which one tells the whole story?', Q('main', 'Sir Clank wrote a hundred letters, but he forgot to post them. He waited and waited. Then he locked the door so that a guest could not leave.', 'What is this mostly about?', ['A lonely knight who wants guests', 'A knight who loves to write', 'A door that is hard to open'], 'All of the sentences are about a knight who waits for guests'))],
+  cook: [H('What happens to water on a very cold night?', Q('infer', '"I dropped the library key in a bucket of water. That night was the coldest of the year."', 'Where is the key now?', ['Stuck inside ice', 'Under the front door', 'In the cook\'s pocket'], 'The water froze on that cold night, with the key still in it'))],
   dn1: [H('What happened just before the ground shook?', Q('infer', '"I dropped a metal pot. CLANG! Then the ground shook under MY house."', 'What does the thief follow?', ['Loud sounds', 'Bright lights', 'The smell of food'], 'The bells are loud, and the falling pot was loud too')),
     H('He leaves a long bump in the sand', Q('infer', '"There were no footprints. I only found a long bump in the sand."', 'How does the thief move?', ['Under the ground', 'On a camel', 'High in the air'], 'Something that moves under the sand pushes it up into a long bump'))],
   dn2: [H('What was different about that bell?', Q('infer', '"One bell was broken, so it made no sound. The thief went right past it!"', 'Why did he go past that bell?', ['He could not hear it', 'It was too heavy', 'He did not like its colour'], 'He finds the bells by their sound, and that one was silent')),
@@ -121,9 +138,9 @@ export const ASK = {
   hut: [H('A kettle goes cold after a while', Q('infer', 'The kettle is still warm.', 'When did people leave the hut?', ['A few minutes ago', 'Yesterday morning', 'Last week'], 'A kettle goes cold quickly, so they just left')),
     H('The big coat is still here. What size coat is gone?', Q('infer', 'One big coat hangs by the door. The small hook next to it is empty.', 'Who took a coat and left?', ['A small person', 'A tall person', 'Two tall people'], 'The small hook is empty, so a small person took a small coat'))],
   // One question for each key door.
-  keys: [H('Think of the table in the hut. Each person had one mug', Q('recall', '', 'How many mugs were in the hut?', ['2', '4', '1'], 'Two mugs sat on the table')),
-    H('Remember the whistle: peep, peep, peep', Q('recall', '', 'How many times did the whistle blow?', ['3', '1', '6'], 'The whistle blew three times')),
-    H('It is more than five', Q('recall', '', 'How many embers burned in the beacon?', ['6', '3', '10'], 'Moss told you: six embers burned in the beacon'))],
+  keys: [H('Each person has one mug', Q('infer', 'Two mugs sit on the table in the hut. Each person has one mug.', 'How many people were in the hut?', ['2', '4', '1'], 'Two mugs, with one for each person, means two people')),
+    H('Somebody is lost in the forest', Q('infer', 'Somebody lost in the forest blows a whistle: peep, peep, peep.', 'What does this person want?', ['Help', 'Some food', 'A quiet place to sleep'], 'Three whistles mean: please come and help me')),
+    H('How many are left when all of them are gone?', Q('infer', 'Six embers burned in the beacon. Now it is dark, and every ember is gone.', 'How many embers do we need to find?', ['6', '3', '1'], 'All six embers are gone, so we need to find six'))],
   note1: [H('Read the last part of the note again', Q('infer', '"They forget to eat. By morning they are too tired to fly home."', 'Why did Wren take the embers?', ['To help the moths', 'To see in the dark', 'To play a trick on the scouts'], 'With no bright light, the moths flew away to feed')),
     H('Think about what Wren did for the moths', Q('infer', 'Wren saw tired moths and tried to fix the problem.', 'What is Wren like?', ['Caring', 'Selfish', 'Scared'], 'Wren saw that the moths were in trouble and wanted to help'))],
   note2: [H('Who is small, and would be missed very much?', Q('predict', '"I think she has lost something small."', 'What could the giant moth be looking for?', ['Her baby', 'Her dinner', 'The way out'], 'She will not leave, because somebody small needs her'))],
@@ -132,13 +149,25 @@ export const ASK = {
     H('Think about what the whole page is about, not one small part', Q('main', '"The top is cold at night. The biggest flyer is worried. Now she has something bright, and she looks calm."', 'What is this page mostly about?', ['The biggest flyer needed something warm', 'A moth flew over at night', 'The volcano is about to erupt'], 'It was cold, she was worried, and the bright thing made her calm'))],
   nest: [H('What was the ember doing for the egg?', Q('infer', 'If you take the ember, the egg will get cold.', 'What could you give her instead?', ['A hot rock', 'A bright torch', 'Some fresh fish'], 'The egg needs something else that stays warm')),
     H('Look for the smallest difference from 36', Q('number', 'The egg must stay at about 36 degrees. You find three warm rocks.', 'Which rock is closest to 36 degrees?', ['35 degrees', '32 degrees', '39 degrees'], '35 is only 1 away from 36'))],
-  notes: [H('Wren wrote: "They forget to eat." What did they need to do?', Q('recall', '', 'What did the moths do when the beacon went dark?', ['They flew away to feed', 'They fell asleep', 'They flew around the camp'], 'With no bright light, the moths went to find food'))],
+  notes: [H('Wren wrote: "They forget to eat." What did they need to do?', Q('infer', '"The moths forget to eat. So I took the embers out, and the sky went dark."', 'What did the moths do next?', ['They flew away to feed', 'They fell asleep', 'They flew around the camp'], 'With no bright light, the moths went to find food'))],
   calm: [H('She circles the light. What does the light stop her doing?', Q('infer', 'The light is so bright that she can\'t see into the dark corners.', 'What will help her most?', ['Less light', 'More light', 'A louder noise'], 'With less light, she can see what she is looking for'))],
   ember: [H('What was flying around the chest?', Q('infer', '"Too bright! They fly round and round and never get home."', 'Who is the note talking about?', ['The moths', 'The scouts', 'The embers'], 'Moths fly round and round a bright light'))]
 };
 // Short reading questions for the gates. Levels 1 and 2 are the player's reading level, and levels 3 and 4 are a small stretch.
 // The wrong answers must sound possible, so that the sentence has to be read.
 export const READING = [
+  Q('predict', 'Ana fills a cup to the very top. Then she runs with it.', 'What will probably happen?', ['The water will spill', 'The cup will stay full', 'The water will get warm'], 'Water jumps out of a full cup when you run', 1),
+  Q('infer', 'Sam looked at the clock, grabbed his bag and ran to the bus stop.', 'Why did Sam run?', ['He was late', 'He was cold', 'He had lost his bag'], 'He looked at the clock first, so he was worried about the time', 2),
+  Q('words', 'The box was too heavy to lift, so Tilly had to drag it along the ground.', 'What does "drag" mean?', ['Pull', 'Carry', 'Throw'], 'She could not lift it, so she pulled it along the ground', 2),
+  Q('main', 'Bees visit flowers. They carry yellow dust from one flower to the next. This helps new plants grow.', 'What is this mostly about?', ['How bees help plants', 'How bees make honey', 'Why flowers are yellow'], 'Every sentence tells you about the job that bees do for plants', 2),
+  Q('picture', 'Ana stands between two tall trees. A small tent is behind her.', 'What is next to Ana?', ['A tree on each side', 'A tent on each side', 'One small tree'], '"Between two trees" means that there is one tree on each side', 2),
+  Q('predict', 'Sam builds a tall tower. He puts the smallest block at the bottom and the biggest one on top.', 'What will probably happen?', ['The tower will fall over', 'The tower will stand for years', 'The blocks will get bigger'], 'A small block at the bottom can\'t hold up big ones', 2),
+  Q('infer', 'Wren read the letter twice. Then she jumped up and hugged everybody.', 'What was in the letter?', ['Good news', 'Bad news', 'A maths question'], 'People jump and hug when they are happy', 2),
+  Q('infer', 'Hazel tasted the soup. She made a face and drank a big glass of water.', 'What was wrong with the soup?', ['It was too salty', 'It was too cold', 'There was not enough'], 'Salty food makes people thirsty', 3),
+  Q('words', 'The old bridge was not safe, so Hazel put up a sign to warn people.', 'What does "warn" mean?', ['Tell about danger', 'Ask for help', 'Say thank you'], 'The sign tells people that the bridge is not safe', 3),
+  Q('picture', 'The castle stands on a hill. Water goes all the way around the hill, and there is one small bridge.', 'How can you walk to the castle?', ['Over the bridge', 'Through a tunnel', 'Along a dry path'], 'There is water on every side, so you need the bridge', 3),
+  Q('main', 'Tilly made a kite. It fell down three times. She gave it a longer tail, and then it flew higher than the trees.', 'Which sentence tells the whole story?', ['Tilly fixed her kite, and it flew', 'Tilly made a very long tail', 'The kite fell down three times'], 'The other two are only small parts of the story', 4),
+  Q('infer', 'Footprints go down to the lake. No footprints come back. A small boat is missing.', 'Where is the person now?', ['Out on the lake', 'Back at the camp', 'Behind you on the path'], 'The person walked to the lake and took the boat', 4),
   Q('infer', 'Tilly puts on her boots and takes an umbrella.', 'What is the weather like?', ['Rainy', 'Hot and sunny', 'Windy but dry'], 'Boots and an umbrella keep you dry in the rain', 1),
   Q('infer', 'Sam yawns and climbs into his sleeping bag.', 'How does Sam feel?', ['Tired', 'Hungry', 'Excited'], 'People yawn when they are tired', 1),
   Q('predict', 'Ana holds her marshmallow too close to the fire.', 'What will probably happen to it?', ['It will burn', 'It will get bigger', 'It will stay the same'], 'Fire is very hot, so the marshmallow will burn', 1),
@@ -322,6 +351,7 @@ export const FIRE = ['The Fire Fields', [['ridge', 'High ridge'], ['tube', 'Lava
 export const CAVES = ['The Crystal Caves', [['river', 'River'], ['mine', 'Old mine']]];
 
 export const WORDS = {
+  castle: 'A big, strong building where kings and queens lived long ago.', guest: 'Somebody you invite to your home.', bronze: 'A brown metal.', bucket: 'You carry water in it. It has a handle.', jug: 'You pour water or milk from it.', froze: 'Turned into ice.', library: 'A room full of books.', crow: 'A big black bird.', echo: 'A sound that comes back to you from a wall or a hill.', warn: 'Tell somebody about danger.', barrel: 'A big round box made of wood. It can hold water or food.', magnet: 'Iron sticks to it.', armour: 'Metal clothes that keep a knight safe.', stiff: 'Hard to bend or move.', drain: 'A hole where water runs away.', pump: 'A machine that moves water.', trunk: 'A big box for clothes. It is also the thick part of a tree.', clockwork: 'It moves with springs and little wheels, like an old clock.', lonely: 'Sad because you are alone.', knight: 'A soldier who wore metal clothes long ago.', cushions: 'Soft pillows to sit on.',
   desert: 'A very dry place where it almost never rains.', quicksand: 'Soft, wet sand that pulls things down.', temple: 'A very old building where people came to pray.', buried: 'Covered with earth or sand.', lullaby: 'A soft song that helps somebody fall asleep.', saddle: 'A seat for riding on an animal\'s back.', thorn: 'A sharp point on a plant.', yawn: 'Open your mouth wide because you are tired.', silent: 'With no sound at all.', snore: 'Breathe loudly while you sleep.', sunrise: 'The time when the sun comes up.', sunset: 'The time when the sun goes down.',
   lighthouse: 'A tall tower by the sea. Its bright light helps ships find their way.', octopus: 'A sea animal with eight long arms.', shipwreck: 'A ship that sank a long time ago.', bay: 'A place where the sea curves into the land.', deck: 'The floor of a ship.', coral: 'Tiny sea animals that grow into hard, bright shapes.', clams: 'Sea animals with two shells that open and shut.', jellyfish: 'A soft sea animal that floats. Some of them glow.', current: 'Water that moves strongly in one direction.', eels: 'Long, thin fish that look like snakes.', helmet: 'A hard hat that covers your head.', crates: 'Big wooden boxes.', curled: 'Rolled up into a round shape.',
   giant: 'A huge person from old stories.', cannon: 'A big, heavy tube that fires things into the air.', thief: 'Somebody who takes things that are not theirs.', guard: 'Watch something to keep it safe.', keeper: 'Somebody who looks after a place.',
@@ -366,4 +396,86 @@ export const SKILLS = {
   words: ['Reading', 'Working out what a word means'],
   recall: ['Reading', 'Remembering the story'],
   signs: ['Reading', 'Using a sign to choose the safe way']
+};
+
+// --- Chapter 9: the castle ---
+// What the thing says when the player looks at it. A list means that one line is for a later time.
+const PLACE = { oven: 'next to the oven', window: 'under the window', sink: 'near the sink' };
+export const cook = r => ({ title: 'The cook\'s note', text: [`"I dropped the library key in the bucket ${PLACE[r.bucket]}."`, '"The bucket was full of water, and that night was the coldest of the year."'] });
+export const LOOKS = {
+  front: 'The front door is locked. Its big lock is made of gold.', table: 'Twelve plates, and thick dust on every one. Nobody has eaten here for a very long time.', stand: 'Two huge footprints in the dust. Somebody very big stood here, and then walked away.',
+  library: 'This door is locked. The lock is made of bronze.', gate: 'The gate is shut. There is a square hole where a handle should go.', pot: 'The water in this pot is nice and warm.', tap: 'Brrr! The water from this tap is very cold.',
+  jars: 'All the jars are empty. One says: "Dinner for twelve, just in case somebody comes."', ice: 'This water froze a long time ago. The ice is too cloudy to see through.',
+  cushions: 'A big pile of soft cushions. Moss jumps in and disappears.', wheel: 'An iron wheel on the wall. Chains go up to a giant magnet under the roof.', globe: 'It is a very old globe. Somebody drew a tiny castle on it.', chair: 'One big chair, and one empty chair next to it.',
+  drain: 'There is something made of iron at the bottom. It is much too far down to reach.', drainwet: 'The drain is full of water. You can\'t see the bottom.', barrel: 'Six old barrels in a row. One of them is red.', glove: 'This suit of armour holds a shiny shield. Its metal hand is too stiff to open.', swords: 'Wooden swords for children. Nobody has ever played with them.', lamp: 'An iron lamp. A chain goes up into the roof.',
+  bell: 'A giant bell. Moss wants to ring it, but you shake your head.', ladder: 'An old wooden ladder. It goes up to the roof.', trunk: 'A heavy trunk full of party hats. They are all new.', cage: 'A small silver cage with a gold key inside. Its little window waits for some light.', cagelit: 'The cage is open.', drainempty: 'The drain is empty now.', pumped: 'The pump did a good job.', chestopen: 'The chest is empty now.', star: 'A star on the floor. The moon shines on it.', pour: 'Something could happen here. Do you have something in your bag?', clank: 'His knees squeak very loudly. They need something from your bag.'
+};
+// Wrong ideas get a funny answer that also helps. The key is the object and the thing.
+export const NOPE = {
+  'empty>ice': 'You wave the empty jug at the ice. Nothing happens. The jug needs something in it.', 'cold>ice': 'You pour cold water on the ice. Now there is even more ice!', 'empty>front': 'You knock on the door with the jug. Nobody opens.',
+  'warm>front': 'Now the door is clean, but it is still locked.', 'warm>library': 'You wash the door. It is still locked.', 'warm>table': 'You wash one plate. Only eleven more to go!', 'bronze>front': 'The bronze key is much too small for this big gold lock.', 'bronze>gate': 'This gate has no keyhole. It needs a handle.',
+  'bronze>pot': 'Key soup? Yuck! You fish the key out again.', 'cold>stand': 'You water the dust. Now it is mud.', 'bronze>cage': 'The bronze key is too big for this little lock.',
+  'magnet>drain': 'The magnet can\'t reach the bottom. It needs to hang from something long.', 'string>drain': 'The string reaches the bottom, but it can\'t pick anything up.', 'handle>glove': 'Clang! The metal hand still does not move.', 'warm>glove': 'Now the metal hand is wet. It is still stiff.', 'cold>glove': 'Now the metal hand is wet. It is still stiff.',
+  'magnet>glove': 'The magnet sticks to the metal hand. The fingers still don\'t move.', 'oil>gate': 'The gate does not squeak any more. But it still has no handle.', 'oil>pump': 'The pump runs smoothly now. But it still needs somebody to push it.', 'handle>front': 'The handle does not fit here. This door needs a key.', 'handle>chest': 'The chest has no hole for a handle. It has a number lock.',
+  'shield>front': 'You see your own face in the shield. The door stays locked.', 'shield>mirror': 'The shield shines, but no moonlight reaches this spot.', 'gold>gate': 'This gate has no keyhole.', 'magnet>front': 'The magnet does not stick to gold.', other: 'You try it, but nothing happens. Moss giggles.'
+};
+export const EMPTY = { oven: 'The ice melts. There is only an old spoon in this bucket.', window: 'The ice melts. There is only a wet sock in this bucket.', sink: 'The ice melts. There is only a carrot in this bucket.' };
+// The secret door is behind one of three books. The clue needs both what the book is about and how thick it is.
+export const BOOKS = [
+  { clue: 'My favourite book is about an animal that lives in the sea. It is thinner than the book about ships.', books: [['crabs', 1], ['ships', 2, 'A ship is not an animal.'], ['whales', 3, 'Whales live in the sea, but this book is thicker than the book about ships.']] },
+  { clue: 'My favourite book is about a bird. It is thicker than the book about boats.', books: [['owls', 3], ['boats', 2, 'A boat is not a bird.'], ['ducks', 1, 'A duck is a bird, but this book is thinner than the book about boats.']] },
+  { clue: 'My favourite book is about something you can eat. It is thinner than the book about hats.', books: [['cakes', 1], ['hats', 2, 'You can\'t eat a hat.'], ['bread', 3, 'You can eat bread, but this book is thicker than the book about hats.']] }
+];
+export const diary = r => ({ title: 'Sir Clank\'s diary', text: ['"Nobody came to dinner again. Why does nobody answer my letters?"', `"I hid the secret door behind my favourite book. ${BOOKS[r.book].clue}"`] });
+export const barrels = r => { const [at, on, back] = r.barrel, way = on > 0 ? ['right', 'left'] : ['left', 'right'], n = k => `${k} barrel${k === 1 ? '' : 's'}`; return { title: 'A note on the wall', text: [`"My string is in a barrel. Start at the red barrel. Go ${n(Math.abs(on))} to the ${way[0]}.${back ? ` Then go back ${n(back)} to the ${way[1]}.` : ''}"`] }; };
+// Where to stand in the clock tower. Each clue fits only one of the three stars on the floor.
+export const STAND = [['Stand between the bell and the ladder.', 'The bell is on one side of you. The ladder is on the other side.'], ['Stand between the ladder and the trunk.', 'The trunk is on one side of you. The ladder is on the other side.'], ['Stand in front of the ladder. Don\'t stand next to the bell or the trunk.', 'The ladder is behind you. Nothing is next to you.']];
+export const letters = r => ({ title: 'A drawer full of letters', text: [`"Please come to dinner at my castle. It starts at ${r.mins} minutes past 7. I will cook soup for everybody. Your friend, Sir Clank."`, 'There are one hundred letters in the drawer. Every letter says the same. Nobody ever took them to the post.'] });
+export const moonNote = r => ({ title: 'A note behind the clock', text: [`"Do you need the gold key? ${STAND[r.star][r.starSay]} Then hold up something shiny. The moon will do the rest."`] });
+// Every note that was found, newest first.
+export const papers = r => [r.done.clock && moonNote(r), r.done.letters && letters(r), r.done.barrels && barrels(r), r.done.diary && diary(r), r.done.note && cook(r)].filter(Boolean);
+export const GOALS = {
+  note: 'You are locked in! Search the castle', jug: 'Get the library key', warm: 'Get the library key', ice: 'Get the library key', library: 'Find the door that this key opens',
+  diary: 'Search the library', book: 'Find the secret door', magnet: 'Get the iron thing out of the drain', string: 'Find something long in the cellar', pump: 'Get the water out of the drain', fish: 'Get the iron thing out of the drain', chest: 'Open the chest in the armoury', glove: 'Get the shiny shield', gate: 'Open the iron gate',
+  letters: 'Search the clock tower', clock: 'Set the clock to dinner time', moon: 'Use the moonlight to open the cage', front: 'Unlock the front door!', shine: 'Lead Sir Clank away from the door', slip: 'Make Sir Clank slip', wheel: 'Catch Sir Clank with the magnet', oil: 'Help Sir Clank', ride: 'Ride home on the clockwork horse'
+};
+export const HINTS = {
+  note: () => ['Somebody left a message for us. It is in this hall.', 'Look on the wall next to the front door.', 'Walk to the board on the left of the front door. Then tap Read.'],
+  jug: () => ['We need something that can carry water. I saw one in the Great Hall.', 'Read the cook\'s note again. How can we melt ice?', 'Take the jug from the small table in the Great Hall.'],
+  warm: () => ['The kitchen has what we need. What makes ice melt?', 'Read the cook\'s note again. Cold water won\'t help us.', 'Go to the big pot in the kitchen. Tap the jug in your bag, and then tap Use.'],
+  ice: r => ['The warm water can melt some ice. The buckets are in the kitchen.', 'Read the cook\'s note again. Which bucket is it?', `Stand by the bucket ${PLACE[r.bucket]}. Tap the jug in your bag, and then tap Use.`],
+  library: () => ['Look closely at the key. What is it made of?', 'One lock in the Great Hall is made of the same metal.', 'Go to the door on the right of the Great Hall. Tap the key in your bag, and then tap Use.'],
+  diary: () => ['Somebody was writing in the library.', 'Look on the desk.', 'Go to the desk in the library. Then tap Read.'],
+  book: r => ['Sir Clank hid a door in the library.', 'Read his diary again. What is the book about? How thick is it?', `Pull out the book about ${BOOKS[r.book].books[0][0]}.`],
+  magnet: () => ['We need something that iron sticks to. I saw one in the library.', 'Look at the metal lamp in the library. Something is stuck to it.', 'Take the magnet from the lamp in the library.'],
+  string: () => ['We need something long. The cellar has a clue.', 'Read the note on the cellar wall. Put your finger on the red barrel, and count.', 'Start next to the red barrel. Walk one barrel at a time, just like the note says.'],
+  pump: () => ['The water in the drain must go first.', 'Look at the pump next to the drain.', 'Go to the pump in the cellar and tap Push. Think about groups of buckets.'],
+  fish: () => ['The magnet can hold the iron thing. The string can reach it.', 'Two things in your bag work better together.', 'Tap the magnet in your bag. Then tap the string to join them. Use them on the drain.'],
+  chest: () => ['The armoury is the room behind the cellar. It has a chest.', 'The number on the lock comes from the shields on the wall.', 'Count one row of shields. Then count how many rows there are, and times them.'],
+  glove: () => ['A suit of armour in the armoury holds a shiny shield.', 'Its hand is stiff. What makes stiff metal move?', 'Tap the oil in your bag. Then use it on the suit of armour.'],
+  gate: () => ['Now we have an iron handle. Where is the hole for it?', 'Look at the iron gate in the Great Hall.', 'Go to the iron gate in the Great Hall. Tap the handle in your bag, and then tap Use.'],
+  letters: () => ['Something is hidden in the clock tower.', 'Look in the drawer.', 'Go to the desk with the open drawer in the clock tower. Then tap Read.'],
+  clock: () => ['The clock shows the wrong time.', 'Read the letters again. When does dinner start?', 'Go to the big clock. Count in 5s around the clock until you get to the right minutes.'],
+  moon: () => ['Something shiny can send the moonlight to the cage.', 'Read the note from the clock again. Where should you stand?', 'Stand on the right star on the floor. Tap the shield in your bag, and then tap Use.'],
+  front: () => ['We have a gold key now!', 'Which lock is made of gold?', 'Go to the front door in the Great Hall. Tap the gold key in your bag, and then tap Use.'],
+  shine: r => ['Sir Clank follows the light from your shield.', 'Walk slowly. If you run too far away, he goes back to the door.', `Walk to the ${['blue', 'green', 'red'][r.rug]} rug, and wait for him there.`],
+  slip: () => ['Water makes a stone floor slippery.', 'Look for the stone floor between Sir Clank and the cushions.', 'Stand on the grey floor between the big stand and the cushions. Use the jug there.'],
+  wheel: () => ['Let him come to you. He can hear you.', 'Watch the yellow circle on the floor.', 'Stand next to the wheel. Tap Turn when he walks into the circle.'],
+  oil: () => ['Listen to his knees. Squeak, squeak!', 'What did we use to help the stiff metal hand?', 'Tap the oil in your bag. Then use it on Sir Clank.']
+};
+// What Sir Clank says to himself when he walks past the hiding place, and what Moss says when he is coming.
+export const LONELY = { library: 'Twelve chairs, and nobody to sit on them.', cellar: 'I cooked soup for everybody. Now it is cold again.', armoury: 'Nobody wants to play with my wooden swords.', tower: 'It is nearly dinner time. Maybe somebody will come tonight.' };
+export const HIDE = { library: 'behind the curtain', cellar: 'in the empty barrel', armoury: 'behind the big shield', tower: 'in the empty box' };
+export const RUGS = [['blue', ['Lead him to the rug that is the colour of a clear sky.', 'Lead him to the rug near the cook\'s note.']], ['green', ['Lead him to the rug that is the colour of grass.', 'Lead him to the rug next to the library door.']], ['red', ['Lead him to the rug that is the colour of a ripe tomato.', 'Lead him to the rug that is not blue and not green.']]];
+// One hidden chest waits in every older chapter. Each has a riddle on its lid.
+const R = (clue, ask, options, why) => ({ skill: 'infer', clue, ask, options, why });
+export const RIDDLES = {
+  1: R('I have a trunk, but I am not an animal. I have leaves, but I am not a book.', 'What am I?', ['A tree', 'An elephant', 'A notebook'], 'A tree has a trunk and leaves'),
+  2: R('I live in the cave, but you can\'t see me. When you shout hello, I say hello back.', 'What am I?', ['An echo', 'A bat', 'A lost scout'], 'An echo is your own voice coming back from the walls'),
+  3: R('I eat wood, but I have no teeth. If you give me water, I am gone.', 'What am I?', ['A fire', 'A mouse', 'A saw'], 'Fire burns wood, and water puts it out'),
+  4: R('You can see me in the morning, but you can\'t hold me. When the sun gets warm, I go away.', 'What am I?', ['Mist', 'A duck', 'A pond'], 'Mist goes away when the sun warms the air'),
+  5: R('I have a carrot, but I never eat it. I am afraid of warm days.', 'What am I?', ['A snowman', 'A rabbit', 'A cook'], 'A snowman has a carrot nose, and he melts on warm days'),
+  6: R('I have no wings, but I fly. When I am full, I cry.', 'What am I?', ['A cloud', 'A baby bird', 'A kite'], 'A cloud floats in the sky, and rain falls when it is full'),
+  7: R('I have five arms, but no hands. Half of my name shines in the sky, but I live in the sea.', 'What am I?', ['A starfish', 'An octopus', 'A crab'], 'A starfish has five arms, and stars are in the sky'),
+  8: R('I follow you all day in the sun. When the sun goes down, you can\'t find me.', 'What am I?', ['Your shadow', 'Your camel', 'Your hat'], 'The sun makes your shadow, so there is no shadow without sun')
 };

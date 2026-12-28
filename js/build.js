@@ -43,11 +43,11 @@ function panel(...kids) {
 const top = (title, say) => el('div', { className: 'top' }, el('b', { textContent: title }), el('button', { textContent: 'Read to me', onclick: () => speak(say.replace(/(\d)\/(\d)/g, (_, a, b) => `${a} out of every ${b}`)) }));
 
 // Ask for a number. There are no answers to pick from.
-function count(title, text, ask, tip) {
+export function count(title, text, ask, tip, [verb, unit] = ['Take', 'block']) {
   let early = !!tip; // After a mistake there is a moment to read the tip.
   return new Promise(done => {
-    let n = ''; const out = el('output', { textContent: '?' }), take = el('button', { className: 'main', textContent: 'Take blocks', disabled: true, onclick: () => finish() });
-    const show = () => { out.textContent = n || '?'; take.disabled = early || !+n; take.textContent = +n ? `Take ${+n} block${+n === 1 ? '' : 's'}` : 'Take blocks'; };
+    let n = ''; const out = el('output', { textContent: '?' }), take = el('button', { className: 'main', textContent: unit === 'block' ? 'Take blocks' : verb, disabled: true, onclick: () => finish() });
+    const show = () => { out.textContent = n || '?'; take.disabled = early || !+n; take.textContent = unit === 'block' ? +n ? `Take ${+n} block${+n === 1 ? '' : 's'}` : 'Take blocks' : verb; };
     const press = k => { play('tap'); n = k === '⌫' ? n.slice(0, -1) : (n + k).replace(/^0+/, '').slice(0, 2); show(); };
     const keys = e => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter' && +n && !early) { e.preventDefault(); finish(); } };
     const finish = () => { removeEventListener('keydown', keys); done(+n); }; addEventListener('keydown', keys);
@@ -61,7 +61,7 @@ function count(title, text, ask, tip) {
 function place(s, bag) {
   return new Promise(done => {
     const view = world.canvas, left = el('b'), help = el('button', { textContent: 'Moss, help me!', onclick: () => { stop(); let i = 0; help.disabled = true; timer = setInterval(() => { const q = s.empty()[0]; if (q && bag) put(q); else end(); if (++i > 99) end(); }, 45); } });
-    const colours = el('div', { className: 'colours' }), paint = () => colours.replaceChildren(...blocks().map(([i, name, c]) => { const b = el('button', { className: i === colour ? 'on' : '', onclick: () => { colour = i; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
+    const colours = el('div', { className: 'colours' }), paint = () => colours.replaceChildren(...blocks().filter(b => !b[4]).map(([i, name, c]) => { const b = el('button', { className: i === colour ? 'on' : '', onclick: () => { colour = i; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
     let timer, at = null, over = false;
     const show = () => left.textContent = `${bag} block${bag === 1 ? '' : 's'} to place`;
     const put = q => { s.put(q, PALETTE[colour]); bag--; play('place'); show(); };
