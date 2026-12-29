@@ -1,0 +1,19 @@
+// Small pictures for the cards. Drawn by hand as shapes, so there are no files to load.
+const s = (body, box = 48) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
+const palm = '<path d="M23 44c1-10 1-16-1-23l4-1c3 8 3 15 2 24z" fill="#8a6238"/><path d="M24 20C17 11 9 12 5 19c7-3 12-2 19 1zM24 20c-3-10-11-13-17-9 7 1 11 4 17 9zM24 20c7-9 15-8 19-1-7-3-12-2-19 1zM24 20c2-10 9-14 16-10-7 2-11 5-16 10z" fill="#4b9950"/>';
+export const ICONS = {
+  sun: s('<circle cx="12" cy="12" r="6" fill="#ffc247"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.200 4.200l2 2M17.800 17.800l2 2M19.800 4.200l-2 2M6.200 17.800l-2 2" stroke="#ffc247" stroke-width="2.600" stroke-linecap="round"/>', 24),
+  sky: s('<circle cx="17" cy="17" r="8" fill="#ffc247"/><path d="M14 38a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1 1 13z" fill="#fff" stroke="#6fb0cf" stroke-width="2.500"/>'),
+  flag: s('<path d="M11 5v39" stroke="#8a6238" stroke-width="4" stroke-linecap="round"/><path d="M13 7c9-4 14 5 26 0v18c-12 5-17-4-26 0z" fill="#d64933"/>'),
+  beach: s('<path d="M2 30c12-9 32-9 44 0v14H2z" fill="#f0d28c"/><path d="M2 36c6-4 9 3 15 0s9 3 15 0 9 2 14 0v9H2z" fill="#3fb2d0"/><path d="M17 23c0-4 3-6 7-6s7 2 7 6-3 5-7 5-7-1-7-5z" fill="#e0593a"/><path d="M15 21l-5-5M33 21l5-5" stroke="#e0593a" stroke-width="4" stroke-linecap="round"/>'),
+  wind: s('<path d="M4 17h24a6 6 0 1 0-6-6M4 26h34a6 6 0 1 1-6 7M4 35h17a5 5 0 1 1-5 5" fill="none" stroke="#3f7fc4" stroke-width="4.500" stroke-linecap="round"/>'),
+  cold: s('<path d="M24 4v40M7 14l34 20M41 14L7 34M18 7l6 6 6-6M18 41l6-6 6 6M6 21l8-2-2-8M42 27l-8 2 2 8M42 21l-8-2 2-8M6 27l8 2-2 8" fill="none" stroke="#4aa3d8" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>'),
+  tide: s('<circle cx="33" cy="13" r="9" fill="#ffe08a" stroke="#d9a92c" stroke-width="2"/><path d="M2 30c6-6 9 2 15-2s9 3 15-1 9 1 14-1v18H2z" fill="#2f8fc0"/><path d="M2 37c6-5 9 2 15-1s9 3 15-1 9 1 14-1" fill="none" stroke="#fff" stroke-width="3"/>'),
+  wood: s('<g stroke="#5f3d24" stroke-width="2"><circle cx="14" cy="33" r="8" fill="#e8c48c"/><circle cx="33" cy="33" r="8" fill="#e8c48c"/><circle cx="24" cy="18" r="8" fill="#e8c48c"/><g fill="none"><circle cx="14" cy="33" r="3.500"/><circle cx="33" cy="33" r="3.500"/><circle cx="24" cy="18" r="3.500"/></g></g>'),
+  blanket: s('<rect x="6" y="9" width="36" height="30" rx="4" fill="#5aae58"/><path d="M6 19h36M6 29h36M18 9v30M30 9v30" stroke="#2f6b35" stroke-width="2.500"/><path d="M10 39v5M18 39v5M26 39v5M34 39v5M39 39v5" stroke="#5aae58" stroke-width="3"/>'),
+  wall: s('<g fill="#a8713f" stroke="#5f3d24" stroke-width="2"><rect x="4" y="31" width="13" height="11"/><rect x="17" y="31" width="13" height="11"/><rect x="30" y="31" width="13" height="11"/><rect x="4" y="20" width="13" height="11"/><rect x="17" y="20" width="13" height="11"/><rect x="30" y="20" width="13" height="11"/><rect x="4" y="9" width="13" height="11"/><rect x="17" y="9" width="13" height="11"/></g>'),
+  boxes: s('<path d="M8 23h22v20H8z" fill="#b77b45" stroke="#5f3d24" stroke-width="2.500"/><path d="M8 33h22" stroke="#5f3d24" stroke-width="2.500"/><path d="M39 42V14M31 21l8-9 7 9" fill="none" stroke="#d9480f" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>'),
+  food: s('<circle cx="24" cy="27" r="16" fill="#7a5230"/><path d="M9 24a16 10 0 0 0 30 0 16 16 0 0 0-30 0z" fill="#fffaf0"/><ellipse cx="24" cy="23" rx="10" ry="4.500" fill="#d9f0f5"/>'),
+  pools: s('<ellipse cx="24" cy="30" rx="21" ry="13" fill="#8f979c"/><ellipse cx="24" cy="29" rx="16" ry="9" fill="#4cc4dc"/><path d="M24 17l3 7 7 .5-5.500 4.500 2 7-6.500-4-6.500 4 2-7-5.500-4.500 7-.5z" fill="#e23b3b"/>'),
+  star: s('<path d="M24 4l6 13 14 1.500-10.500 9.500 3 14L24 35l-12.500 7 3-14L4 18.500 18 17z" fill="currentColor"/>'), palm: s(palm)
+};

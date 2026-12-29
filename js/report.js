@@ -49,6 +49,7 @@ const LINE = {
   stage: e => `beat stage ${e.n} of ${e.who || 'the Stone Giant'} with ${e.lives} lives left`,
   bubble: e => `the magic bubble caught them at "${e.at}"`,
   over: () => 'OUT OF LIVES', home: e => `reached camp, ${e.ch}${e.hard ? ' (hard)' : ''}`, route: e => `finished route ${e.id} with ${e.stars} stars`, help: e => `Moss carried them past "${e.at}"`,
+  island: e => `SURVIVAL ISLAND, ${e.say}`,
   hint: e => `asked for hint ${e.n} at "${e.at}"`, use: e => `used ${e.item} on ${e.on}: ${e.ok ? 'it worked' : 'wrong idea'}`, chest: e => `opened the hidden chest in Chapter ${e.n}`, hide: e => e.ok ? 'hid from Sir Clank' : 'was found by Sir Clank, and had to go back to the Great Hall', room: e => `went to the ${e.to}`,
   camp: () => 'went to camp from the map', skip: e => `a grown-up skipped to Chapter ${e.to}`, restart: () => 'started the whole game again', open: e => `opened the game, files from ${e.v}`, away: e => `left the game at ${place(e)}`, back: () => 'came back to the game'
 };
