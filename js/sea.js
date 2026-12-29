@@ -107,10 +107,10 @@ export function dive(t) {
   const h = t.hard, q = { quiet: true }, story = (event, goal) => { t.cp(goal, { event }); t.notes.push([t.X + 1.7, t.f + 3, t.top]); t.path(6, q); };
   // In the sea every jump is slow and high, except in a pocket of air.
   t.air = []; t.floaty = p => p.y < SEA - 1.2 && !t.air.some(([a, b, l]) => -p.z > a && -p.z < b && here(t, l));
-  // Level 1: along the beach and down into the water.
+  // Level 1: along the beach and down into the water. A float goes 5 blocks far, so the platforms are long: small ones are easy to fly over.
   Object.assign(t, { land: 'beach', level: 1, top: 1 }); t.path(4, q); t.cp('Walk along the beach', { event: 'bay' }); t.path(14, { to: 2 }); t.cp('Hop over the rock pools'); t.path(3, q); t.hops(h ? [[0], [1, .2], [-.8, .3], [.6, .2]] : [[0], [1, .2], [-.4, .2]]); t.path(13, { to: 0 });
   t.cp('Jump over the waves'); t.path(3, q); waves(t, h ? 26 : 20, h ? 3 : 2); t.path(3, q); story('bn1', 'Read the message in the bottle'); t.gate('The beach gate', ['maths']); t.shore = t.f + 1; t.cp('Walk down into the sea', { event: 'dive' }); t.path(4, q); t.land = 'sea'; t.path(28, { climb: -14, quiet: true });
-  t.gapStyle = { deep: true }; t.path(4, q); t.cp('Float over the deep holes'); t.path(3, q); { const f = t.gap(h ? 13 : 9); (h ? [1, -1, .6] : [1, -.8]).forEach((x, i) => { t.step(x, f + 2.2 + i * 4.2, 2.6, 2.3, t.top, SAND); t.way(x, f + 2.2 + i * 4.2); t.spark(x, f + 2.2 + i * 4.2, 1.2); }); } t.path(4, q);
+  t.gapStyle = { deep: true }; t.path(4, q); t.cp('Float over the deep holes'); t.path(3, q); { const f = t.gap(h ? 13 : 11); (h ? [1, -1, .6] : [.6, -.6]).forEach((x, i) => { const ff = f + (h ? 2.2 + i * 4.2 : 2.9 + i * 4.8); t.step(x, ff, h ? 2.6 : 3.2, h ? 2.3 : 3.8, t.top, SAND); t.way(x, ff); t.spark(x, ff, 1.2); }); } t.path(4, q);
   // Level 2: two ways across.
   t.level = 2; t.site('repair'); t.path(4, q);
   t.fork(SIGNS.sea, [

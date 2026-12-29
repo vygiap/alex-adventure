@@ -85,6 +85,8 @@ function topicFrom(bag) { if (!bag.length) bag.push(...shuffle(MATHS)); return b
 const used = new Set();
 function reading(level) {
   const all = READING.filter(q => q.level === level); let left = all.filter(q => !used.has(q)); if (!left.length) { all.forEach(q => used.delete(q)); left = all; }
+  // Predicting is what he needs to practise most, so every third reading question is about what will happen next.
+  const l = state.learn, n = l.reads = ((l.reads || 0) + 1) % 3, next = left.filter(q => q.skill === 'predict'); if (!n && next.length) left = next;
   const q = pick(left); used.add(q); return q;
 }
 
@@ -138,7 +140,7 @@ export async function quiz(title, topics, { end = 'Open the gate!' } = {}) {
   current = null; close();
 }
 // What to do, in one line, for each kind of question.
-const DO = { infer: 'Read the clue. Work out what it tells you.', predict: 'Read it. Think about what comes next.', main: 'Read it all. Choose the answer that fits every sentence.', words: 'Read the sentence. It helps you work out the word.', recall: 'Think back to the story.', clues: 'Put the clues together.', picture: 'Read it. Make a picture in your mind.' };
+const DO = { infer: 'Read the clue. Work out what it tells you.', predict: 'Read every clue. Think about what will happen next.', main: 'Read it all. Choose the answer that fits every sentence.', words: 'Read the sentence. It helps you work out the word.', recall: 'Think back to the story.', clues: 'Put the clues together.', picture: 'Read it. Make a picture in your mind.' };
 function one(title, q, { done: at, of, end, go, missed, extra, story }) {
   return new Promise(done => {
     const order = shuffle([0, 1, 2]), result = el('div', { className: 'result', hidden: true }), row = el('div', { className: 'answers' }); result.setAttribute('role', 'status'); current = { ...q, right: String(q.options[0]) };
