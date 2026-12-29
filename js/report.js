@@ -25,7 +25,7 @@ export function summary(now = Date.now() / 1000) {
     quick: timed.filter(e => !e.ok && e.secs < 3).length, answers: answers.length, words: tally(recent.filter(e => e.e === 'word'), e => e.w),
     // Reading faster than 250 words a minute is more likely to be skipping.
     pages: recent.filter(e => e.e === 'read').length, skipped: recent.filter(e => e.e === 'read' && !e.heard && e.words / Math.max(.5, e.secs) > 250 / 60).length, heard: recent.filter(e => e.e === 'read' && e.heard).length,
-    slow: tally(recent.filter(e => e.e === 'part' && e.fps && e.fps < 40), place)
+    slow: tally(recent.filter(e => e.e === 'part' && e.fps && e.fps < 28), place), fps: middle(recent.filter(e => e.e === 'part' && e.fps).map(e => e.fps)), soft: recent.filter(e => e.e === 'part' && e.sharp).length
   };
 }
 
@@ -34,7 +34,7 @@ const LINE = {
   read: e => `read ${e.what}: ${e.words} words in ${e.secs}s${e.heard ? ', used Read to me' : ''}`,
   word: e => `tapped the word "${e.w}"`,
   start: e => `started ${e.ch}${e.hard ? ' (hard)' : ''} at ${e.id}, ${e.lives} lives${e.on ? ', carrying on' : ''}`,
-  part: e => `${e.how} "${e.at}" [${e.id}]: ${e.secs}s moving, ${e.lost || 0} lives lost${e.fps ? `, ${e.fps} frames a second` : ''}`,
+  part: e => `${e.how} "${e.at}" [${e.id}]: ${e.secs}s moving, ${e.lost || 0} lives lost${e.fps ? `, ${e.fps} frames a second` : ''}${e.sharp ? `, picture at ${e.sharp}%` : ''}`,
   life: e => `LOST A LIFE at "${e.at}": ${e.why}, ${e.left} left`,
   stage: e => `beat stage ${e.n} of ${e.who || 'the Stone Giant'} with ${e.lives} lives left`,
   bubble: e => `the magic bubble caught them at "${e.at}"`,
@@ -51,6 +51,7 @@ export function report() {
     `Chapters finished: ${['done', 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert', 'castle'].flatMap((k, i) => st[k] && !st.skipped.includes(i + 1) ? [i + 1] : []).join(', ') || 'none'}${st.skipped.length ? `. Skipped: ${st.skipped.join(', ')}` : ''}`,
     `Question levels, 1 to 4: maths ${st.learn.levels.maths || 2}, reading ${st.learn.levels.read || 2}`,
     '', `LAST ${DAYS} DAYS`, `Plays: ${s.plays}, ${mins(s.time)} in total`, `Wrong in under 3 seconds, which may be guessing: ${s.quick} of ${s.answers} first answers`, `Pages, signs and speech bubbles: ${s.pages}. Probably skipped: ${s.skipped}. Used Read to me: ${s.heard}`,
+    ...(s.fps ? [`Speed: usually ${s.fps} frames a second. 60 is best, and a steady 30 often means that the iPad was in Low Power Mode. Parts with a less sharp picture, to keep up the speed: ${s.soft}`] : []),
     ...list('First answers for each skill, weakest first', s.skills, k => `- ${k.name}: ${k.right} of ${k.of} right${k.secs ? `, usually ${k.secs}s` : ''}${k.heard ? `, Read to me ${k.heard} times` : ''}`),
     ...list('Questions missed most', s.missed), ...list('Where lives were lost', s.lost), ...list('What cost the lives', s.causes), ...list('Words tapped for help', s.words), ...list('Parts that ran slowly', s.slow)];
   const old = Object.entries(st.log); if (old.length) out.push('', 'ALL ANSWERS SINCE THE GAME BEGAN (every try, also from before this log)', ...old.map(([k, v]) => `- ${skill(k)}: ${v.right} right, ${v.wrong} wrong`));

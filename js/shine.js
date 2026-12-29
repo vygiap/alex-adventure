@@ -4,7 +4,8 @@ import * as THREE from '../vendor/three.module.min.js';
 
 const rnd = (x, z, k = 0) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
 export const clock = { value: 0 };
-const chain = (mat, key, more) => { const old = mat.onBeforeCompile; mat.onBeforeCompile = (s, r) => { old?.call(mat, s, r); more(s); }; const was = mat.customProgramCacheKey?.bind(mat); mat.customProgramCacheKey = () => (was?.() ?? '') + key; return mat; };
+// The key is made before the change, so that two materials with different changes never share one program.
+const chain = (mat, key, more) => { const old = mat.onBeforeCompile, was = mat.customProgramCacheKey(); mat.onBeforeCompile = (s, r) => { old.call(mat, s, r); more(s); }; mat.customProgramCacheKey = () => was + key; return mat; };
 
 // The sides of a tall block get darker further down, so steps and gaps are easy to see.
 export const shade = mat => chain(mat, 'shade', s => {

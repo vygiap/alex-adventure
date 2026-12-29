@@ -34,6 +34,7 @@ export const SHAPES = {
   banner: c => [[0, 0, 0, 1, 1, .8, 0x9794a3], [0, .04, 0, .6, .8, .9, c], [0, .1, 0, .24, .24, .94, 0xffc247]],
   torch: c => [[0, -.1, 0, .16, .8, .16, 0x7a5230], [0, .3, 0, .36, .1, .36, 0x59606b], [0, .44, 0, .28, .3, .28, c, true]]
 };
+const SHARP = [1, .85, .7, .6]; // How sharp the picture is, from best to fastest.
 const crsDark = w => w.course ? w.darkTo || 0 : 0;
 
 export class World {
@@ -393,6 +394,7 @@ export class World {
     if (this.inside) { this.hemi.color.setRGB(1, .9, .82); this.hemi.intensity = 2.1; }
     this.sun.intensity = (2.4 - n * 1.6) * lit; this.sun.color.setRGB(1 - n * .4, .84 - n * .1, .66 + n * .34);
     this.fireLight.intensity = (10 + n * 45) * (.9 + Math.sin(t * 11) * .06 + Math.sin(t * 17) * .05); this.lampLight.intensity = n * (hero?.torch ? 26 : 13);
+    this.fireLight.visible = this.beaconLight.visible = !this.course && !this.inside; // The lights at camp are too far away to reach a trail, but they would still slow down every pixel.
     this.flames.scale.set(1, 1 + Math.sin(t * 12) * .14, 1); this.water.position.y = Math.sin(t * 1.3) * .04;
     this.embers.visible = !this.beaconOff; this.beaconLight.intensity = this.beaconOff ? (this.groups.ember1 ? 14 : 0) : 40;
     this.mothMesh.visible = n > .5;
@@ -433,5 +435,16 @@ export class World {
       const v = new THREE.Vector3(hp.x, hp.y + .9, hp.z), depth = -v.clone().applyMatrix4(this.cam.matrixWorldInverse.copy(this.cam.matrixWorld).invert()).z; v.project(this.cam); const b = this.renderer.getDrawingBufferSize(new THREE.Vector2()); crs.hole.value.set((v.x + 1) / 2 * b.x, (v.y + 1) / 2 * b.y, depth, b.y * .2); } else this.scene.fog = null;
   }
   render() { this.renderer.render(this.scene, this.cam); }
+  // Keeps the game smooth. When frames take too long, the picture gets a little less sharp, one step at a time.
+  // An iPad in Low Power Mode never shows more than 30 frames a second. A step that gains nothing is undone, so the picture stays sharp then.
+  tune(ms) {
+    const q = this.quality ??= { k: 0, n: 0, sum: 0, skip: 1 }; if (ms > 250) return; q.sum += ms; if (++q.n < 45) return; const avg = q.sum / q.n; q.n = q.sum = 0; if (q.skip) { q.skip--; return; }
+    const was = q.was; q.was = 0; if (was && avg > was * .97) { q.limit = avg; return this.sharpen(q.k - 1); }
+    if (avg > 19.5 && q.k < SHARP.length - 1 && !(q.limit && avg < q.limit * 1.08)) { q.was = avg; this.sharpen(q.k + 1); }
+  }
+  sharpen(k) { const q = this.quality; q.k = k; q.skip = 1; this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * SHARP[k]); }
+  // A new place may be easier to draw, so a sharper picture gets another try.
+  retune() { const q = this.quality; if (!q) return; Object.assign(q, { n: 0, sum: 0, skip: 1, was: 0, limit: 0 }); if (q.k) this.sharpen(q.k - 1); }
+  get sharp() { return SHARP[this.quality?.k || 0]; }
   ping([x, z]) { this.tapRing.position.set(x, .06, z); this.tapRing.scale.setScalar(1); this.tapRing.material.opacity = 1; this.tapRing.visible = true; }
 }

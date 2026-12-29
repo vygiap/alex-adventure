@@ -95,7 +95,7 @@ export class Giant {
       if (this.wait > 0 || this.rings.some(r => r.r >= 0) || this.rocks.some(r => r.live)) return; const c = (t.hard ? HARD : PLAN)[this.round][this.i++]; if (!c) { this.i = 0; return; }
       if (c === 'R' || c === 'D') { this.mode = 'lift'; this.foot = -this.foot; this.two = c === 'D'; this.wait = 1 / quick; this.warn(); }
       else if (c === 'K') { this.mode = 'lift'; this.foot = -this.foot; this.two = false; this.last = true; this.wait = 1 / quick; this.warn(); }
-      else if (c === 'h' || c === 'H') { this.mode = 'aim'; this.hand = Math.abs(p.x - X) < .4 ? -this.hand : Math.sign(p.x - X); this.stay = c === 'H'; this.wait = 1.75 / quick; this.half.position.set(X + this.hand * 3, T + .05, -(this.f0 + LONG / 2)); show(this.half, true); play('grunt'); }
+      else if (c === 'h' || c === 'H') { this.mode = 'aim'; this.hand = Math.abs(p.x - X) < .4 ? -this.hand : Math.sign(p.x - X); this.stay = c === 'H'; this.wait = t.hard ? 1.75 / quick : 2.5; this.half.position.set(X + this.hand * 3, T + .05, -(this.f0 + LONG / 2)); show(this.half, true); play('grunt'); }
       else if (c === 'F') { this.mode = 'rain'; this.wait = t.hard ? 7 : 5.5; this.rocks.forEach((o, i) => o.wait = .3 + i * .5); play('rumble'); t.world.shake = .8; }
       else { this.mode = 'kneel'; this.kneeling = true; show(this.board, true); play('check'); t.onGiant?.('kneel'); }
     } else if (this.mode === 'lift') {
@@ -105,7 +105,7 @@ export class Giant {
     else if (this.mode === 'aim') { const w = this.hands[this.hand > 0 ? 1 : 0]; if (this.wait > .22) go(w, X + this.hand * 3, T + 7.5, this.f0 + 10.5, 4); else { this.mode = 'slam'; this.wait = .22; } }
     else if (this.mode === 'slam') {
       const w = this.hands[this.hand > 0 ? 1 : 0], u = clamp(1 - this.wait / .22, 0, 1); this.put(w, X + this.hand * 3, T + 7.5 * (1 - u * u), w.at[2]); if (u < 1) return; show(this.half, false); play('boom'); t.world.shake = .7; for (const d of [3, 8, 13]) t.world.burst(X + this.hand * 3, T + .3, -(this.f0 + d), DUST, 8);
-      if ((p.x - X) * this.hand > -.15 && p.y < T + 2.2) this.hit(p, 'Smash! Run to the side that is not red.'); if (this.stay) { this.holding = true; this.stones3(); this.clue(); } else { this.mode = 'rest'; this.wait = .7; }
+      if ((p.x - X) * this.hand > (t.hard ? -.15 : .15) && p.y < T + 2.2) this.hit(p, 'Smash! Run to the side that is not red.'); if (this.stay) { this.holding = true; this.stones3(); this.clue(); } else { this.mode = 'rest'; this.wait = t.hard ? .7 : 1.1; }
     } else if (this.mode === 'pick') { const o = this.near(p); this.arrow.visible = true; this.arrow.position.set(o.g.position.x, o.g.position.y + 1.5 + Math.sin(k * 6) * .15, o.g.position.z); }
     else if (this.mode === 'rain') { if (this.wait <= 0) { this.mode = 'rest'; this.wait = .6; } }
     else if (this.mode === 'climb' && p.ground && p.y > T + this.high - .2) { this.mode = 'busy'; t.onGiant?.('heart'); }

@@ -56,9 +56,9 @@ export class Trail {
   constructor(world, hard, day, caves, stage = 0) {
     Object.assign(this, { world, hard, day, caves, stage, from: 0, carts: [], notes: [], safe: 0, stick: () => ({ x: 0, y: 0 }), rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, time: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
-    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'desert') dunes(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow' || caves === 'castle') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
+    caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.fence(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'desert') dunes(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow' || caves === 'castle') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
   }
-  remove() { this.shine?.drop(); this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); }
+  remove() { this.shine?.drop(); this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); this.firm.dispose(); }
 
   // --- pieces ------------------------------------------------------------------
   get X() { return X0 + this.cx; }
@@ -69,6 +69,7 @@ export class Trail {
   // Trees between the camera and the player turn see-through.
   leafMat() {
     this.hole = { value: new THREE.Vector4(0, 0, 0, 1) }; this.feet = { value: 0 }; // Ground below the player's feet never hides them, so it stays solid.
+    this.firm = shade(new THREE.MeshLambertMaterial({ map: this.world.mat.map })); // Looks the same, but never see-through. It is much faster to draw, so everything ahead of the player uses it.
     this.see = new THREE.MeshLambertMaterial({ map: this.world.mat.map });
     this.see.onBeforeCompile = s => { s.uniforms.uHole = this.hole; s.uniforms.uFeet = this.feet; s.vertexShader = 'varying float vHigh;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 hp = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nhp = instanceMatrix * hp;\n#endif\nvHigh = (modelMatrix * hp).y;'); s.fragmentShader = 'uniform vec4 uHole; uniform float uFeet; varying float vHigh;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', `
       float vd = vViewPosition.z, r = distance(gl_FragCoord.xy, uHole.xy) / uHole.w;
@@ -78,7 +79,7 @@ export class Trail {
   boxes3(list, f, mat = this.world.mat, shadow = true) {
     if (!list.length) return; const m = new THREE.InstancedMesh(this.world.cube, mat, list.length), t = new THREE.Matrix4(), c = new THREE.Color();
     list.forEach(([x, top, ff, w, h, d, col], i) => { t.makeScale(w, h, d).setPosition(x, top - h / 2, -ff); m.setMatrixAt(i, t); c.set(col).multiplyScalar(.93 + rnd(x, ff, top) * .12); m.setColorAt(i, c); });
-    m.castShadow = shadow; m.receiveShadow = true; return this.add(m, f);
+    m.castShadow = shadow; m.receiveShadow = true; if (mat === this.see) m.userData.near = Math.min(...list.map(b => b[2] - b[5] / 2)); return this.add(m, f);
   }
   solid(x, f, w, d, top, h, ref) {
     const b = { x0: this.X + x - w / 2, x1: this.X + x + w / 2, z0: -f - d / 2, z1: -f + d / 2, y0: top - h, y1: top, ref }; if (ref) ref.box = b;
@@ -121,6 +122,15 @@ export class Trail {
   // Water or a deep drop, crossed by whatever the obstacle builds.
   gap(len, o = {}) { const f0 = this.f; for (let i = 0; i < len; i++) this.row({ hw: 6, gap: true, ...this.gapStyle, ...o }); return f0; }
   floorAt(x, f) { const l = this.rows.get(Math.floor(f)); if (!l) return this.lastFloor || 0; let b = l[0], bd = 1e9; for (const r of l) { const d = Math.abs(x - X0 - r.cx) - r.hw; if (d < bd) { bd = d; b = r; } } this.row0 = b; return this.lastFloor = b.top; }
+
+  // Where a wide path gets narrow, or splits in two, its floor ends next to a bank that looks solid. This closes those ends,
+  // so that nobody falls into a hole that can't be seen. The ends at real water and real drops stay open.
+  fence() {
+    for (const [f, rows] of this.rows) for (const n of [f - 1, f + 1]) {
+      const next = this.rows.get(n); if (!next) continue;
+      for (const r of rows) if (!r.gap && !r.sand) for (let i = 0; i < r.hw * 2; i++) { const x = r.cx - r.hw + .5 + i; if (!next.some(q => Math.abs(x - q.cx) < (q.gap || q.sand ? 7 : q.hw))) this.lift({ x0: X0 + x - .5, x1: X0 + x + .5, z0: -n - 1, z1: -n, y0: r.top - 2, y1: r.top + 7 }); }
+    }
+  }
 
   // --- obstacles ----------------------------------------------------------------------
   hops(spots) { const f = this.gap(spots.length * 3 + 1); spots.forEach(([x, y = 0], i) => { this.step(x, f + 2 + i * 3, 2.3, 2, this.top + y, STONE); this.way(x, f + 2 + i * 3, this.top + y); if (i % 2) this.spark(x, f + 2 + i * 3, y + 1.1); }); }
@@ -375,7 +385,12 @@ export class Trail {
     for (let i = 0; i < 8; i++) near(74 - i * 9, 6, 40 - i * 4.6, i * 6 - 6, i > 5 ? 0xe6eef0 : [0x55707c, 0x5f7a86][i % 2]); near(5, 8, 5, 43, 0xb7bfb9); this.fire = near(9, 8, 9, 51, 0xffb03a, true); this.g.add(this.mark);
     this.mark.scale.setScalar(.7);
   }
-  cull(f) { for (const m of this.g.children) if (m.userData.f !== undefined && !m.userData.off) m.visible = m.userData.f > f - 34 && m.userData.f < f + VIEW + 12; }
+  cull(f) {
+    this.wide = this.looking; for (const m of this.g.children) if (m.userData.f !== undefined && !m.userData.off) m.visible = m.userData.f > f - 34 && m.userData.f < f + VIEW + 12;
+    for (const m of this.g.children) if (m.userData.near !== undefined) { const firm = !this.wide && m.userData.near > f + 9; m.material = firm ? this.firm : this.see; m.renderOrder = firm ? 0 : 1; }
+  }
+  // Is the camera away from its place behind the player?
+  get looking() { return !!(this.world.desk || this.world.vista || this.world.rise > .002); }
 
   // --- playing -------------------------------------------------------------------------
   get now() { return this.cps[Math.max(0, this.at)]; }
@@ -408,7 +423,10 @@ export class Trail {
       if (z.u >= 0 && z.u < 1) { const L = z.f1 - z.f0; z.v = Math.min(11 / L, z.v + dt * 4 / L); z.u = Math.min(1, z.u + z.v * dt); p.put(z.wx, z.y0 + (z.y1 - z.y0) * z.u + .2, -(z.f0 + L * z.u)); p.turn = Math.PI; p.riding = z.u < 1; z.grip.position.set(p.x, p.y + 1.6, p.z); if (z.u === 1) { p.vz = -4; z.done = true; } return; }
     }
     this.hunt(dt, p); if (this.wet) return;
-    p.riding = false; if (p.y < this.floorAt(p.x, f) - (this.row0?.deep ? 3.6 : 1.1)) { if (!this.fault && !this.now.clue?.wrong && this.onFall?.()) { this.wet = 1.1; return; } return this.splash(p); }
+    p.riding = false; if (p.y < this.floorAt(p.x, f) - (this.row0?.deep ? 3.6 : 1.1)) {
+      // A long jump can go over a checkpoint without touching the ground. It still counts, so nothing has to be done twice.
+      const c = this.cps.findLast((c, i) => i > this.at && c.f <= f + .6 && Math.abs(p.x - c.wx) < 7 && (!c.lane || c.lane === this.on)); if (c && c.f > (this.hold?.f ?? 0)) this.hold = { wx: c.wx, f: c.f - .3, top: c.top };
+      if (!this.fault && !this.now.clue?.wrong && this.onFall?.()) { this.wet = 1.1; return; } return this.splash(p); }
     // Take any checkpoint further along that belongs to the path the player is on.
     if (p.ground && this.on) { const i = this.cps.findIndex(c => c.route && c.route !== this.on && Math.abs(c.f - f) < 1.5 && Math.abs(p.x - c.wx) < 4); if (i >= 0) { this.reach(i); return; } }
     if (p.ground) for (let i = this.at + 1; i < this.cps.length; i++) { const c = this.cps[i]; if (c.f > f + .6) { if (!c.lane) break; continue; } if (f < c.f + 7 && Math.abs(p.x - c.wx) < (c.merge || c.fork ? 12 : 5) && Math.abs(p.y - c.top) < .7 && (!c.lane || c.route || c.lane === this.on)) { play('check'); this.reach(i); break; } }
@@ -430,7 +448,7 @@ export class Trail {
   live(dt, p, still) {
     this.feet.value = p.y; this.swarm(); this.erupt?.(p); this.weather?.(p); clock.value = this.time; (this.shine ??= new Shine(this)).move(p);
     this.drops = this.drops.filter(o => { const y = o.m.position.y = Math.max(o.y, o.m.position.y - dt * 9); return y > o.y; });
-    this.time += dt; if (!still) this.clock += dt; const f = -p.z; if (Math.abs(f - (this.culled ?? -99)) > 3) { this.culled = f; this.cull(f); }
+    this.time += dt; if (!still) this.clock += dt; const f = -p.z; if (Math.abs(f - (this.culled ?? -99)) > 3 || this.wide !== this.looking) { this.culled = f; this.cull(f); }
     this.sparks.forEach((s, i) => { if (!s.got && s.m.visible) { s.m.rotation.y = this.time * 2 + i; s.m.position.y = s.y + Math.sin(this.time * 3 + i) * .1; } });
     for (const a of this.animals) if (a.g.visible && Math.abs(a.g.position.z - p.z) < 45) { const d = a.move(dt, p); if (d < (a.wild ? 6.5 : 1.9) && (a.wild ? !a.seen : a.cool <= 0) && !this.wet && Math.abs(p.y - a.y) < 1.5) { a.cool = 9; a.seen = true; if (!a.wild) a.hop(); this.onAnimal?.(a); } }
     for (const { e, k } of this.eyes) { const s = Math.sin(this.time * .9 + k) > -.75 && (this.time + k) % 4 > .16 ? .2 : .01; e[0].scale.y = e[1].scale.y = s; }
