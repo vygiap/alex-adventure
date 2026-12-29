@@ -2,6 +2,7 @@
 import * as log from './log.js';
 import { state } from './save.js';
 import { SKILLS } from './story.js';
+import { standings } from './puzzles.js';
 
 const DAYS = 14, LONG = 60000; // How far back the summary looks, and how many letters of detail a report may have.
 const two = n => String(n).padStart(2, '0'), when = t => { const d = new Date(t * 1000); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`; };
@@ -29,6 +30,15 @@ export function summary(now = Date.now() / 1000) {
   };
 }
 
+// How each skill moves from week to week. The newest week is compared with all the weeks before it, once both have five answers.
+export function progress() {
+  const all = log.byWeek(), sum = l => l.reduce((a, s) => a.map((n, i) => n + s[i]), [0, 0, 0, 0, 0, 0]), moves = [];
+  const weeks = all.map(([week, by]) => { const area = a => sum(Object.entries(by).filter(([k]) => SKILLS[k]?.[0] === a).map(([, s]) => s)); return { week, by, maths: area('Maths'), read: area('Reading') }; });
+  for (const id of Object.keys(SKILLS)) { const l = all.filter(([, by]) => by[id]).map(([, by]) => by[id]), now = l.pop(), was = sum(l); if (now?.[1] >= 5 && was[1] >= 5 && all.at(-1)[1][id] === now) moves.push({ name: skill(id), from: was[0] / was[1], to: now[0] / now[1] }); }
+  return { weeks, better: moves.filter(m => m.to - m.from >= .15), worse: moves.filter(m => m.from - m.to >= .15) };
+}
+export const pc = n => `${Math.round(n * 100)}%`;
+
 const LINE = {
   answer: e => `${e.ok ? 'RIGHT' : 'WRONG'} ${e.skill}${e.lv ? ` level ${e.lv}` : ''}${e.go ? ', after a mistake' : ''}${e.back ? ', came back' : ''}: ${[e.clue, e.ask].filter(Boolean).join(' ')}${e.right !== undefined ? ` | answer ${e.right}` : ''}${e.said !== undefined && !e.ok ? ` | chose ${e.said}` : ''}${e.why ? ` | ${e.why}` : ''}${e.secs !== undefined ? ` | ${e.secs}s` : ''}${e.heard ? ' | used Read to me' : ''}`,
   read: e => `read ${e.what}: ${e.words} words in ${e.secs}s${e.heard ? ', used Read to me' : ''}`,
@@ -54,6 +64,9 @@ export function head() {
     ...(s.fps ? [`Speed: usually ${s.fps} frames a second. 60 is best, and a steady 30 often means that the iPad was in Low Power Mode. Parts with a less sharp picture, to keep up the speed: ${s.soft}`] : []),
     ...list('First answers for each skill, weakest first', s.skills, k => `- ${k.name}: ${k.right} of ${k.of} right${k.secs ? `, usually ${k.secs}s` : ''}${k.heard ? `, Read to me ${k.heard} times` : ''}`),
     ...list('Questions missed most', s.missed), ...list('Where lives were lost', s.lost), ...list('What cost the lives', s.causes), ...list('Words tapped for help', s.words), ...list('Parts that ran slowly', s.slow)];
+  const pr = progress(), W = s => `${s[0]} of ${s[1]} right${s[3] ? `, harder ones ${s[2]} of ${s[3]}` : ''}${s[5] ? `, about ${Math.round(s[4] / s[5])}s each` : ''}`;
+  if (pr.weeks.length) out.push('', 'WEEK BY WEEK (first answers, weeks start on Monday)', ...pr.weeks.slice(-26).flatMap(w => [`Week of ${w.week}: maths ${W(w.maths)}; reading ${W(w.read)}`, ...Object.entries(w.by).map(([k, s]) => `- ${skill(k)}: ${W(s)}`)]));
+  const lv = standings(); out.push(...list('Getting better', pr.better, m => `- ${m.name}: from ${pc(m.from)} to ${pc(m.to)}`), ...list('Slipping', pr.worse, m => `- ${m.name}: from ${pc(m.from)} to ${pc(m.to)}`), ...list('More of the harder questions now, because it goes well', lv.strong, k => `- ${skill(k)}`), ...list('Easier and more often now, to practise', lv.hard, k => `- ${skill(k)}`));
   const old = Object.entries(st.log); if (old.length) out.push('', 'ALL ANSWERS SINCE THE GAME BEGAN (every try, also from before this log)', ...old.map(([k, v]) => `- ${skill(k)}: ${v.right} right, ${v.wrong} wrong`));
   return out.join('\n');
 }

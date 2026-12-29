@@ -11,13 +11,25 @@ const secs = () => Math.round(Date.now() / 1000);
 export const hooks = { where: () => ({}) };
 
 // Written a moment later, so that a busy moment on the trail isn't slowed down. The log must never stop the game.
-export function flush() { clearTimeout(timer); timer = 0; try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { list = list.slice(-Math.ceil(list.length / 2)); } }
+export function flush() { clearTimeout(timer); timer = 0; try { for (const [k] of byWeek().slice(0, -60)) delete weeks[k]; localStorage.setItem(WEEKS, JSON.stringify(weeks)); } catch {} try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { list = list.slice(-Math.ceil(list.length / 2)); } }
+// Progress for each week, kept much longer than the notes themselves: { '2026-12-28': { table: [right, of, right harder, of harder, seconds, timed] } }.
+// Only the first try at a question counts, because a later one has had a hint. Weeks start on a Monday.
+const WEEKS = 'ember-trail-weeks-1'; let weeks = null;
+const monday = t => { const d = new Date(t * 1000); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function countAnswer(e) {
+  if (e.e !== 'answer' || e.go || !e.skill) return; const s = (weeks[monday(e.t)] ??= {})[e.skill] ??= [0, 0, 0, 0, 0, 0], ok = e.ok ? 1 : 0;
+  s[0] += ok; s[1]++; if (e.lv > 2) { s[2] += ok; s[3]++; } if (e.secs) { s[4] += Math.round(Math.min(90, e.secs)); s[5]++; }
+}
+try { const w = JSON.parse(localStorage.getItem(WEEKS)); if (w && typeof w === 'object' && !Array.isArray(w)) weeks = w; } catch {}
+if (!weeks) { weeks = {}; list.forEach(countAnswer); } // The first time, it starts with the notes that are already here.
+export const byWeek = () => Object.entries(weeks).sort(([a], [b]) => a < b ? -1 : 1);
+
 export function add(what, more = {}) {
   const e = { t: secs(), e: what }; for (const [k, v] of Object.entries(more)) if (v !== undefined && v !== '' && v !== false) e[k] = typeof v === 'number' ? Math.round(v * 10) / 10 : v;
-  list.push(e); if (list.length > MAX) list.splice(0, list.length - MAX); timer ||= setTimeout(flush, 2000); return e;
+  list.push(e); countAnswer(e); if (list.length > MAX) list.splice(0, list.length - MAX); timer ||= setTimeout(flush, 2000); return e;
 }
 export const all = () => list;
-export function clear() { list = []; flush(); }
+export function clear() { list = []; weeks = {}; flush(); }
 // The plays, oldest first. Each one is a list of things that happened, with no long break between them.
 export function plays() {
   const out = []; for (const e of list) { const last = out.at(-1)?.at(-1); if (!last || e.t - last.t > BREAK) out.push([]); out.at(-1).push(e); } return out;

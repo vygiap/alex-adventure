@@ -1,8 +1,8 @@
 // Quick questions: one short question, three big answers, and a clear right or wrong. There is no way to skip them.
 import { el, open, close, play, speak, storyText, words, world } from './ui.js';
 import { note, save, state } from './save.js';
-import { READING } from './story.js';
-import { watch } from './log.js';
+import { READING, SKILLS } from './story.js';
+import { all as notes, watch } from './log.js';
 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)], int = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -81,39 +81,56 @@ const MAKE = {
 };
 // Every maths topic comes round before one repeats. Plain times tables come round more often.
 const MATHS = [...Object.keys(MAKE), 'table', 'divide'];
-function topicFrom(bag) { if (!bag.length) bag.push(...shuffle(MATHS)); return bag.pop(); }
+// A topic that is hard for him comes round once more.
+function topicFrom(bag) { if (!bag.length) bag.push(...shuffle([...MATHS, ...Object.keys(MAKE).filter(k => standing(k) === 'hard')])); return bag.pop(); }
 const used = new Set();
-function reading(level) {
-  const all = READING.filter(q => q.level === level); let left = all.filter(q => !used.has(q)); if (!left.length) { all.forEach(q => used.delete(q)); left = all; }
-  // Predicting is what he needs to practise most, so every third reading question is about what will happen next.
-  const l = state.learn, n = l.reads = ((l.reads || 0) + 1) % 3, next = left.filter(q => q.skill === 'predict'); if (!n && next.length) left = next;
+function reading(level, focus) {
+  // The harder questions are never about a skill that he finds hard.
+  const all = READING.filter(q => q.level === level && (level < 3 || standing(q.skill) !== 'hard')); if (!all.length) return reading(level - 1, focus); let left = all.filter(q => !used.has(q)); if (!left.length) { all.forEach(q => used.delete(q)); left = all; }
+  // When the questions about the weak skill run out, others come first before they repeat.
+  const some = left.filter(q => q.skill === focus); if (some.length) left = some;
   const q = pick(left); used.add(q); return q;
 }
 
 // --- learning from the answers ----------------------------------------------------
 // Maths and reading each have a level. Two right in a row moves it up, and two wrong in a row moves it down.
-// Whatever the level, 7 questions in every 10 are at his level (1 or 2) and 3 are a small stretch (3 or 4). A player who is finding it hard, at level 1, gets no stretch.
+// 7 questions in every 10 are at his level (1 or 2) and 3 are a small stretch (3 or 4). A player who is finding it hard, at level 1, gets no stretch.
+// Each skill also has its own last ten first answers. Nine right means 5 stretch questions in every 10 for that skill. Six in ten or fewer means none, and more practice.
 export const LEVELS = { maths: 4, read: 4 };
-export const STRETCH = [2, 5, 8];
+export const STRETCH = [2, 5, 8], MORE = [1, 2, 4, 6, 8];
+function recent() {
+  const l = state.learn; if (l.recent) return l.recent; l.recent = {};
+  for (const e of notes()) if (e.e === 'answer' && !e.go && !e.back && e.lv) remember(e.skill, e.ok); // The first time, it starts with the play notes.
+  return l.recent;
+}
+// Reading is also kept as a whole, because the kind of reading question isn't always chosen first.
+function remember(skill, ok) { for (const k of SKILLS[skill]?.[0] === 'Reading' ? [skill, 'read'] : [skill]) { const l = recent()[k] ??= []; l.push(ok ? 1 : 0); if (l.length > 10) l.shift(); } }
+const share = l => l.reduce((a, b) => a + b, 0) / l.length;
+export function standing(skill) { const l = recent()[skill] || []; return l.length >= 6 && share(l) <= .6 ? 'hard' : l.length === 10 && share(l) >= .9 ? 'strong' : 'fine'; }
+export const standings = () => { const l = [...Object.keys(MAKE), ...new Set(READING.map(q => q.skill))]; return { hard: l.filter(k => standing(k) === 'hard'), strong: l.filter(k => standing(k) === 'strong') }; };
+// Every third reading question practises the weakest reading skill. That is predicting, until the answers say something else.
+function weakest() { const l = [...new Set(READING.map(q => q.skill))].filter(k => recent()[k]?.length >= 6).sort((a, b) => share(recent()[a]) - share(recent()[b])); return l.length && share(recent()[l[0]]) < .9 && share(recent()[l[0]]) < share(recent().predict || [1]) ? l[0] : 'predict'; }
 const learn = () => state.learn, track = topic => topic === 'read' ? 'read' : 'maths', now = t => learn().levels[t] || 2;
 export const levelOf = topic => Math.min(2, now(track(topic)));
-export function draw(topic) {
-  const t = track(topic), l = learn(), n = (l.turns ??= {})[t] = ((l.turns[t] ?? -1) + 1) % 10, at = now(t);
-  if (at > 1 && STRETCH.includes(n)) return at < 4 ? 3 : 4;
+export function draw(topic, skill = topic) {
+  const t = track(topic), l = learn(), n = (l.turns ??= {})[t] = ((l.turns[t] ?? -1) + 1) % 10, at = now(t), how = standing(skill);
+  if (at > 1 && how !== 'hard' && (how === 'strong' ? MORE : STRETCH).includes(n)) return at < 4 ? 3 : 4;
   return t === 'read' && at > 1 ? pick([1, 2]) : levelOf(topic);
 }
 const name = q => `${q.clue || ''}|${q.ask}`;
-export const create = (topic, level) => ({ ...(topic === 'read' ? reading(level) : { skill: topic, level, ...MAKE[topic](level) }), topic });
+export const create = (topic, level, focus) => ({ ...(topic === 'read' ? reading(level, focus) : { skill: topic, level, ...MAKE[topic](level) }), topic });
 // Missed questions wait in a list. One comes back at each later gate, until it is right the first time.
 function next(topic, skip) {
   const old = !skip.size && learn().again.find(q => track(q.topic) === track(topic)); if (old) return { ...old, back: true };
   if (topic === 'maths') topic = topicFrom(learn().bag ??= []);
-  const level = draw(topic); for (let i = 0; ; i++) { const q = create(topic, level); if (!skip.has(name(q)) || i > 20) return q; }
+  let focus; if (topic === 'read') { const l = learn(); l.reads = ((l.reads || 0) + 1) % 3; if (!l.reads) focus = weakest(); }
+  const level = draw(topic, focus); for (let i = 0; ; i++) { const q = create(topic, level, focus); if (!skip.has(name(q)) || i > 20) return q; }
 }
 export function learned(q, ok, go) {
   if (!q.topic) return; const l = learn(), t = track(q.topic), at = l.again.findIndex(o => name(o) === name(q));
   if (ok && go === 0 && at >= 0) l.again.splice(at, 1);
   if (!ok && at < 0 && !q.once) { const { back, ...keep } = q; l.again.push(keep); if (l.again.length > 8) l.again.shift(); }
+  if (go === 0 && !q.back) remember(q.skill, ok);
   if (go === 0 || !ok) { const s = l.streaks[t] || 0, n = ok ? Math.max(0, s) + 1 : Math.min(0, s) - 1; l.streaks[t] = n; if (Math.abs(n) === 2) { l.levels[t] = Math.max(1, Math.min(LEVELS[t], now(t) + Math.sign(n))); l.streaks[t] = 0; } }
   save();
 }

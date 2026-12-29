@@ -12,6 +12,8 @@ Progress is saved only in the browser on that device. There are no accounts or a
 
 The game also keeps play notes on the device: each answer, how long it took, where lives were lost and what was read. They never hold the scout's name. Under "For grown-ups" there is a short summary, and a grown-up can share or copy the whole play report by hand, or clear it.
 
+It also keeps the results of each skill for each week, for more than a year. The questions follow them: a skill with nine of its last ten first answers right gets more of the harder questions, and a skill with six in ten or fewer gets only easier ones, more often.
+
 ## Send play reports by itself
 
 This is off unless a grown-up turns it on. The notes then go to that grown-up's own private Google Sheet, when the game opens, every five minutes, and when the game is left. Without internet they wait on the device.
@@ -65,6 +67,6 @@ Do this in the same place the child plays, because Safari and the Home Screen ic
 
 `node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Plans `e` and `f` go through the Crystal Caves, on the normal and the hard trail, and `g` and `h` do the same in the Fire Fields. Plans `k` and `l` take the two ways across the Misty Marsh, on the normal and the hard trail, `m` and `n` do the same up the Snowy Mountain, `o` and `p` over the Sky Islands, `q` and `r` through the Deep Blue Bay, and `s` and `t` across the Whispering Desert. Add `boots` to play with the giant's boots on. Plan `i` guesses, and checks that guessing never gets past a sum or a clue puzzle. Plan `j` does awkward things, such as pausing on a ride, turning back, skipping a chapter and closing the game half way. Plan `log` checks the play notes and the play report. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. `node tests/castle.cjs` does the same for Chapter 9: add `hard`, `wrong` for a mistake at every puzzle, `portrait`, or `chests` to open the hidden chests instead. `node tests/checks.cjs` is quick, and checks that no path has a hidden hole, that the clue comes back after a wrong star, and that the picture gets less sharp only when that makes the game faster. All three need [Playwright](https://playwright.dev).
 
-`node tests/send.cjs` checks that play notes reach a grown-up's Sheet, with a pretend Sheet on this computer.
+`node tests/progress.cjs` checks the week-by-week progress, and that the questions follow it. `node tests/send.cjs` checks that play notes reach a grown-up's Sheet, with a pretend Sheet on this computer.
 
 The 3D library is [three.js](https://threejs.org) 0.170.0 (MIT licence, in `vendor/`). All the art and music is original and made by the code.
