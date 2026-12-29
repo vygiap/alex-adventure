@@ -19,6 +19,7 @@ import { LOOKS, NOPE, EMPTY, GOALS, HINTS, BOOKS, LONELY, HIDE, RUGS, RIDDLES, c
 import * as S from './save.js';
 import * as log from './log.js';
 import { summary, report, mins } from './report.js';
+import * as sender from './send.js';
 
 S.load();
 const world = new World($('view')); useWorld(world);
@@ -476,7 +477,7 @@ function grownups() {
     el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. Each play has three lives, and a splash or a wild animal costs one. Gates only open when the questions are answered. After a mistake, two new questions must be right in a row, so guessing doesn\'t work. A missed question comes back later, and the questions get harder or easier to suit your child. Three right in a row wins a life back. On the trail they also build bridges and steps, and must work out exactly how many blocks to take. Each mistake gives a bigger hint. In the Fire Fields, a scout whistle scares the flyers, and a question fills it up again. In the caves, steer the mine cart by sliding left and right. In the Misty Marsh they find short notes and must put them together to choose the right door, boat or order. A wrong choice brings new notes, so guessing doesn\'t work there either. On the Snowy Mountain, a mug of hot chocolate gives a life back. On the Sky Islands, a star lantern throws light, and a question fills it up again. The Stone Giant is beaten in three stages, and a child who runs out of lives starts again at the stage they reached. His boots then allow a second jump in the air on every trail, but not at number stones, signs or doors. In the Deep Blue Bay, jumps under water are high and slow. Tangle the octopus is also beaten in three stages, and his bubble then catches one fall on every walk. In the Whispering Desert, soft sand pulls down anybody who stops. Later, a worm under the sand listens: run while the wind is loud and stand still when it is quiet. An ear at the top of the screen and the colour of the sand show the same thing, so the sound can be off. Rumble the worm is beaten in three stages with bells, times tables and a short note to read, and his golden bell then pulls sparks close to your child on every trail. Chapter 9 is a castle to escape from, with no lives. They look at things, carry them in a bag and work out what opens what. If they are stuck, Moss gives three hints, and hints never cost a star. When Sir Clank the knight comes, they hide, and being caught only costs a little time. After two accidents in one place, Moss offers to carry them past it. If it is a sum or a sign, they answer questions first.' }),
     ...(st().desert ? [] : [el('h3', { textContent: 'Skip ahead' }), el('p', { textContent: `${['', 'The Crystal Caves open', 'The Fire Fields open', 'The Misty Marsh opens', 'The Snowy Mountain opens', 'The Sky Islands open', 'The Deep Blue Bay opens', 'The Whispering Desert opens', 'The castle opens'][at]} when Chapter ${at} is finished. You can skip ahead to try the next chapter now.` }),
       el('button', { className: 'soft', textContent: `Skip to Chapter ${at + 1}`, onclick: () => { if (busy) return; const to = [0, true, 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert', 'castle'][at]; st()[['', 'done', 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert'][at]] = true; S.skip(at); S.save(); log.add('skip', { to: at + 1 }); dress(); shut(); if (at === 8) { if (!$('title').hidden) enter(); return enterCastle(false); } walk('main-0', false, null, to); } })]),
-    el('p', { textContent: 'Progress and the play notes are saved only in this browser on this device. Nothing is sent anywhere unless you share the play report yourself.' }),
+    el('p', { textContent: 'Progress and the play notes are saved only in this browser on this device. Nothing is sent anywhere unless you share the play report yourself, or turn on sending above.' }),
     el('button', { className: 'soft', textContent: 'Clear the play notes', onclick: e => { if (e.target.sure) { log.clear(); grownups(); } else { e.target.sure = true; e.target.textContent = 'Tap again to clear the play notes'; } } }));
 }
 // What the play log shows, in a few lines, and a way to share all of it.
@@ -492,7 +493,22 @@ function playNotes() {
     s.well.length ? el('b', { textContent: 'Going well' }) : null, s.well.length ? top(s.well, percent) : null, s.hard.length ? el('b', { textContent: 'Finding it hard' }) : null, s.hard.length ? top(s.hard, percent) : null,
     s.plays && !s.well.length && !s.hard.length ? el('p', { textContent: 'It takes about five answers in a skill to see how it is going.' }) : null, s.lost.length ? el('b', { textContent: 'Where most lives were lost' }) : null, s.lost.length ? top(s.lost, ([k, n]) => `${k} (${n})`) : null,
     el('p', { textContent: 'The play report has every answer, how long it took, where lives were lost and what was read. It has no name in it. Share it with Claude to shape the next version.' }),
-    el('div', { className: 'row' }, navigator.share ? el('button', { className: 'main', textContent: 'Share play report', onclick: share }) : null, el('button', { className: navigator.share ? '' : 'main', textContent: 'Copy play report', onclick: copy })), done, box].filter(Boolean);
+    el('div', { className: 'row' }, navigator.share ? el('button', { className: 'main', textContent: 'Share play report', onclick: share }) : null, el('button', { className: navigator.share ? '' : 'main', textContent: 'Copy play report', onclick: copy })), done, box, sending()].filter(Boolean);
+}
+// Lets a grown-up have the play notes sent to their own private Google Sheet. The address is never shown again after it is typed in.
+function sending() {
+  const box = el('div', { id: 'sending' }), say = el('p', { className: 'ask', hidden: true, role: 'status' }), tell = t => { say.textContent = t; say.hidden = false; };
+  const busyWith = async (b, f) => { b.disabled = true; tell('Sending...'); const t = await f(); b.disabled = false; return t; };
+  const draw = () => {
+    const s = sender.status(), url = el('input', { type: 'url', placeholder: 'https://script.google.com/...', autocomplete: 'off', spellcheck: false }); url.setAttribute('aria-label', 'Address of your Sheet'); say.hidden = true;
+    box.replaceChildren(el('h3', { textContent: 'Send play reports by itself' }), ...(s ? [
+      el('p', { textContent: `On. ${s.at ? `Last sent ${new Date(s.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.` : ''}${s.failed ? ' The last try didn\'t arrive. The game keeps the notes and tries again by itself.' : ''}` }),
+      el('div', { className: 'row' }, el('button', { textContent: 'Send now', onclick: async e => { const ok = await busyWith(e.target, () => sender.send(true)); draw(); tell(ok ? 'Sent!' : 'That didn\'t arrive. The game will try again by itself.'); } }), el('button', { textContent: 'Stop sending', onclick: () => { sender.stop(); draw(); } })), say
+    ] : [
+      el('p', { textContent: 'Off. If you have set up a private Google Sheet for the play reports, paste the address of its script here. New play notes then go there by themselves, with no name in them.' }), url,
+      el('div', { className: 'row' }, el('button', { textContent: 'Turn on sending', onclick: async e => { const wrong = await busyWith(e.target, () => sender.start(url.value)); if (wrong) return tell(wrong); draw(); tell('It works! The play notes are in your Sheet.'); } })), say]));
+  };
+  draw(); return box;
 }
 
 // Small pictures on the buttons of the castle blocks.

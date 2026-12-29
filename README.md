@@ -8,9 +8,20 @@ It is a plain website with no build step. From this folder, run `python3 -m http
 
 Slide the left thumb to run, tap Jump, and drag elsewhere to look around. On a computer, use the arrow keys and the space bar.
 
-Progress is saved only in the browser on that device. There are no accounts or ads, and nothing is sent anywhere.
+Progress is saved only in the browser on that device. There are no accounts or ads, and nothing is sent anywhere unless a grown-up turns that on.
 
 The game also keeps play notes on the device: each answer, how long it took, where lives were lost and what was read. They never hold the scout's name. Under "For grown-ups" there is a short summary, and a grown-up can share or copy the whole play report by hand, or clear it.
+
+## Send play reports by itself
+
+This is off unless a grown-up turns it on. The notes then go to that grown-up's own private Google Sheet, when the game opens, every five minutes, and when the game is left. Without internet they wait on the device.
+
+1. Open the Google Sheet that should hold the reports. Choose Extensions > Apps Script.
+2. Replace what is there with [`tools/report-inbox.gs`](tools/report-inbox.gs) and save.
+3. Choose Deploy > New deployment > Web app. Set "Execute as" to "Me" and "Who has access" to "Anyone". Deploy, allow access, and copy the web app address.
+4. In the game, open Menu > For grown-ups, paste the address under "Send play reports by itself" and tap "Turn on sending".
+
+Do this in the same place the child plays, because Safari and the Home Screen icon keep separate notes. Anyone with the address can add rows to the Sheet, but can't read it. Keep the address private, and never put it in this repository.
 
 ## Where things are
 
@@ -46,10 +57,14 @@ The game also keeps play notes on the device: each answer, how long it took, whe
 | `js/ui.js` | Panels, tap-a-word help, speech and sounds |
 | `js/log.js` | The play notes: what is kept, and for how long |
 | `js/report.js` | The summary for grown-ups and the play report, made from the play notes |
+| `js/send.js` | Sends the play notes to a grown-up's own Google Sheet, if they turn that on |
+| `tools/report-inbox.gs` | The script that goes in that Sheet |
 | `js/save.js` | Saving, and the results shown under "For grown-ups" |
 
 ## Test it
 
 `node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Plans `e` and `f` go through the Crystal Caves, on the normal and the hard trail, and `g` and `h` do the same in the Fire Fields. Plans `k` and `l` take the two ways across the Misty Marsh, on the normal and the hard trail, `m` and `n` do the same up the Snowy Mountain, `o` and `p` over the Sky Islands, `q` and `r` through the Deep Blue Bay, and `s` and `t` across the Whispering Desert. Add `boots` to play with the giant's boots on. Plan `i` guesses, and checks that guessing never gets past a sum or a clue puzzle. Plan `j` does awkward things, such as pausing on a ride, turning back, skipping a chapter and closing the game half way. Plan `log` checks the play notes and the play report. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. `node tests/castle.cjs` does the same for Chapter 9: add `hard`, `wrong` for a mistake at every puzzle, `portrait`, or `chests` to open the hidden chests instead. `node tests/checks.cjs` is quick, and checks that no path has a hidden hole, that the clue comes back after a wrong star, and that the picture gets less sharp only when that makes the game faster. All three need [Playwright](https://playwright.dev).
+
+`node tests/send.cjs` checks that play notes reach a grown-up's Sheet, with a pretend Sheet on this computer.
 
 The 3D library is [three.js](https://threejs.org) 0.170.0 (MIT licence, in `vendor/`). All the art and music is original and made by the code.

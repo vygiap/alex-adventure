@@ -44,8 +44,8 @@ const LINE = {
 };
 const line = (e, from) => `+${two(Math.floor((e.t - from) / 60))}:${two((e.t - from) % 60)} ${(LINE[e.e] || (() => JSON.stringify(e)))(e)}`;
 
-// The whole report, as plain text. The newest plays come first, and the oldest are left out when it gets too long.
-export function report() {
+// The first half of the report: everything except the plays themselves.
+export function head() {
   const s = summary(), st = state, list = (title, l, f = ([k, n]) => `- ${k}: ${n}`) => l.length ? ['', title, ...l.slice(0, 12).map(f)] : [];
   const out = ['THE EMBER TRAIL: PLAY REPORT', `Made ${when(Date.now() / 1000)}`, '',
     `Chapters finished: ${['done', 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert', 'castle'].flatMap((k, i) => st[k] && !st.skipped.includes(i + 1) ? [i + 1] : []).join(', ') || 'none'}${st.skipped.length ? `. Skipped: ${st.skipped.join(', ')}` : ''}`,
@@ -55,7 +55,12 @@ export function report() {
     ...list('First answers for each skill, weakest first', s.skills, k => `- ${k.name}: ${k.right} of ${k.of} right${k.secs ? `, usually ${k.secs}s` : ''}${k.heard ? `, Read to me ${k.heard} times` : ''}`),
     ...list('Questions missed most', s.missed), ...list('Where lives were lost', s.lost), ...list('What cost the lives', s.causes), ...list('Words tapped for help', s.words), ...list('Parts that ran slowly', s.slow)];
   const old = Object.entries(st.log); if (old.length) out.push('', 'ALL ANSWERS SINCE THE GAME BEGAN (every try, also from before this log)', ...old.map(([k, v]) => `- ${skill(k)}: ${v.right} right, ${v.wrong} wrong`));
-  let size = 0, left = 0; const plays = log.plays().reverse().map(p => [`PLAY ${when(p[0].t)}, ${mins(span(p))}`, ...p.map(e => line(e, p[0].t))].join('\n'));
+  return out.join('\n');
+}
+export const playText = p => [`PLAY ${when(p[0].t)}, ${mins(span(p))}`, ...p.map(e => line(e, p[0].t))].join('\n');
+// The whole report, as plain text. The newest plays come first, and the oldest are left out when it gets too long.
+export function report() {
+  const out = [head()]; let size = 0, left = 0; const plays = log.plays().reverse().map(playText);
   for (const p of plays) { if (left || size && size + p.length > LONG) { left++; continue; } size += p.length; out.push('', p); }
   if (left) out.push('', `${left} older play${left === 1 ? ' is' : 's are'} not shown.`);
   return out.join('\n') + '\n';

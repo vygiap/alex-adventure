@@ -1,4 +1,4 @@
-// The play log: what happened in each play, kept only in this browser. Nothing is sent anywhere. A grown-up can share it by hand.
+// The play log: what happened in each play, kept only in this browser. A grown-up can share it by hand, or have it sent to their own Google Sheet (send.js).
 // It never holds the scout's name, or anything else that was typed, except numbers.
 const KEY = 'ember-trail-log-1', MAX = 4000, BREAK = 600; // A pause of ten minutes starts a new play.
 let list = [], timer = 0, away = 0, hidden = 0;
