@@ -63,6 +63,18 @@ Do this in the same place the child plays, because Safari and the Home Screen ic
 | `tools/report-inbox.gs` | The script that goes in that Sheet |
 | `js/save.js` | Saving, and the results shown under "For grown-ups" |
 
+## Survival Island
+
+A second game, in the `island` folder, on its own page. Each day has three signs. The player says what the night will bring, picks the two signs that prove it, and spends four suns on jobs. Then the night tests the camp. It has its own save (`ember-island-1`) and shares the play notes with The Ember Trail.
+
+| File | What is in it |
+| --- | --- |
+| `island/js/days.js` | All the words and sums: nights, signs, jobs, clues and letters |
+| `island/js/main.js` | What happens each day, the panels and the buttons |
+| `island/js/scene.js` | The island in 3D: the beach, the camp, the wind, the frost and the sea |
+
+`node tests/island.cjs right` plays it with the real controls. `wrong`, `none` and `resume` play with mistakes, with no jobs, and with the game closed again and again. Add `portrait` for an iPad held upright.
+
 ## Test it
 
 `node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Plans `e` and `f` go through the Crystal Caves, on the normal and the hard trail, and `g` and `h` do the same in the Fire Fields. Plans `k` and `l` take the two ways across the Misty Marsh, on the normal and the hard trail, `m` and `n` do the same up the Snowy Mountain, `o` and `p` over the Sky Islands, `q` and `r` through the Deep Blue Bay, and `s` and `t` across the Whispering Desert. Add `boots` to play with the giant's boots on. Plan `i` guesses, and checks that guessing never gets past a sum or a clue puzzle. Plan `j` does awkward things, such as pausing on a ride, turning back, skipping a chapter and closing the game half way. Plan `log` checks the play notes and the play report. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. `node tests/castle.cjs` does the same for Chapter 9: add `hard`, `wrong` for a mistake at every puzzle, `portrait`, or `chests` to open the hidden chests instead. `node tests/checks.cjs` is quick, and checks that no path has a hidden hole, that the clue comes back after a wrong star, and that the picture gets less sharp only when that makes the game faster. All three need [Playwright](https://playwright.dev).

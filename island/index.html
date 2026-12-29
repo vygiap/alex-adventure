@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Survival Island</title>
+<meta name="claude:search" content="A children's reading and maths survival game in a 3D world made of blocks. The player is washed up on an island, reads three signs each morning, predicts what the night will bring, picks the two clues that prove it, and spends four suns on jobs such as building a wind wall or stacking firewood. Then the night tests the camp. Sunny beach colours, with music. Also: survival game, weather prediction game, camp building.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Survival Island">
+<meta name="theme-color" content="#1b6f8a">
+<link rel="icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="island.css">
+</head>
+<body class="island">
+<div id="sky"></div><div id="skynight"><i id="moon"></i></div>
+<canvas id="view" aria-label="A beach with a small camp. Walk around to read the signs."></canvas>
+<div id="edge"></div>
+<div id="hud" hidden>
+  <button id="goal"><small>Your goal</small><span id="goaltext"></span></button>
+  <div id="tally"><span id="day"></span><span id="suns" role="img"></span></div>
+  <nav><button id="bjobs" hidden>Jobs</button><button id="bsigns" hidden>Signs</button><button id="bguide">Guide</button><button id="bmenu">Menu</button></nav>
+</div>
+<div id="pad" hidden>
+  <b id="sticktip" hidden>Slide here to run</b><div id="zone"><div id="base"><div id="knob"></div></div></div>
+  <button id="jump">Jump</button>
+  <button id="act" hidden><small></small><b></b></button>
+  <div id="pins" hidden></div>
+</div>
+<div id="caption" hidden></div>
+<div id="frost"></div>
+<div id="fade"></div>
+<section id="panel" hidden aria-live="polite"></section>
+<section id="notes" hidden></section>
+<div id="toast" hidden></div>
+<div id="word" hidden></div>
+<main id="title">
+  <div class="card">
+    <h1>Survival Island</h1>
+    <p>Read the signs. Get ready. Then night comes.</p>
+    <div id="titlebuttons"><p>Finding the beach…</p></div>
+  </div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
