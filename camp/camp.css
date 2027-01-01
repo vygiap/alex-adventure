@@ -13,4 +13,8 @@
 #act.off{opacity:.55;background:linear-gradient(0deg,var(--gold) calc(var(--full,1)*100%),#fff 0)}.camp #act{width:120px;height:120px;right:calc(48px + env(safe-area-inset-right,0px))}.camp #act small:not(:empty){right:130px}
 .camp.night #edge{background:radial-gradient(circle at 50% 46%,#0000 44%,#0a102a77)}
 .camp #caption{z-index:3}
+/* In a raid the words go low, so that they never hide the paths. */
+.camp.raiding #toast{top:auto;bottom:calc(36px + var(--safe-b))}
+.arrow{position:fixed;left:0;top:0;width:44px;height:44px;z-index:1;background:var(--gold);clip-path:polygon(0 12%,100% 50%,0 88%,24% 50%);pointer-events:none}.arrow[hidden]{display:none}.arrow.red{background:#ff3b1f}
 @media(orientation:portrait){.signs.two{grid-template-columns:1fr}.path b{font-size:20px}.path{padding:6px 12px 6px 8px}.path .ic{width:38px;height:38px}#panel.predict .jobs{grid-template-columns:1fr}#panel.predict .jobs button{min-height:0;grid-template-columns:auto 1fr;justify-items:start;align-items:center;column-gap:16px;text-align:left}#panel.predict .jobs .ic{grid-row:1/3}}
+@media(orientation:portrait){.camp.raiding #toast{bottom:calc(330px + var(--safe-b))}}

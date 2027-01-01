@@ -4,7 +4,7 @@ import { Giant, ROWS } from './giant.js';
 import { PATHS, GANGS, TRICKS, MISSED, WHERE, FIRST, GIFTS, SECRETS, SORRY, SCARVES, wallSum, trickSum, nextRound, another, weakRow } from './raids.js';
 import { ICONS } from './icons.js';
 import { Player, Controls } from '../../js/player.js';
-import { $, el, open as openPanel, close as closePanel, talk, speak, play, toast, storyText, words, hideWord, hush, useWorld, music, wakeSound, setMusic } from '../../js/ui.js';
+import { $, el, open as openPanel, close as closePanel, speak, play, toast, storyText, words, hideWord, hush, useWorld, music, wakeSound, setMusic } from '../../js/ui.js';
 import { count } from '../../js/build.js';
 import { shuffle } from '../../js/chance.js';
 import * as Ember from '../../js/save.js';
@@ -34,6 +34,12 @@ const listen = text => el('button', { textContent: 'Read to me', onclick: () => 
 const caption = (t, ...more) => { $('caption').replaceChildren(el('span', { textContent: t }), ...more); $('caption').hidden = false; }, quiet = () => { $('caption').hidden = true; };
 const say = async (t, ms) => { caption(t); await wait(ms); };
 const OVER = { at: [16.5, 0, 14.5], d: 31, pitch: .92, tall: 1.6 };
+
+// Speech, one short thought at a time, with the face of who is speaking.
+async function talk(lines) {
+  const t = log.clock(); for (const [who, text] of lines) await new Promise(done => { const p = open(el('div', { className: 'who' }, icon(who.toLowerCase()), el('b', { textContent: who })), storyText({ text: [text] }), el('div', { className: 'row' }, listen(text), el('button', { className: 'main', textContent: 'Next', onclick: () => { play('tap'); hush(); done(); } }))); p.classList.add('talk'); world.inset = [0, 0]; });
+  log.add('read', { what: `what ${lines[0][0]} said`, words: log.count(lines.map(l => l[1]).join(' ')), secs: log.clock() - t }); close();
+}
 
 // --- the top of the screen, and the lights to walk to -----------------------------------------
 const WHO = { kip: 'Kip', wren: 'Wren', moss: 'Moss' }, REPORT = { kip: 0, wren: 1 };
@@ -72,22 +78,24 @@ function moveTags() { for (const t of tags) { const [x, y] = world.screen(...t.a
 // He puts each of the two reports on the path that it closes. His proof is his plan: nobody tells him if it is right, the raid does.
 // fix: after a raid that went wrong, only the report that he misread moves.
 function plan(fix = []) {
-  const t = log.clock(), ids = ['kip', 'wren'], r = raid(); world.view = { ...OVER }; let on = fix.length ? fix[0] : S.put.indexOf(null) < 0 ? 0 : S.put.indexOf(null); game.fix = fix;
+  const t = log.clock(), ids = ['kip', 'wren'], r = raid(); world.view = { ...OVER }; let on = fix.length ? fix.find(i => !S.put[i]) ?? -1 : S.put.indexOf(null), hint = ''; game.fix = fix; if (on < 0 && S.put[0] === S.put[1]) on = fix.length ? fix.at(-1) : 1;
   return new Promise(done => {
     const show = () => {
       const both = S.put.every(Boolean), same = both && S.put[0] === S.put[1], free = Object.keys(PATHS).filter(p => !S.put.includes(p)); world.cross([...new Set(S.put.filter(Boolean))]);
-      const text = same ? `Both reports are on ${PATHS[S.put[0]].by}. Two paths are still open. Read them again.` : both ? `Only ${PATHS[free[0]].by} is open. They will come that way.` : fix.length ? `Read ${WHO[ids[on]]}'s report again. Where will they NOT go? Tap that path.` : `Read ${WHO[ids[on]]}'s report. Where will they NOT go? Tap that path.`;
-      const p = open(el('div', { className: 'signs two' }, ...ids.map((id, i) => { const c = reportCard(id, fix.length && !fix.includes(i) ? {} : { onclick: () => { play('tap'); on = i; show(); } }); c.classList.toggle('on', i === on && !(both && !same && !fix.length)); if (S.put[i]) c.append(el('em', { textContent: `Not ${PATHS[S.put[i]].by}` })); return c; })), el('p', { className: 'ask', textContent: text }),
-        el('div', { className: 'row' }, listen(`${WHO[ids[on]]} says: ${textOf(ids[on])} ${text}`), el('button', { className: 'main', textContent: both && !same ? `Build at ${PATHS[free[0]].by}` : 'Build a wall', disabled: !both || same, onclick: sure })));
+      const text = hint || (same ? `Both reports are on ${PATHS[S.put[0]].by}. Two paths are still open. Read them again.` : both && on < 0 ? `Only ${PATHS[free[0]].by} is open. They will come that way.` : fix.length ? `Read ${WHO[ids[on]]}'s report again. Where will they NOT go? Tap that path.` : `Read ${WHO[ids[on]]}'s report. Where will they NOT go? Tap that path.`); hint = '';
+      const p = open(el('div', { className: 'signs two' }, ...ids.map((id, i) => { const c = reportCard(id, fix.length && !fix.includes(i) ? {} : { onclick: () => { play('tap'); on = i; show(); } }); c.classList.toggle('on', i === on); if (S.put[i]) c.append(el('em', { textContent: `Not ${PATHS[S.put[i]].by}` })); return c; })), el('p', { className: 'ask', textContent: text }),
+        el('div', { className: 'row' }, listen(`${(on < 0 ? ids : [ids[on]]).map(id => `${WHO[id]} says: ${textOf(id)}`).join(' ')} ${text}`), el('button', { className: 'main', textContent: both && !same ? `Build at ${PATHS[free[0]].by}` : 'Build a wall', disabled: !both || same, onclick: sure })));
       p.classList.add('quiz', 'low'); requestAnimationFrame(() => { if (p.classList.contains('low')) world.inset = [0, p.getBoundingClientRect().height]; });
       pinTags(Object.entries(PATHS).map(([k, v]) => { const shutBy = ids.filter((_, i) => S.put[i] === k), e = el('button', { className: 'path' + (shutBy.length ? ' shut' : both && !same ? ' free' : ''), onclick: () => pickPath(k) }, icon(k), el('b', { textContent: v.name }), el('small', { textContent: shutBy.length ? `Closed by ${shutBy.map(i => WHO[i]).join(' and ')}` : both && !same ? 'Open' : `${v.w} blocks wide` })); return { e, at: () => [WAY[k].out[0] - WAY[k].dir[0] * .5, .2, WAY[k].out[1] - WAY[k].dir[1] * (k === 'forest' ? -.5 : .5)] }; }));
     };
-    const pickPath = k => { if ($('panel').inert) return; play('place'); S.put[on] = k; save(); if (!fix.length) { const n = S.put.indexOf(null); if (n >= 0) on = n; else if (S.put[0] !== S.put[1]) on = 1; } show(); };
+    const pickPath = k => { if ($('panel').inert) return;
+      if (on < 0) { play('tap'); const i = S.put.indexOf(k); if (i < 0) hint = `${PATHS[k].name} is open. Tap the red button to build there.`; else if (!fix.length || fix.includes(i)) on = i; return show(); }
+      play('place'); S.put[on] = k; save(); const n = S.put.indexOf(null); on = n >= 0 ? n : S.put[0] === S.put[1] ? on : -1; show(); };
     const sure = async () => {
       const ok = S.put.every((p, i) => p === r.closed[i]), free = Object.keys(PATHS).find(p => !S.put.includes(p)); play('check');
       log.add('answer', { skill: 'clues', ok, go: fix.length ? 1 : 0, clue: ids.map(textOf).join(' '), ask: 'Which path is still open?', right: PATHS[r.path].name, said: PATHS[free].name, secs: log.clock() - t, why: 'Defend the Camp' });
       if (fix.length && !ok) { // Still not right: a new report about the same path, so that he reads again and doesn't just try the next path.
-        const i = fix.find(i => S.put[i] !== r.closed[i]); r.say[i] = another(r.closed[i], r.say[i]); S.put[i] = null; fix = [i]; game.fix = fix; on = i; save(); show(); toast(`That was not it. ${WHERE[r.closed[i]]} Here is a new report.`, 7000, 'bad'); play('no'); return;
+        fix = S.fix = game.fix = [0, 1].filter(i => S.put[i] !== r.closed[i]); for (const i of fix) { r.say[i] = another(r.closed[i], r.say[i]); S.put[i] = null; } on = fix[0]; save(); show(); toast(`That was not it. ${fix.map(i => WHERE[r.closed[i]]).join(' ')} ${fix.length > 1 ? 'Here are new reports.' : 'Here is a new report.'}`, 8000, 'bad'); play('no'); return;
       }
       S.open = free; S.phase = 'build'; save(); note(`closed ${S.put.join(' and ')}, builds at ${free}`); pinTags([]); close(); done();
     };
@@ -128,11 +136,11 @@ function raise(slots, under, W) {
 async function chooseTrick(again) {
   busy = true; const r = raid(), right = GANGS[r.gang].trick, t = log.clock(); world.view = { ...OVER, d: 26 };
   for (let go = again ? 1 : 0; ; go++) {
-    const k = await new Promise(done => { const text = go ? 'That did not stop them. Read Moss\'s report again. Which trick works?' : 'Which trick will stop them?', list = Object.entries(TRICKS); for (let i = 0; i < S.no % 3; i++) list.push(list.shift());
+    const k = await new Promise(done => { const text = go ? 'That did not stop them. What does Moss say that they do? Which trick works?' : 'Which trick will stop them?', list = Object.entries(TRICKS); for (let i = 0; i < S.no % 3; i++) list.push(list.shift());
       const p = open(reportCard('moss'), el('p', { className: 'ask', textContent: text }), el('div', { className: 'jobs' }, ...list.map(([k, v]) => el('button', { onclick: () => { play('tap'); done(k); } }, icon(k), el('b', { textContent: v.name }), el('span', { textContent: v.text })))), el('div', { className: 'row' }, listen(`${textOf('moss')} ${text} ${list.map(([, v]) => `${v.name}. ${v.text}`).join(' ')}`))); p.classList.add('quiz', 'predict'); });
     log.add('answer', { skill: 'infer', ok: k === right, go, clue: textOf('moss'), ask: 'Which trick will stop them?', right: TRICKS[right].name, said: TRICKS[k].name, secs: log.clock() - t, why: 'Defend the Camp' }); S.trick = k; if (!again || k === right) break; play('no');
   }
-  note(`trick: ${S.trick}`); world.view = { ...WAY[S.open].look, d: 19 }; if (S.trick !== 'drum') { const q = trickSum(r, S.trick); await sum(q); S.kit = q.need; } else S.kit = 1;
+  note(`trick: ${S.trick}`); world.view = { ...WAY[S.open].look, d: 21, pitch: .95 }; if (S.trick !== 'drum') { const q = trickSum(r, S.trick); await sum(q); S.kit = q.need; } else S.kit = 1;
   close(); world.rigUp(S.trick, S.open, S.kit); play('badge'); if (S.trick === 'drum') world.view = { at: [DRUM[0], 1, DRUM[1]], d: 13, pitch: .6 }; await wait(1700); world.view = null; S.phase = 'ready'; save(); busy = false;
 }
 
@@ -149,6 +157,8 @@ async function prepare() {
 
 // --- the raid ------------------------------------------------------------------------------------------
 const wallOk = () => S.open === raid().path, trickOk = () => boss() || S.trick === GANGS[raid().gang].trick;
+// Where the water is, they get wet feet.
+const feet = (x, z) => { const y = ground(x, z); return y < 0 ? -.3 : y; };
 const along = (p, off) => WAY[p].along === 'z' ? [0, off] : [off, 0];
 // A raccoon that wants food: in through a bush at the end of the wall, or straight down an open path, to the table, and back.
 function sneakIn(sp, at, side) {
@@ -157,11 +167,12 @@ function sneakIn(sp, at, side) {
 }
 function helper(i, n) { const p = raid().path, w = WAY[p], wide = PATHS[p].w, col = i % 4, row = Math.floor(i / 4), off = (col - 1.5) * (wide - 1.6) / 3, d = 1.3 + row * .9, hold = w.wall.map((v, k) => v - w.dir[k] * d + along(p, off)[k]); return { at: .2 + i * .22, sp: 4, way: [w.from.map((v, k) => v + along(p, off)[k]), hold], kind: 'held', i }; }
 const SCARF = { run: 0xe23b3b, stack: 0x3f7fe0, sneak: 0x8a5fc0, boss: 0xffd23f };
-function ofKind(q) { const c = world.pack.add({ x: q.way[0][0], z: q.way[0][1], y: Math.max(0, ground(...q.way[0])), sp: q.sp, way: q.way, k: 1 + Math.random() * 5, leg: 1, kind: q.kind, i: q.i, mode: 'in', move: true, scarf: SCARF[raid().gang], seen: raid().gang === 'sneak' && !(wallOk() && trickOk()) ? .3 : raid().gang === 'sneak' && q.kind === 'held' ? .25 : 1 }); R.list.push(c); return c; }
+function ofKind(q) { const c = world.pack.add({ x: q.way[0][0], z: q.way[0][1], y: feet(...q.way[0]), sp: q.sp, way: q.way, home: q.way.slice(1, -1).reverse(), k: 1 + Math.random() * 5, leg: 1, kind: q.kind, i: q.i, mode: 'in', move: true, scarf: SCARF[raid().gang], seen: raid().gang === 'sneak' && !(wallOk() && trickOk()) ? .3 : raid().gang === 'sneak' && q.kind === 'held' ? .25 : 1 }); R.list.push(c); return c; }
 function flee(c, sp = 6) {
   if (c.basket) { c.basket = false; const b = world.baskets.find(b => b === c.took); if (b) { b.visible = true; world.burst(b.position.x, 1, b.position.z, [0xffc247, 0xffffff], 8); } c.took = null; hud(); } world.unmark('c' + c.id);
-  const w = WAY[raid().path], inside = (c.x - w.wall[0]) * w.dir[0] + (c.z - w.wall[1]) * w.dir[1] > 0; c.mode = 'flee'; c.hands = 1; c.sp = sp; c.move = true; c.tip = 0; c.seen = 1; c.size = 1; const gone = w.from; c.leg = 0; c.way = inside ? (c.kind === 'thief' ? [...c.way].slice(1, -1).reverse() : []).concat([gone]) : [gone];
-  if (inside && c.way.length > 2) { let best = 0, bd = 99; c.way.forEach((p, i) => { const d = Math.hypot(p[0] - c.x, p[1] - c.z); if (d < bd) { bd = d; best = i; } }); c.leg = Math.min(best, 0); }
+  const w = WAY[raid().path], inside = (c.x - w.wall[0]) * w.dir[0] + (c.z - w.wall[1]) * w.dir[1] > 0; c.mode = 'flee'; c.hands = 1; c.sp = sp; c.move = true; c.tip = 0; c.seen = 1; c.size = 1; const gone = w.from; c.leg = 0; c.way = inside && c.kind === 'thief' ? [...c.home, gone] : [gone];
+  // The way out starts at the first place that is further out than where it stands now.
+  const out = p => (p[0] - c.x) * w.dir[0] + (p[1] - c.z) * w.dir[1] < .2; while (c.leg < c.way.length - 1 && !out(c.way[c.leg])) c.leg++;
 }
 function shoo() {
   const c = near?.coon; if (!c || charge > 0) return; charge = CHARGE; world.glowAt = { x: player.x, z: player.z, t: .5 }; play('zap'); world.burst(c.x, c.y + 1, c.z, [0xfff0a8, 0xffffff], 12); const had = c.basket; flee(c); R.shooed++; near = null; toast(had ? 'You saved that basket!' : 'Shoo! Away it goes!', 1800, 'good');
@@ -172,8 +183,8 @@ async function fight() {
   busy = true; mode = 'raid'; world.view = null; $('toast').hidden = true; world.unmark(); const r = raid(), g = r.gang, good = wallOk() && trickOk();
   await fade(() => { rebuild(); world.cross([]); player.put(MID[0], .05, 20); player.turn = Math.PI; world.put('moss', 14.8, 20.4); world.put('kip', 19.8, 23); world.put('wren', 12, 12.8); world.setNight(.62, true); world.view = { ...WAY[r.path].look, d: 21, pitch: .88 }; });
   music.play(boss() ? 'giant' : 'nightrun'); if (boss() && S.rows) return bossFight(); R = { t: 0, list: [], queue: [], lost: 0, shooed: 0, hold: false, ids: 0, good }; charge = 0;
-  const total = Math.min(24, g === 'run' ? r.sum.n : boss() ? 16 : 12);
-  if (wallOk()) { const held = boss() ? 16 : trickOk() ? total - 3 : 4; for (let i = 0; i < held; i++) R.queue.push(helper(i, held)); if (!boss()) { const slips = trickOk() ? 3 : 10; for (let i = 0; i < slips; i++) sneakIn(trickOk() ? 2.5 : 3.2, trickOk() ? 5 + i * 5 : 4 + i * 1.1, i % 2); } if (g === 'stack' && trickOk()) R.hold = true; }
+  const slips = trickOk() ? Math.min(6, 2 + S.no) : 10, total = Math.min(24, g === 'run' ? r.sum.n : boss() ? 16 : 12);
+  if (wallOk()) { const held = boss() ? 16 : trickOk() ? total - slips : 4; for (let i = 0; i < held; i++) R.queue.push(helper(i, held)); if (!boss()) { for (let i = 0; i < slips; i++) sneakIn(trickOk() ? Math.min(3, 2.4 + S.no * .1) : 3.2, trickOk() ? 4 + i * 4.4 : 4 + i * 1.1, i % 2); } if (g === 'stack' && trickOk()) R.hold = true; }
   else for (let i = 0; i < 12; i++) sneakIn(3.6, .5 + i * .6);
   hud(); aim('Watch the path!'); await say(wallOk() ? boss() ? 'Here they come, all together!' : `Here they come, from ${PATHS[r.path].by}!` : `Oh no! They are coming from ${PATHS[r.path].by}!`, wallOk() ? 3400 : 1900); quiet();
   if (boss() && wallOk()) { await say('Your wall is too high for them!', 2800); R.list.forEach(c => { c.hands = 1; }); await say('But look! They climb up on each other…', 2600); quiet(); world.pack.clear(); R = null; return bossFight(); }
@@ -187,9 +198,9 @@ function raidStep(dt) {
   R.t += dt; const g = raid().gang, good = R.good; charge = Math.max(0, charge - dt);
   R.queue = R.queue.filter(q => { if (q.at > R.t || R.hold && q.kind === 'thief') return true; const c = ofKind(q); c.id = ++R.ids; if (q.kind === 'thief') c.first = R.ids; return false; });
   for (const c of R.list) {
-    const to = c.way[c.leg], y = Math.max(0, ground(c.x, c.z));
+    const to = c.way[c.leg], y = feet(c.x, c.z);
     if (/in|out|flee/.test(c.mode) && to) { const dx = to[0] - c.x, dz = to[1] - c.z, d = Math.hypot(dx, dz), s = Math.min(d, c.sp * dt); if (d > .01) { c.x += dx / d * s; c.z += dz / d * s; c.turn = Math.atan2(dx, dz); } c.move = true; c.y += (y - c.y) * Math.min(1, dt * 12); if (d <= s + .05) { c.leg++; if (c.leg >= c.way.length) arrive(c); } }
-    else if (c.mode === 'grab') { c.move = false; c.wait -= dt; if (c.wait <= 0) { const b = world.baskets.filter(b => b.visible).at(-1); if (b) { b.visible = false; c.took = b; c.basket = true; play('spark'); hud(); } c.mode = 'out'; c.way = [...c.way].reverse(); c.leg = 1; c.move = true; world.mark('c' + c.id, c.x, 2, c.z, 0xff5a3a); } }
+    else if (c.mode === 'grab') { c.move = false; c.wait -= dt; if (c.wait <= 0) { const b = world.baskets.filter(b => b.visible).at(-1); if (b) { b.visible = false; c.took = b; c.basket = true; play('spark'); hud(); } c.mode = 'out'; c.way = [...c.way].reverse(); c.leg = 1; c.move = true; world.mark('c' + c.id, c.x, 2, c.z, b ? 0xff3b1f : 0xffc247); } }
     else if (c.mode === 'held') {
       c.move = false; c.wait = (c.wait || 0) + dt; c.hands = Math.sin(R.t * 6 + c.k) > 0 ? 1 : 0;
       if (g === 'stack' && !(R.wobble > 0)) { const level = Math.floor(c.i / 4) % 3, w = WAY[raid().path], off = (c.i % 4 - 1.5) * (PATHS[raid().path].w - 1.6) / 3, [ax, az] = along(raid().path, off), k = Math.min(1, dt * 5); c.x += (w.wall[0] - w.dir[0] * 3.2 + ax - c.x) * k; c.z += (w.wall[1] - w.dir[1] * 3.2 + az - c.z) * k; c.y += (y + level * .88 - c.y) * k; }
@@ -197,14 +208,16 @@ function raidStep(dt) {
       else if (g === 'run' && c.net) { c.tip = -.3; c.roll = Math.sin(R.t * 9 + c.k) * .2; } else if (g === 'sneak' && good) { c.seen = Math.min(1, c.seen + dt * 1.6); if (c.wait > 2.4) flee(c, 5); }
       else c.y = y + Math.max(0, Math.sin(R.t * 7 + c.k * 2)) * .5;
     }
-    if (c.took && c.mode === 'out') { const m = world.marks['c' + c.id]; if (m) { m.position.x = c.x; m.position.z = c.z; m.userData.y = c.y + 2; } }
+    // A light over each raccoon that got in: yellow, and red when it has a basket.
+    if (c.kind === 'thief' && c.mode === 'in' && !c.lit && c.leg >= 2 && (c.x - WAY[raid().path].wall[0]) * WAY[raid().path].dir[0] + (c.z - WAY[raid().path].wall[1]) * WAY[raid().path].dir[1] > -.5) { c.lit = true; world.mark('c' + c.id, c.x, 2, c.z); play('stomp'); }
+    if (c.kind === 'thief' && c.mode !== 'flee') { const m = world.marks['c' + c.id]; if (m) { m.position.x = c.x; m.position.z = c.z; m.userData.y = c.y + 2; } }
     // Nets hang across the path, and lanterns light it up, before they reach the wall.
     if (good && c.kind === 'held' && c.mode === 'in') { const w = WAY[raid().path], left = (w.out[0] - c.x) * w.dir[0] + (w.out[1] - c.z) * w.dir[1]; if (g === 'run' && left < .3 && left > -1) { c.mode = 'held'; c.net = true; c.hands = 1; const n = world.nets[c.i % world.nets.length]; if (n) { n.userData.jolt = .5; c.x = n.position.x - w.dir[0] * (.3 + Math.random() * .4) + along(raid().path, (Math.random() - .5) * 1)[0]; c.z = n.position.z - w.dir[1] * (.3 + Math.random() * .4) + along(raid().path, (Math.random() - .5) * 1)[1]; c.y = ground(c.x, c.z) + .1 + Math.random() * .5; } play('bounce'); } if (g === 'sneak' && left < 2.5 + c.i % 3) { c.mode = 'held'; c.wait = 0; } }
   }
   if (R.wobble) R.wobble += dt;
   const thieves = R.list.some(c => c.kind === 'thief') || R.queue.length;
   if (!thieves && !R.over && !R.hold && R.t > 4) { R.over = true; for (const c of R.list) if (c.kind === 'held') flee(c); const d = R.done; if (d) { R.done = null; wait(700).then(d); } else R.over = false; }
-  if (R.t > 1 && !R.told && R.list.some(c => c.kind === 'thief' && c.leg >= 3) && !R.hold) { R.told = true; if (S.no < 3 || !R.good) toast('One got in! Run to it and tap Shoo.', 3500); }
+  if (R.t > 1 && !R.told && R.list.some(c => c.kind === 'thief' && c.leg >= 3) && !R.hold) { R.told = true; if (S.no < 3 || !R.good) toast(R.good ? 'One got in! Run to it and tap Shoo.' : 'They got in! Run to them and tap Shoo.', 3500); }
 }
 function arrive(c) {
   if (c.mode === 'in' && c.kind === 'held') { c.mode = 'held'; c.wait = 0; c.turn = Math.atan2(WAY[raid().path].dir[0], WAY[raid().path].dir[1]); return; }
@@ -231,7 +244,7 @@ async function bossFight() {
     }
   }
   busy = true; aim('You did it!'); giant.fall(); play('boom'); play('giggle'); world.shake = 1.4; await wait(2600); play('badge'); note(`the giant fell. Hit by ${R.hurt} pots`); S.won++; await say('The giant fell down into a big, giggling heap!', 3400); quiet();
-  if (S.won === 1) await talk(SORRY); R = null; S.phase = 'feast'; save(); await feast();
+  if (shownMs > 5000) note(`speed ${Math.round(shown / shownMs * 1000)} frames a second`); shown = shownMs = 0; if (S.won === 1) await talk(SORRY); R = null; S.phase = 'feast'; save(); await feast();
 }
 const clampX = x => Math.max(9.6, Math.min(23.6, x)), clampZ = z => Math.max(10.6, Math.min(23.6, z));
 // The clue stays on the screen, and every row has a button next to it.
@@ -250,15 +263,18 @@ async function feast() {
 
 // --- after the raid: footprints show which way they came, and a mistake can be put right at once ---------------
 async function after(good) {
-  const r = raid(), swapped = S.put.map((p, i) => p !== r.closed[i]), ids = ['kip', 'wren'], wrong = [0, 1].filter(i => swapped[i]); aim('See what happened'); await fade(() => { rebuild(); player.put(MID[0], .05, 21); world.view = { ...OVER }; world.cross(S.put.filter(Boolean)); world.steps(r.path); world.setNight(.3, true); }); music.play('camp'); play(good ? 'good' : 'no');
-  const head = good ? 'Your camp is safe!' : 'They got in!', came = `They came from ${PATHS[r.path].by}.`, food = S.food ? `You still have ${S.food} of ${BASKETS} baskets.` : 'They took every basket!';
+  const r = raid(), swapped = S.put.map((p, i) => p !== r.closed[i]), ids = ['kip', 'wren'], wrong = [0, 1].filter(i => swapped[i]); aim('See what happened'); await fade(() => { rebuild(); player.put(MID[0], .05, 21); world.view = { ...OVER }; world.cross(S.put.filter(Boolean)); world.steps(r.path, good); world.setNight(.3, true); }); music.play('camp'); play(good ? 'good' : 'no');
+  const head = good ? 'Your camp is safe!' : 'They got in!', came = `They came from ${PATHS[r.path].by}.`, food = S.food === BASKETS ? `All ${BASKETS} baskets are safe!` : S.food ? `You still have ${S.food} of ${BASKETS} baskets.` : 'They took every basket!';
   const more = !good && S.food < 6; if (more) { S.food = 6; }
   const why = good ? wrong.length ? 'Your wall was in the right place. But look: you mixed up the two reports.' : `${TRICKS[S.trick].good}` : !wallOk() ? wrong.length === 2 ? 'Both reports were on the wrong path. Read them again.' : `You closed ${PATHS[S.put[wrong[0]]].by}. ${WHO[ids[wrong[0]]]}'s report was not about ${PATHS[S.put[wrong[0]]].by}.` : `Your wall was in the right place! But ${TRICKS[S.trick].name.toLowerCase().replace('a big drum', 'the drum')} did not help. ${MISSED[r.gang]}`;
   await new Promise(done => { const cards = wrong.length ? el('div', { className: 'signs two' }, ...ids.map((id, i) => { const c = reportCard(id); c.classList.add(swapped[i] ? 'on' : 'dim'); if (good) c.append(el('em', { textContent: `Not ${PATHS[r.closed[i]].by}` })); return c; })) : null;
     const p = open(el('h2', { textContent: head }), el('p', { className: 'ask', textContent: `${came} ${food}` }), el('p', { className: 'do', textContent: why }), cards, good ? null : el('p', { className: 'result no', textContent: `${more ? 'Moss hid some more food in the tent. ' : ''}They are coming back! Fix your plan, fast.` }), el('div', { className: 'row' }, listen([head, came, food, why].join(' ')), el('button', { className: 'main', textContent: good ? 'Next' : 'Fix my plan', onclick: () => { play('tap'); done(); } }))); p.classList.add('quiz', 'low'); requestAnimationFrame(() => world.inset = [0, p.getBoundingClientRect().height]); });
-  close(); world.steps();
+  close(); world.steps(); world.cross([]);
   if (!good) { S.wave++; if (!wallOk()) { S.fix = wrong; for (const i of wrong) S.put[i] = null; world.tidy(); S.built = null; S.phase = 'plan'; } else S.phase = 'trick'; save(); return prepare(); }
-  if (S.gifts.length < 3) await gift(); const s = SECRETS[S.secrets]; if (s && S.round === 1) { world.view = { at: [16.5, .8, 19.5], d: 13, pitch: .5 }; S.secrets++; await talk(s); } await tomorrow();
+  if (S.gifts.length < 3) await gift(); S.phase = 'grown'; save(); await secret();
+}
+async function secret() {
+  const s = SECRETS[S.secrets]; if (s && S.round === 1) { world.view = { at: [16.5, .8, 19.5], d: 13, pitch: .5 }; S.secrets++; await talk(s); } await tomorrow();
 }
 async function gift() {
   const two = Object.keys(GIFTS).filter(k => !S.gifts.includes(k)).slice(0, 2);
@@ -277,7 +293,7 @@ function morning() { world.pack.clear(); world.view = null; world.setNight(0, tr
 async function start() {
   document.activeElement?.blur(); $('title').hidden = true; mode = 'play'; note(S.met ? 'came back to Defend the Camp' : 'started Defend the Camp'); rebuild(); morning(); hud(); lay();
   if (!S.met) { busy = true; await talk([['Moss', 'Raccoons want our food! They come every night.'], ['Moss', 'There are three paths to our camp. They only use one of them tonight.'], ['Moss', 'Listen to our scouts. Their reports tell us which path it is.']]); S.met = true; save(); busy = false; $('sticktip').hidden = false; toast('Walk to a yellow light. Then tap Listen.', 6000); hud(); }
-  if (S.phase === 'raid') return fight(); if (S.phase === 'feast') return feast(); if (S.phase === 'after') return after(wallOk() && trickOk()); if (S.phase !== 'reports') return prepare();
+  if (S.phase === 'raid') return fight(); if (S.phase === 'feast') return feast(); if (S.phase === 'after') return after(wallOk() && trickOk()); if (S.phase === 'grown') { busy = true; return secret(); } if (S.phase !== 'reports') return prepare();
 }
 const HOME = location.pathname.includes('/camp/') ? '../' : null; // A preview has no other game to go back to.
 function title() {
@@ -300,11 +316,18 @@ $('act').addEventListener('pointerdown', e => { e.preventDefault(); act(); }); a
 $('bsigns').onclick = () => { if (!busy) reports(); }; $('bguide').onclick = () => { if (!busy) guide(); }; $('bmenu').onclick = () => { if (!busy) menu(); }; $('goal').onclick = () => { if (!frozen()) toast($('goaltext').textContent, 3000); };
 document.addEventListener('gesturestart', e => e.preventDefault());
 
+// Arrows at the edge of the screen show where a raccoon is that he can't see.
+const ARROWS = Array.from({ length: 5 }, () => { const a = el('i', { className: 'arrow', hidden: true }); $('arrows').append(a); return a; });
+function arrows() {
+  let n = 0; if (R && !R.boss && !frozen()) for (const c of R.list) { if (n > 4 || !c.lit || c.mode === 'flee') continue; const [x, y] = world.screen(c.x, 1, c.z), m = 34; if (x > 0 && x < innerWidth && y > 0 && y < innerHeight) continue;
+    const a = ARROWS[n++], X = Math.max(m, Math.min(innerWidth - m, x)), Y = Math.max(m + 70, Math.min(innerHeight - m, y)); a.hidden = false; a.classList.toggle('red', c.basket); a.style.transform = `translate(${X - 22}px,${Y - 22}px) rotate(${Math.atan2(y - Y, x - X)}rad)`; }
+  for (; n < 5; n++) ARROWS[n].hidden = true;
+}
 let last = performance.now(), walked = 0;
 function tick(dt) {
   if (!stopped()) { const l = waits; waits = []; for (const w of l) { w.left -= dt * game.fast; if (w.left <= 0) w.r(); else waits.push(w); } if (R && !R.boss) raidStep(dt); }
   if (!frozen()) {
-    if (player.step(dt, controls.read(), world.turn || 0, (x, z) => world.boxes(x, z))) play('jump'); if (player.y < -2) player.put(16.4, .1, 20.5);
+    if (player.step(dt, controls.read(), world.turn || 0, (x, z) => world.boxes(x, z))) play('jump'); if (player.y < -2) player.put(16.4, .1, 20.5); if (giant && !giant.down) { const dx = player.x - giant.at[0], dz = player.z - giant.at[1]; if (Math.hypot(dx, dz) < 1.9) { player.x += giant.way.dir[0] * dt * 7; player.z += giant.way.dir[1] * dt * 7; } }
     if (player.moving && (walked += dt) > 1.2) $('sticktip').hidden = true;
     const m = world.people.moss.g.position; world.mossTo = mode === 'raid' && Math.hypot(player.x - m.x, player.z - m.z) > 2.6 ? [player.x, player.z] : null;
     near = null; let bd = 9; for (const s of spots) { const d = Math.hypot(player.x - s.x, player.z - s.z); if (d < s.r && d < bd) { bd = d; near = s; } }
@@ -312,7 +335,7 @@ function tick(dt) {
   } else { near = null; world.mossTo = null; }
   const a = $('act'), show = near || R && !R.boss && !frozen() && !R.hold; if (a.hidden === !!show) a.hidden = !show; if (show) { const v = near ? near.verb : 'Shoo!', n = near?.name || ''; if (a.lastChild.textContent !== v) a.lastChild.textContent = v; if (a.firstChild.textContent !== n) a.firstChild.textContent = n; const ready = near && (!near.coon || charge <= 0); a.classList.toggle('off', !ready); a.style.setProperty('--full', R && !R.boss ? 1 - charge / CHARGE : 1); }
   const h = world.people.hero; h.g.position.x = player.x; h.g.position.z = player.z; h.base = Math.max(0, player.y); h.turn = player.turn; h.move = !frozen() && player.moving; h.jumping = !player.ground && !frozen(); world.blob.visible = true; world.blob.position.set(player.x, .04, player.z);
-  $('pad').classList.toggle('still', !!building || busy); $('hud').classList.toggle('still', !!building || !!tags.length); world.step(stopped() ? 0 : dt); if (tags.length) moveTags();
+  document.body.classList.toggle('raiding', mode === 'raid'); document.querySelector('#hud nav').classList.toggle('still', busy); arrows(); $('pad').classList.toggle('still', !!building || busy); $('hud').classList.toggle('still', !!building || !!tags.length); world.step(stopped() ? 0 : dt); if (tags.length) moveTags();
 }
 let shown = 0, shownMs = 0;
 function loop(now) { requestAnimationFrame(loop); const ms = now - last; last = now; if (game.paused) return; if (ms < 1000 && !frozen()) { world.tune(ms); shown++; shownMs += ms; } for (let left = Math.min(.05, ms / 1000); left > 0; left -= 1 / 60) tick(Math.min(left, 1 / 60)); world.render(); }
