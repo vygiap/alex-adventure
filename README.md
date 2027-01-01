@@ -75,6 +75,20 @@ A second game, in the `island` folder, on its own page. Each day has three signs
 
 `node tests/island.cjs right` plays it with the real controls. `wrong`, `none` and `resume` play with mistakes, with no jobs, and with the game closed again and again. Add `portrait` for an iPad held upright.
 
+## Defend the Camp
+
+A third game, in the `camp` folder, on its own page. Raccoons want the food, and three paths lead to the camp. Two scout reports each rule out one path, and a third says what the raccoons can do. The player closes two paths, counts the blocks for a wall on the third, and picks a trick. Then the raid comes. After it he sees why it went well or badly, and a wrong plan can be put right at once in a second wave. After three raids, 24 raccoons make one giant raccoon. It has its own save (`ember-camp-1`) and shares the play notes with The Ember Trail.
+
+| File | What it does |
+| --- | --- |
+| `camp/js/raids.js` | All the words and sums: paths, reports, gangs, tricks and clues |
+| `camp/js/main.js` | What happens in each raid, the panels and the buttons |
+| `camp/js/scene.js` | The camp in 3D: the three paths, the wall, the tricks and what the camp wins |
+| `camp/js/pack.js` | The raccoons, drawn as one thing |
+| `camp/js/giant.js` | The giant raccoon and the pumpkin thrower |
+
+`node tests/camp.cjs right` plays it with the real controls. `wrong` and `resume` play with mistakes, and with the game closed again and again. Add `portrait` for an iPad held upright. `START=4 RAIDS=5` plays only those raids.
+
 ## Test it
 
 `node tests/play.cjs` plays the whole chapter in a browser at iPad size. A small robot walks from the first step to camp with the same controls a player has, including wrong answers, falls, wild animals, building, the moth chase and the hard trail. Plans `a`, `b` and `c` each take different forks, and together they cover all seven routes. Plan `d` plays a week of Daily Trails, and a number after it picks another week. Plans `e` and `f` go through the Crystal Caves, on the normal and the hard trail, and `g` and `h` do the same in the Fire Fields. Plans `k` and `l` take the two ways across the Misty Marsh, on the normal and the hard trail, `m` and `n` do the same up the Snowy Mountain, `o` and `p` over the Sky Islands, `q` and `r` through the Deep Blue Bay, and `s` and `t` across the Whispering Desert. Add `boots` to play with the giant's boots on. Plan `i` guesses, and checks that guessing never gets past a sum or a clue puzzle. Plan `j` does awkward things, such as pausing on a ride, turning back, skipping a chapter and closing the game half way. Plan `log` checks the play notes and the play report. Add `portrait` to turn the iPad, or a folder path ending in `/` to save screenshots. `node tests/castle.cjs` does the same for Chapter 9: add `hard`, `wrong` for a mistake at every puzzle, `portrait`, or `chests` to open the hidden chests instead. `node tests/checks.cjs` is quick, and checks that no path has a hidden hole, that the clue comes back after a wrong star, and that the picture gets less sharp only when that makes the game faster. All three need [Playwright](https://playwright.dev).

@@ -118,7 +118,7 @@ export function sign(s) {
     el('button', { className: 'main', textContent: 'Got it', onclick: () => { play('tap'); close(); end(); done(); } }))); });
 }
 // Speech bubbles, one short thought at a time.
-const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Dot: '#6b4a34', Tumble: '#6fa8c9', Giant: '#8a939e', Rumble: '#d98a5a', 'Sir Clank': '#9fb0c0' };
+const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Tiny: '#8b929c', Dot: '#6b4a34', Tumble: '#6fa8c9', Giant: '#8a939e', Rumble: '#d98a5a', 'Sir Clank': '#9fb0c0' };
 export async function talk(lines) {
   const end = reading(`what ${[...new Set(lines.map(l => l[0]))].join(' and ')} said`, lines.map(l => l[1]).join(' '));
   for (const [who, text] of lines) await new Promise(done => {

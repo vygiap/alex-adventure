@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Defend the Camp</title>
+<meta name="claude:search" content="A strategy game for children about reading and maths, in a 3D world made of blocks. Cheeky raccoons want the food of the camp. The player listens to three scout reports, works out which path they will take, counts the blocks for a wall, picks a trick, and then runs around the camp in the raid. At the end 24 raccoons make one giant raccoon. Also: tower defence, scout camp, raccoon raid.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Defend the Camp">
+<meta name="theme-color" content="#2c5b3c">
+<link rel="icon" href="../icons/icon-180.png">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../island/island.css">
+<link rel="stylesheet" href="camp.css">
+</head>
+<body class="island camp">
+<div id="sky"></div><div id="skynight"></div>
+<canvas id="view" aria-label="A scout camp with three paths. Walk around to listen to the scouts."></canvas>
+<div id="edge"></div>
+<div id="hud" hidden>
+  <button id="goal"><small>Your goal</small><span id="goaltext"></span></button>
+  <div id="tally"><span id="day"></span><span id="suns" role="img"></span></div>
+  <nav><button id="bsigns" hidden>Reports</button><button id="bguide">Guide</button><button id="bmenu">Menu</button></nav>
+</div>
+<div id="pad" hidden>
+  <b id="sticktip" hidden>Slide here to run</b><div id="zone"><div id="base"><div id="knob"></div></div></div>
+  <button id="jump">Jump</button>
+  <button id="act" hidden><small></small><b></b></button>
+</div>
+<div id="tags" hidden></div>
+<div id="caption" hidden></div>
+<div id="fade"></div>
+<section id="panel" hidden aria-live="polite"></section>
+<section id="notes" hidden></section>
+<div id="toast" hidden></div>
+<div id="word" hidden></div>
+<main id="title">
+  <div class="card">
+    <h1>Defend the Camp</h1>
+    <p>Read the reports. Build your wall. Then the raccoons come!</p>
+    <div id="titlebuttons"><p>Setting up the camp…</p></div>
+  </div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
