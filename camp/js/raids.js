@@ -5,9 +5,9 @@ import { pick, int, shuffle, chance } from '../../js/chance.js';
 export const PATHS = { river: { name: 'The river', by: 'the river', w: 7 }, forest: { name: 'The forest', by: 'the forest', w: 6 }, hill: { name: 'The hill', by: 'the hill', w: 8 } };
 // Each report rules out one path. The first two of each are plain, and the others have to be worked out.
 export const REPORTS = {
-  river: ['They will not cross the river. They do not want wet feet.', 'I watched the stepping stones all day. They are not going that way.', 'The water is very deep tonight. They will not go in deep water.', 'They cannot swim, and the stepping stones are gone.'],
-  forest: ['They will not come through the forest. There are too many thorns.', 'I looked between the trees. They are not going that way.', 'An owl sits in the tall trees. Raccoons do not go near an owl.', 'They want to stay under the open sky. They do not like tall trees.'],
-  hill: ['They will not climb the hill. Their legs are tired.', 'I watched the rocky steps all day. They are not going that way.', 'They want to stay down low tonight. They do not like high places.', 'They have a heavy pot. They cannot carry it up the steps.']
+  river: ['They will not cross the river. They do not want wet feet.', 'I watched the stepping stones all day. The raccoons will not go that way.', 'The water is very deep tonight. They will not go in deep water.', 'They cannot swim, and they are afraid of the water.'],
+  forest: ['They will not come through the forest. There are too many thorns.', 'I looked between the trees. The raccoons will not go that way.', 'An owl sits in the tall trees. Raccoons do not go near an owl.', 'They want to stay under the open sky. They do not like tall trees.'],
+  hill: ['They will not climb the hill. Their legs are tired.', 'I watched the rocky steps all day. The raccoons will not go that way.', 'They want to stay down low tonight. They do not like high places.', 'They have a heavy pot. They cannot carry it over the steps.']
 };
 // Why a report rules its path out, for a player who put it in the wrong place.
 export const WHERE = { river: 'The water and the stepping stones are on the river path.', forest: 'The trees and the thorns are on the forest path.', hill: 'The steps and the high place are on the hill path.' };
@@ -18,15 +18,15 @@ export const GANGS = {
   boss: { name: 'All the gangs', trick: null, say: (n, h) => `All ${n} raccoons are coming together! They can climb ${h} blocks high.` }
 };
 export const TRICKS = {
-  nets: { name: 'Nets', text: 'Anyone who goes too fast to stop gets caught in a net.', good: 'They ran too fast to stop. The nets caught them!' },
+  nets: { name: 'Nets', text: 'If you run too fast to stop, you get caught in a net.', good: 'They ran too fast to stop. The nets caught them!' },
   drum: { name: 'A big drum', text: 'A loud noise makes a tower of raccoons wobble.', good: 'Boom! The tower wobbled and fell down!' },
   lanterns: { name: 'Lanterns', text: 'Nobody can hide next to a bright light.', good: 'The lanterns lit up the path. They had nowhere to hide!' }
 };
 // What went wrong with the wrong trick.
-export const MISSED = { run: 'They ran so fast that nothing stopped them.', stack: 'Their tower stood still, and they climbed over the top.', sneak: 'It was dark, so nobody saw them sneak past.' };
+export const MISSED = { run: 'They ran so fast that nothing stopped them.', stack: 'Their tower did not fall, so they climbed over your wall.', sneak: 'It was still dark, so nobody saw them.' };
 
 // The sums. Every one has a number from the 2, 3, 4, 5 or 10 times table, and can be done in his head.
-export const wallSum = r => { const w = PATHS[r.path].w, h = r.reach + 1; return { skill: 'build', w, h, need: w * h, title: 'Build a wall', text: r.plain ? `${PATHS[r.path].name} path is ${w} blocks wide. The wall must be ${h} blocks high.` : `${PATHS[r.path].name} path is ${w} blocks wide. The raccoons can ${r.gang === 'run' ? 'jump' : r.gang === 'stack' ? 'reach' : 'climb'} ${r.reach} blocks high. The wall must be 1 block higher.`, ask: 'How many blocks do you need?' }; };
+export const wallSum = r => { const w = PATHS[r.path].w, h = r.reach + 1; return { skill: 'build', w, h, need: w * h, title: 'Build a wall', text: r.plain ? `${PATHS[r.path].name} path is ${w} blocks wide. Your wall must be ${h} blocks high.` : `${PATHS[r.path].name} path is ${w} blocks wide. The raccoons can ${r.gang === 'run' ? 'jump' : r.gang === 'stack' ? 'reach' : 'climb'} ${r.reach} blocks high. Your wall must be 1 block higher than that.`, ask: 'How many blocks do you need for the whole wall?' }; };
 // The sum goes with the trick that he picked, also when it is the wrong one for tonight.
 export const trickSum = (r, trick) => {
   const nets = trick === 'nets', { n, each } = r.sum && GANGS[r.gang].trick === trick ? r.sum : nets ? { n: 12, each: 4 } : { n: 30, each: 5 }, need = n / each, help = { tip: `Count in ${each}s until you get to ${n}.`, how: `Work out ${n} ÷ ${each}.`, why: `${n} ÷ ${each} = ${need}`, skill: 'divide', need };
@@ -57,9 +57,9 @@ export const SCARVES = { red: 0xe23b3b, blue: 0x3f7fe0, yellow: 0xffd23f, green:
 // A clue for the rows that are left, from the bottom up. Only one row fits it. `why` tells what is wrong with each of the others.
 export function weakRow(rows, kind) {
   const n = rows.length, top = n - 1;
-  if (kind === 'above') { const k = n - 3, right = n - 2; return { clue: `The weak row is above the ${rows[k]} row. It is not the top row.`, right: rows[right], why: c => { const i = rows.indexOf(c); return i === top ? 'That is the top row.' : i === k ? `That is the ${c} row itself.` : `That row is under the ${rows[k]} row.`; } }; }
+  if (kind === 'above') { const k = n - 3, right = n - 2; return { clue: `The weak row is above the ${rows[k]} row. It is not the top row.`, right: rows[right], why: c => { const i = rows.indexOf(c); return i === top ? 'That is the top row.' : i === k ? `The weak row is above the ${c} row. So it can't be the ${c} row.` : `That row is under the ${rows[k]} row.`; } }; }
   const k = int(1, n - 2), up = chance() < .5, right = k + (up ? 1 : -1), no = k - (up ? 1 : -1), place = no === 0 ? 'the bottom row' : no === top ? 'the top row' : `the ${rows[no]} row`;
-  return { clue: `The weak row touches the ${rows[k]} row. It is not ${place}.`, right: rows[right], why: c => { const i = rows.indexOf(c); return i === no ? `The clue says that it is not ${place}.` : i === k ? `That is the ${c} row itself.` : `That row does not touch the ${rows[k]} row.`; } };
+  return { clue: `The weak row touches the ${rows[k]} row. It is not ${place}.`, right: rows[right], why: c => { const i = rows.indexOf(c); return i === no ? `The clue says that it is not ${place}.` : i === k ? `The weak row touches the ${c} row. So it can't be the ${c} row.` : `That row does not touch the ${rows[k]} row.`; } };
 }
 
 // --- what the camp can get, and the secret ----------------------------------------------------
