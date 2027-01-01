@@ -26,7 +26,7 @@ export const TRICKS = {
 export const MISSED = { run: 'They ran so fast that nothing stopped them.', stack: 'Their tower stood still, and they climbed over the top.', sneak: 'It was dark, so nobody saw them sneak past.' };
 
 // The sums. Every one has a number from the 2, 3, 4, 5 or 10 times table, and can be done in his head.
-export const wallSum = r => { const w = PATHS[r.path].w, h = r.reach + 1; return { skill: 'build', w, h, need: w * h, title: 'Build a wall', text: r.plain ? `${PATHS[r.path].name} path is ${w} blocks wide. The wall must be ${h} blocks high.` : `${PATHS[r.path].name} path is ${w} blocks wide. The wall must be 1 block higher than the raccoons can ${r.gang === 'run' ? 'jump' : r.gang === 'stack' ? 'reach' : 'climb'}.`, ask: 'How many blocks do you need?' }; };
+export const wallSum = r => { const w = PATHS[r.path].w, h = r.reach + 1; return { skill: 'build', w, h, need: w * h, title: 'Build a wall', text: r.plain ? `${PATHS[r.path].name} path is ${w} blocks wide. The wall must be ${h} blocks high.` : `${PATHS[r.path].name} path is ${w} blocks wide. The raccoons can ${r.gang === 'run' ? 'jump' : r.gang === 'stack' ? 'reach' : 'climb'} ${r.reach} blocks high. The wall must be 1 block higher.`, ask: 'How many blocks do you need?' }; };
 // The sum goes with the trick that he picked, also when it is the wrong one for tonight.
 export const trickSum = (r, trick) => {
   const nets = trick === 'nets', { n, each } = r.sum && GANGS[r.gang].trick === trick ? r.sum : nets ? { n: 12, each: 4 } : { n: 30, each: 5 }, need = n / each, help = { tip: `Count in ${each}s until you get to ${n}.`, how: `Work out ${n} ÷ ${each}.`, why: `${n} ÷ ${each} = ${need}`, skill: 'divide', need };
