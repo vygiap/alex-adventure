@@ -789,6 +789,8 @@ function start() {
 }
 
 // --- buttons and touch ------------------------------------------------------------------
+// Blocks won on the island or in Defend the Camp, while this page was still open.
+const newBlocks = () => { S.again(); hud(); }; addEventListener('pageshow', e => { if (e.persisted) newBlocks(); }); addEventListener('storage', e => { if (e.key === 'ember-trail-1') newBlocks(); });
 addEventListener('pointerdown', wakeSound, true); addEventListener('pointerup', wakeSound, true); addEventListener('keydown', wakeSound, true);
 const controls = new Controls({ zone: $('zone'), base: $('base'), knob: $('knob'), jump: $('jump'), view: $('view'), onLook: d => { if (world.desk) return; world.yaw -= d * .006; if (castle) world.yaw = Math.max(-.6, Math.min(.6, world.yaw)); else if (trail) world.yaw = Math.max(-.9, Math.min(.9, world.yaw)); }, onTap: (x, y) => { hideWord(); if (castle) castleTap(x, y); else if (mode === 'build') buildTap(x, y); } });
 const frozen = () => fading || !$('panel').hidden || !$('notes').hidden || busy || !(mode === 'trail' || mode === 'camp' || mode === 'castle');

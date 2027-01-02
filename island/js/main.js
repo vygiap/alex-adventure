@@ -10,9 +10,9 @@ import * as log from '../../js/log.js';
 import '../../js/send.js';
 
 const plain = p => { $('panel').classList.remove('predict', 'work'); return p; }, open = (...k) => plain(openPanel(...k)), close = () => plain(closePanel());
-// --- what is saved. The Ember Trail's own save is only read, for the scout's clothes and the sound. ---
+// --- what is saved. The Ember Trail's own save is read for the scout's clothes, and only the building blocks in it can grow. ---
 const KEY = 'ember-island-1', FIRST = ['wind', 'cold', 'tide'], SUNS = 4, LONGEST = 5;
-const fresh = () => ({ v: 1, met: false, day: 1, queue: [...FIRST], i: 0, came: {}, phase: 'signs', read: [], say: null, clues: [], suns: SUNS, had: SUNS, done: [], side: null, sums: {}, flags: 0, letters: 0, nights: 0, rounds: 0, sound: true, music: true });
+const fresh = () => ({ v: 1, met: false, day: 1, queue: [...FIRST], i: 0, came: {}, phase: 'signs', read: [], say: null, clues: [], suns: SUNS, had: SUNS, done: [], side: null, sums: {}, flags: 0, letters: 0, paid: 0, nights: 0, rounds: 0, sound: true, music: true });
 let S = fresh(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1 && Array.isArray(s.queue) && NIGHTS[s.queue[s.i]]) S = { ...S, ...s }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 Ember.load(); Ember.state.sound = S.sound; Ember.state.music = S.music;
@@ -157,14 +157,16 @@ async function night() {
 }
 // The morning: what happened, which signs told it, and the logbook.
 async function morning(good, text) {
-  const k = kind(), d = today(), right = S.say === k, proof = Object.keys(PLACES).filter(q => d.signs[q][1]), clued = proof.every(q => S.clues.includes(q)), food = S.done.includes('food'), flag = right && clued;
+  const k = kind(), d = today(), right = S.say === k, proof = Object.keys(PLACES).filter(q => d.signs[q][1]), clued = proof.every(q => S.clues.includes(q)), food = S.done.includes('food'), flag = right && clued, stars = [flag, good, food].filter(Boolean).length; let won = '';
   log.add('answer', { skill: 'predict', ok: right, go: 0, clue: Object.values(d.signs).map(s => s[0]).join(' '), ask: 'What will tonight bring?', right: NIGHTS[k].name, said: NIGHTS[S.say].name, secs: S.secs, why: 'Survival Island' }); if (right) log.add('answer', { skill: 'clues', ok: clued, go: 0, ask: 'Which two signs prove it?', right: proof.join(' and '), said: S.clues.join(' and '), why: 'Survival Island' });
   note(`the night was ${k}. Camp ${good ? 'was ready' : 'was not ready'}, food ${food ? 'found' : 'not found'}, ${flag ? 'flag won' : 'no flag'}`);
+  // Each star gives building blocks for the camp in The Ember Trail. The same night is never paid twice, also when the game was closed here.
+  if (stars && (S.paid === S.day || Ember.earn(stars * 2))) { if (S.paid !== S.day) { S.paid = S.day; save(); note(`won ${stars * 2} building blocks`); } won = `${stars} star${stars > 1 ? 's' : ''}! You won ${stars * 2} blocks for your camp in The Ember Trail.`; }
   await new Promise(done => {
     const head = right ? 'You were right!' : 'Not what you thought', said = right ? `It was ${NIGHTS[k].name.toLowerCase()}.` : `You said ${NIGHTS[S.say].name.toLowerCase()}. It was ${NIGHTS[k].name.toLowerCase()}.`, tell = right && !clued ? 'Look at the two signs that prove it. You picked a different one.' : right ? 'These two signs told us.' : `These two signs told us. ${NIGHTS[k].why}`;
     const p = open(el('h2', { textContent: head }), el('p', { className: 'ask', textContent: `${said} ${text}` }), el('p', { className: 'do', textContent: tell }), el('div', { className: 'signs' }, ...Object.keys(PLACES).map(q => { const c = signCard(q, {}, S.clues.includes(q) ? el('em', { textContent: 'You picked this' }) : null); c.classList.add(d.signs[q][1] ? 'proof' : 'dim'); return c; })),
-      el('ul', { className: 'three' }, ...[[flag, 'You read the signs', 'Read the signs'], [good, 'Your camp was ready', 'Get the camp ready'], [food, 'You found food', 'Find food']].map(([ok, a, b]) => { const l = el('li', { className: ok ? 'on' : '' }, el('span', { textContent: ok ? a : b })); l.prepend(icon('star')); return l; })),
-      el('div', { className: 'row' }, listen(`${head} ${said} ${text} ${tell} ${proof.map(q => d.signs[q][0]).join(' ')}`), el('button', { className: 'main', textContent: 'Next', onclick: () => { play('tap'); done(); } }))); p.classList.add('quiz', 'predict'); play(right ? 'good' : 'no');
+      el('ul', { className: 'three' }, ...[[flag, 'You read the signs', 'Read the signs'], [good, 'Your camp was ready', 'Get the camp ready'], [food, 'You found food', 'Find food']].map(([ok, a, b]) => { const l = el('li', { className: ok ? 'on' : '' }, el('span', { textContent: ok ? a : b })); l.prepend(icon('star')); return l; })), won ? el('p', { className: 'won', textContent: won }) : null,
+      el('div', { className: 'row' }, listen(`${head} ${said} ${text} ${tell} ${proof.map(q => d.signs[q][0]).join(' ')} ${won}`), el('button', { className: 'main', textContent: 'Next', onclick: () => { play('tap'); done(); } }))); p.classList.add('quiz', 'predict'); play(right ? 'good' : 'no');
   });
   await logbook(k, good); if (flag) S.flags++; const full = food && good; S.nights++;
   // A night that surprised him comes back, with new signs, before the round is over.

@@ -17,6 +17,10 @@ export function load() {
 }
 // A grown-up can open the next chapter early. The skipped one keeps its story and its badge for later, but its gear is needed from now on.
 export function skip(n) { if (!state.skipped.includes(n)) state.skipped.push(n); for (const g of ['torch', 'rope']) if (!state.gear.includes(g)) state.gear.push(g); }
+// The island and Defend the Camp add building blocks. What is saved is read again first, so that nothing else in it changes. It says whether that worked.
+export function earn(n) { try { const s = JSON.parse(localStorage.getItem(KEY)) || fresh(); s.blocks = (s.blocks || 0) + n; localStorage.setItem(KEY, JSON.stringify(s)); state.blocks = s.blocks; return true; } catch { return false; } }
+// A page that was left open takes over blocks that were won on another page.
+export function again() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 3) state.blocks = s.blocks || 0; } catch {} }
 export function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
 export function restart() { state = { ...fresh(), sound: state.sound, music: state.music }; save(); add('restart'); return state; }
 // For the grown-ups page: right answers, mistakes and hints for each skill. `more` is what the play log keeps about this answer.

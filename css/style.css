@@ -206,3 +206,6 @@ table{width:100%;border-collapse:collapse;font-size:17px}td,th{text-align:left;p
 /* In the castle the clue is under the Notes button, where no message or button covers it. */
 .castle #pins{left:16px;bottom:auto;top:calc(166px + var(--safe-t));transform:none;max-width:min(400px,calc(100vw - 32px))}
 @media(orientation:portrait){.castle #pins{top:calc(274px + var(--safe-t))}}
+
+/* The building blocks that were won. */
+.won{display:flex;align-items:center;gap:12px;background:#fff1c9;color:var(--ink);border-radius:16px;padding:10px 16px;margin:12px 0 0;font-size:21px;font-weight:700}.won:before{content:'';width:24px;height:24px;flex:none;border-radius:5px;background:#b77b45;box-shadow:inset 0 -6px 0 #8a5a30}
