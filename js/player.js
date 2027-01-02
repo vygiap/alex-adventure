@@ -54,7 +54,7 @@ export class Controls {
   constructor({ zone, knob, base, jump, view, onLook, onTap }) {
     this.stick = { x: 0, y: 0 }; this.keys = new Set(); this.onJump = () => {}; let id = null, ox = 0, oy = 0, look = null;
     const reset = () => { id = null; this.stick.x = this.stick.y = 0; knob.style.transform = ''; base.style.translate = ''; base.classList.remove('on'); };
-    this.reset = () => { reset(); this.keys.clear(); };
+    this.reset = () => { reset(); this.keys.clear(); look = null; };
     zone.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; const r = base.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; base.style.translate = `${ox - r.left - r.width / 2}px ${oy - r.top - r.height / 2}px`; base.classList.add('on'); });
     addEventListener('pointermove', e => {
       if (e.pointerId === id) { let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy), m = 52; if (l > m) { dx *= m / l; dy *= m / l; } this.stick.x = dx / m; this.stick.y = -dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`; }
@@ -62,10 +62,10 @@ export class Controls {
     });
     const up = e => { if (e.pointerId === id) reset(); if (look?.id === e.pointerId) { if (!look.drag && e.type === 'pointerup') onTap(e.clientX, e.clientY); look = null; } };
     addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('blur', () => this.reset());
-    view.addEventListener('pointerdown', e => { look = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, drag: false }; });
+    view.addEventListener('pointerdown', e => { if (look) return; look = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, drag: false }; });
     jump.addEventListener('pointerdown', e => { e.preventDefault(); this.onJump(); });
-    const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' }, typing = e => e.target.tagName === 'INPUT';
-    addEventListener('keydown', e => { if (typing(e)) return; if (map[e.code]) { this.keys.add(map[e.code]); e.preventDefault(); } if (e.code === 'Space' && this.playing?.()) { document.activeElement?.blur(); e.preventDefault(); if (!e.repeat) this.onJump(); } });
+    const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' }, typing = e => /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+    addEventListener('keydown', e => { if (typing(e)) return; if (map[e.code]) { this.keys.add(map[e.code]); if (this.playing?.()) e.preventDefault(); } if (e.code === 'Space' && this.playing?.()) { document.activeElement?.blur(); e.preventDefault(); if (!e.repeat) this.onJump(); } });
     addEventListener('keyup', e => this.keys.delete(map[e.code]));
   }
   read() {

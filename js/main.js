@@ -38,7 +38,7 @@ const CHAT = { tilly: 'Tilly is practising her campfire song. It is very loud.',
 const CLANK = [16, 14.6], KNIGHT = ['Sir Clank says, "This fire is much warmer than my castle."', 'Sir Clank says, "Twelve plates, and not enough for everybody. What a happy problem!"', 'Sir Clank says, "Did you find all the hidden chests? I forgot where I put them."'];
 
 const hasBoots = () => st().trophies.includes('giant'), hasBubble = () => st().trophies.includes('octo'), hasBell = () => st().trophies.includes('worm'), hasKey = () => st().trophies.includes('castle');
-function prize(n) { st().blocks += n; S.save(); hud(); toast(`You earned ${n} building blocks!`); }
+function prize(n) { st().blocks += n; S.save(); hud(); }
 function gear(name) { if (!st().gear.includes(name)) st().gear.push(name); dress(); play('badge'); }
 function dress(look = st().hero) { const g = st().gear; world.hero({ ...(look || { shirt: COL.shirt[0], hat: COL.hat[0] }), scarf: 0xffc247, torch: g.includes('torch'), rope: g.includes('rope'), boots: hasBoots(), cape: won(look?.cape) ? CAPES[look.cape] : null, top: won(look?.top) ? HATS[look.top] : null }); }
 
@@ -355,8 +355,8 @@ let prizeTimer; const NAMES = Object.fromEntries([...FORKS, CAVES, FIRE, MARSH, 
 async function arrive() {
   if (busy) return; endPart(); log.add('home', spot()); busy = true; controls.reset(); play('badge'); world.burst(player.x, 2, player.z, [0xffc247, 0xd64933, 0x3f7fc4, 0xffffff], 36); await wait(1400); if (trail.day) return dayOver(true); const first = story(), caves = trail.caves, n = chapter(caves); if (first) st().skipped = st().skipped.filter(k => k !== n); if (!caves) goals();
   await fade(() => { leave(); mode = 'camp'; camp(); });
-  if (n === 9) { st().escape = null; if (!hasKey()) st().trophies.push('castle'); camp(); } if (first && n > 1) { const [flag, id, blocks] = HOME[n]; st()[flag] = true; st().run = null; S.save(); camp(); hud(); if (n === 6) await fireworks(); await page(id, PAGES); prize(blocks); await ending(n); close(); }
-  else if (first) { world.removePerson('wren'); hud(); await page('back', PAGES); prize(20); st().done = true; st().run = null; S.save(); world.set('ember1'); world.set('crates'); await badge(); close(); }
+  if (n === 9) { st().escape = null; if (!hasKey()) st().trophies.push('castle'); camp(); } if (first && n > 1) { const [flag, id, blocks] = HOME[n]; st()[flag] = true; st().run = null; S.save(); camp(); hud(); if (n === 6) await fireworks(); await page(id, PAGES); prize(blocks); await ending(n, blocks); close(); }
+  else if (first) { world.removePerson('wren'); hud(); await page('back', PAGES); prize(20); st().done = true; st().run = null; S.save(); world.set('ember1'); world.set('crates'); await badge(20); close(); }
   else { st().run = null; S.save(); }
   busy = false; bigText = ''; hud();
 }
@@ -372,10 +372,11 @@ $('helpme').onclick = async () => {
 
 // --- map, notebook, menu and grown-ups page ---------------------------------------------------
 const BADGE = '<svg class="badge" viewBox="0 0 120 120" role="img" aria-label="Trail Finder badge"><circle cx="60" cy="60" r="56" fill="#1c5a4e"/><circle cx="60" cy="60" r="47" fill="none" stroke="#ffc247" stroke-width="4" stroke-dasharray="7 5"/><path d="M60 28 94 86H26z" fill="#d9480f"/><path d="M60 28 74 86H60z" fill="#a8350a"/><path d="M60 52 72 86H48z" fill="#3a1a0a"/><circle cx="86" cy="36" r="7" fill="#ffc247"/></svg>';
-function badge() {
+const earnedBlocks = n => el('p', { className: 'ask', textContent: `You earned ${n} building blocks!` });
+function badge(n) {
   return new Promise(done => { play('badge'); open(el('h2', { textContent: 'You earned the Trail Finder badge!' }), el('div', { innerHTML: BADGE }),
     el('p', { className: 'ask', textContent: 'Campfire challenge: tell a grown-up the story in three sentences.' }),
-    el('p', { textContent: 'One ember is home. Five are still missing! Your map now shows every route, and the hard trail is open.' }),
+    el('p', { textContent: 'One ember is home. Five are still missing! Your map now shows every route, and the hard trail is open.' }), earnedBlocks(n),
     el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Finish', onclick: () => done() }))); });
 }
 // The last panel of a chapter.
@@ -389,9 +390,9 @@ const ENDINGS = {
   8: ['why Rumble took the bells, and how the town helped him sleep.', 'The desert is quiet at night! Your golden bell works on every trail. Try the other way across the desert, or the hard trail.'],
   9: ['why Sir Clank locked the door, and how you tricked him three times.', 'You have the castle key! Look for a hidden chest in every older chapter. Each chest has a new block, so that you can build your own castle.']
 };
-function ending(n) {
+function ending(n, blocks) {
   return new Promise(done => { play('badge'); open(el('h2', { textContent: `You finished Chapter ${n}!` }), el('p', { className: 'ask', textContent: `Campfire challenge: tell a grown-up ${ENDINGS[n][0]}` }),
-    el('p', { textContent: ENDINGS[n][1] }), el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Finish', onclick: () => done() }))); });
+    el('p', { textContent: ENDINGS[n][1] }), earnedBlocks(blocks), el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Finish', onclick: () => done() }))); });
 }
 const shut = () => { $('notes').hidden = true; hideWord(); hush(); };
 function sheet(title, ...kids) { controls.reset(); hush(); hideWord(); const n = $('notes'); n.replaceChildren(el('div', { className: 'row', style: 'margin:0 0 6px' }, el('h2', { textContent: title }), el('button', { className: 'main', textContent: 'Close', onclick: shut })), ...kids.filter(Boolean)); n.hidden = false; n.scrollTop = 0; }
@@ -477,7 +478,7 @@ function grownups() {
     st().learn.again.length ? el('h3', { textContent: 'Missed, and coming back soon' }) : null, ...st().learn.again.map(q => el('p', { textContent: `${q.clue ? q.clue + ' ' : ''}${q.ask} (${q.options[0]})` })),
     el('h3', { textContent: 'While they play' }), el('p', { textContent: 'Let them read each sign alone first. They can tap any word to hear it, and words with dots underneath also have a meaning. Each play has three lives, and a splash or a wild animal costs one. Gates only open when the questions are answered. After a mistake, two new questions must be right in a row, so guessing doesn\'t work. A missed question comes back later, and the questions get harder or easier to suit your child. Three right in a row wins a life back. On the trail they also build bridges and steps, and must work out exactly how many blocks to take. Each mistake gives a bigger hint. In the Fire Fields, a scout whistle scares the flyers, and a question fills it up again. In the caves, steer the mine cart by sliding left and right. In the Misty Marsh they find short notes and must put them together to choose the right door, boat or order. A wrong choice brings new notes, so guessing doesn\'t work there either. On the Snowy Mountain, a mug of hot chocolate gives a life back. On the Sky Islands, a star lantern throws light, and a question fills it up again. The Stone Giant is beaten in three stages, and a child who runs out of lives starts again at the stage they reached. His boots then allow a second jump in the air on every trail, but not at number stones, signs or doors. In the Deep Blue Bay, jumps under water are high and slow. Tangle the octopus is also beaten in three stages, and his bubble then catches one fall on every walk. In the Whispering Desert, soft sand pulls down anybody who stops. Later, a worm under the sand listens: run while the wind is loud and stand still when it is quiet. An ear at the top of the screen and the colour of the sand show the same thing, so the sound can be off. Rumble the worm is beaten in three stages with bells, times tables and a short note to read, and his golden bell then pulls sparks close to your child on every trail. Chapter 9 is a castle to escape from, with no lives. They look at things, carry them in a bag and work out what opens what. If they are stuck, Moss gives three hints, and hints never cost a star. When Sir Clank the knight comes, they hide, and being caught only costs a little time. After two accidents in one place, Moss offers to carry them past it. If it is a sum or a sign, they answer questions first.' }),
     ...(st().desert ? [] : [el('h3', { textContent: 'Skip ahead' }), el('p', { textContent: `${['', 'The Crystal Caves open', 'The Fire Fields open', 'The Misty Marsh opens', 'The Snowy Mountain opens', 'The Sky Islands open', 'The Deep Blue Bay opens', 'The Whispering Desert opens', 'The castle opens'][at]} when Chapter ${at} is finished. You can skip ahead to try the next chapter now.` }),
-      el('button', { className: 'soft', textContent: `Skip to Chapter ${at + 1}`, onclick: () => { if (busy) return; const to = [0, true, 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert', 'castle'][at]; st()[['', 'done', 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert'][at]] = true; S.skip(at); S.save(); log.add('skip', { to: at + 1 }); dress(); shut(); if (at === 8) { if (!$('title').hidden) enter(); return enterCastle(false); } walk('main-0', false, null, to); } })]),
+      el('button', { className: 'soft', textContent: `Skip to Chapter ${at + 1}`, onclick: () => { if (busy) return; const to = [0, true, 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert', 'castle'][at]; st()[['', 'done', 'caves', 'fire', 'marsh', 'snow', 'sky', 'sea', 'desert'][at]] = true; st().hero ??= { name: 'Scout', ...DRESSED() }; S.skip(at); S.save(); log.add('skip', { to: at + 1 }); dress(); shut(); if (!$('title').hidden) enter(); if (at === 8) return enterCastle(false); walk('main-0', false, null, to); } })]),
     el('p', { textContent: 'Progress and the play notes are saved only in this browser on this device. Nothing is sent anywhere unless you share the play report yourself, or turn on sending above.' }),
     el('button', { className: 'soft', textContent: 'Clear the play notes', onclick: e => { if (e.target.sure) { log.clear(); grownups(); } else { e.target.sure = true; e.target.textContent = 'Tap again to clear the play notes'; } } }));
 }
@@ -630,7 +631,7 @@ async function chest() {
 async function clock() {
   const r = castle.run; if (!r.done.letters) return toast('The clock has stopped at 7. When does dinner start? Look around for a clue.', 5500); const more = r.hard ? 10 : 0;
   if (!await typed('pattern', () => { const at = (r.mins + more) / 5; return { title: 'The big clock', text: `Dinner starts at ${r.mins} minutes past 7.${more ? ' Set the clock to 10 minutes after that.' : ''}`, ask: 'Which number should the long hand point to?', right: at, sum: `${r.mins + more} ÷ 5`, why: `Count in 5s around the clock. ${at} × 5 = ${r.mins + more}, so the long hand points to ${at}.` }; }, () => { fresh(r, 'mins'); if (more) while (r.mins > 45) fresh(r, 'mins'); }, 'Set the clock')) return;
-  r.done.clock = true; castle.drop('clock'); castle.setClock(r.mins + more); play('chimes'); world.shake = .5; await wait(1200); if (!castle) return; busy = true; await fade(() => { const { x, z } = player; castle.enter('tower', player); player.put(x, 0, z); }); PAGES['castle-moon'] = moonNote(r); await page('castle-moon', PAGES, 'Got it'); st().read = st().read.filter(k => k !== 'castle-moon'); close(); busy = false; progress(true);
+  r.done.clock = true; castle.drop('clock'); castle.setClock(r.mins + more); busy = true; controls.reset(); play('chimes'); world.shake = .5; await wait(1200); if (!castle) return; await fade(() => { const { x, z } = player; castle.enter('tower', player); player.put(x, 0, z); }); PAGES['castle-moon'] = moonNote(r); await page('castle-moon', PAGES, 'Got it'); st().read = st().read.filter(k => k !== 'castle-moon'); close(); busy = false; progress(true);
 }
 async function use(id, t) {
   const r = castle.run, thing = t.id.startsWith('ice') ? 'ice' : t.id.replace(/-\d$/, ''), key = `${id === 'jug' ? r.jug : id}>${thing}`; player.turn = Math.atan2(t.x - player.x, t.z - player.z); if (!r.seen.includes(t.id)) r.seen.push(t.id);
@@ -730,7 +731,7 @@ const castleCard = () => { const hard = map.hard && st().gear.includes('rope'), 
 // --- free building ---------------------------------------------------------------
 let removing = false;
 function build() {
-  if (busy || mode !== 'camp') return; mode = 'build'; world.building = true; document.body.classList.add('building'); $('hud').hidden = $('pad').hidden = true; $('buildbar').hidden = false; removing = false; paint(); world.inset = [0, $('buildbar').offsetHeight * .8];
+  if (busy || mode !== 'camp') return; mode = 'build'; world.building = true; document.body.classList.add('building'); $('hud').hidden = $('pad').hidden = true; $('buildbar').hidden = false; removing = false; if (!blocks().some(([i]) => i === pickBlock)) pickBlock = 0; paint(); world.inset = [0, $('buildbar').offsetHeight * .8];
   toast('Tap the sandy square to place blocks. Drag to look around.');
 }
 function paint() {
@@ -741,6 +742,7 @@ function buildTap(px, py) {
   const t = world.tapPlot(px, py), s = st(); if (!t) return;
   if (removing) { if (!t.hit) return; s.placed = s.placed.filter(b => b !== t.hit); s.blocks++; }
   else { const [x, y, z] = t.at; if (x < 0 || z < 0 || y < 0 || x >= PLOT.n || z >= PLOT.n || y >= PLOT.top) return;
+    if (s.placed.some(b => b[0] === x && b[1] === y && b[2] === z)) return; // Something is there already, such as behind a thin flag.
     if (!s.blocks) return toast('You have used all your blocks. Take some away, or solve more puzzles to earn more.'); s.placed.push([x, y, z, pickBlock]); s.blocks--; }
   play('place'); S.save(); world.drawPlot(s.placed); paint();
 }
@@ -749,6 +751,7 @@ $('bdone').onclick = () => { mode = 'camp'; world.building = false; world.inset 
 
 // --- title and hero maker -----------------------------------------------------------
 const COL = { shirt: [0x3f7fc4, 0xd64933, 0x3f8a5a, 0xe08a2c, 0x7a68b8], hat: [0x1c5a4e, 0xd9480f, 0x27406b, 0xffc247, null], skin: [0xf3cfa8, 0xe0ac7e, 0xb9805a, 0x7d5034], hair: [0x1f1a17, 0x5a3a24, 0xb5792f, 0xb4482a] };
+const DRESSED = () => ({ shirt: COL.shirt[0], hat: COL.hat[0], skin: COL.skin[1], hair: COL.hair[0] }); // A new scout's clothes.
 const css = c => c === null ? 'linear-gradient(135deg,#fff 46%,#d9480f 46% 54%,#fff 54%)' : '#' + c.toString(16).padStart(6, '0');
 function title() {
   mode = 'title'; world.title = true; world.vista = false; $('title').hidden = false; $('hud').hidden = $('pad').hidden = $('big').hidden = true; $('title').querySelector('h1+p').hidden = false; $('title').querySelector('h1+p').textContent = st().desert ? 'Chapter 9: Escape the Castle' : st().sea ? 'Chapter 8: The Whispering Desert' : st().sky ? 'Chapter 7: The Deep Blue Bay' : st().snow ? 'Chapter 6: The Sky Islands' : st().marsh ? 'Chapter 5: The Snowy Mountain' : st().fire ? 'Chapter 4: The Misty Marsh' : st().caves ? 'Chapter 3: The Fire Fields' : st().done ? 'Chapter 2: The Crystal Caves' : 'Chapter 1: The Dark Beacon'; hud();
@@ -761,10 +764,10 @@ function island() { endPart('left'); S.save(); location.href = 'island/'; }
 function raccoons() { endPart('left'); S.save(); location.href = 'camp/'; }
 function sure() {
   $('titlebuttons').replaceChildren(el('p', { textContent: 'This clears your story and your buildings. Are you sure?' }),
-    el('button', { className: 'main', textContent: 'No, keep my game', onclick: title }), el('button', { textContent: 'Yes, start again', onclick: () => { endPart('left'); S.restart(); leave(); camp(); title(); } }));
+    el('button', { className: 'main', textContent: 'No, keep my game', onclick: title }), el('button', { textContent: 'Yes, start again', onclick: () => { endPart('left'); S.restart(); badges.length = pickBlock = 0; map.hard = false; leave(); camp(); title(); } }));
 }
 function maker() {
-  const h = { name: '', shirt: COL.shirt[0], hat: COL.hat[0], skin: COL.skin[1], hair: COL.hair[0], ...st().hero };
+  const h = { name: '', ...DRESSED(), ...st().hero };
   const show = () => { dress(h); world.title = !!trail; world.look = null; };
   const name = el('input', { id: 'heroname', value: h.name, maxLength: 14, placeholder: 'Type a name', autocomplete: 'off', oninput: () => h.name = name.value });
   const sw = (label, key) => { const row = el('div', { className: 'swatches' }); const draw = () => row.replaceChildren(...COL[key].map((c, i) => { const x = el('button', { type: 'button', className: h[key] === c ? 'on' : '', onclick: () => { h[key] = c; play('tap'); draw(); show(); } }); x.style.background = css(c); x.setAttribute('aria-label', c === null ? 'No ' + key : `${label} ${i + 1}`); return x; })); draw(); return el('div', {}, el('label', { textContent: label }), row); };
@@ -793,7 +796,7 @@ controls.playing = () => !frozen();
 controls.onJump = () => { if (!frozen()) player.jump(); };
 $('bnotes').onclick = () => { play('tap'); notebook(); };
 $('bmap').onclick = () => { play('tap'); map(); }; $('bmenu').onclick = () => { play('tap'); menu(); }; $('bdaily').onclick = () => { play('tap'); dailySheet(); }; $('bbadges').onclick = () => { play('tap'); badgeSheet(); }; $('bbuild').onclick = () => { play('tap'); build(); };
-$('goal').onclick = () => { if (!$('panel').hidden) return; play('tap'); if (trail?.now.sign) sign(trail.now.sign).then(hud); else big($('goaltext').textContent); };
+$('goal').onclick = () => { if (frozen()) return; play('tap'); if (trail?.now.sign) controls.reset(), sign(trail.now.sign).then(hud); else big($('goaltext').textContent); };
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 // Everything solid near the player, wherever that is.

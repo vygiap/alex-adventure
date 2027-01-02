@@ -86,7 +86,7 @@ export class Scene {
     const mesh = new THREE.InstancedMesh(this.cube, this.mat, L.length), m = new THREE.Matrix4(), c = new THREE.Color(); L.forEach(([x, y, z, w, h, d, k], i) => { mesh.setMatrixAt(i, m.makeScale(w, h, d).setPosition(x, y, z)); mesh.setColorAt(i, c.set(k)); }); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; this.scene.add(mesh);
   }
   // Seaweed left by the sea: a dark line right along each step.
-  lines(l = []) { this.weed?.removeFromParent(); this.weed = new THREE.Group(); this.scene.add(this.weed); for (const n of l) { const z = zOf(n); for (let x = 6; x < 24; x += .55) this.box(x + rnd(x, n) * .3, high(z), z + rnd(n, x) * .5 - .25, .42, .07, .2, pick([0x2f6b4f, 0x3d7a4a, 0x285a48], rnd(x, n, 1)), { parent: this.weed }); if (n % 2) { this.box(21.3, high(z), z, .16, .7, .16, 0x7a5230, { parent: this.weed }); const t = this.label(n, 21.3, high(z) + .95, z + .12, .62); this.weed.add(t); } } }
+  lines(l = []) { this.weed?.children.forEach(m => { if (m.geometry !== this.cube) { m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); } }); this.weed?.removeFromParent(); this.weed = new THREE.Group(); this.scene.add(this.weed); for (const n of l) { const z = zOf(n); for (let x = 6; x < 24; x += .55) this.box(x + rnd(x, n) * .3, high(z), z + rnd(n, x) * .5 - .25, .42, .07, .2, pick([0x2f6b4f, 0x3d7a4a, 0x285a48], rnd(x, n, 1)), { parent: this.weed }); if (n % 2) { this.box(21.3, high(z), z, .16, .7, .16, 0x7a5230, { parent: this.weed }); const t = this.label(n, 21.3, high(z) + .95, z + .12, .62); this.weed.add(t); } } }
   palm(x, z) {
     const g = new THREE.Group(), top = new THREE.Group(); g.position.set(x, high(Math.round(z)), z); for (let i = 0; i < 6; i++) this.box(Math.sin(i * .5) * .14, i * .55, 0, .36, .58, .36, i % 2 ? 0x9a6f42 : 0x8a6238, { parent: g }); this.bake(g); top.position.set(.1, 3.3, 0);
     for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, f = new THREE.Group(); f.rotation.y = a; top.add(f); for (let k = 0; k < 4; k++) { const m = this.box(0, 0, 0, .46 - k * .07, .1, .62, [0x3f8f4a, 0x4fa453, 0x66b95a, 0x8acb63][k], { parent: f }); m.position.set(0, .16 - k * k * .11, .35 + k * .52); m.rotation.x = .16 + k * .2; } }
@@ -142,7 +142,7 @@ export class Scene {
 
   // --- lights over things to walk to ---
   mark(id, x, y, z, c = 0xffc247) { this.unmark(id); const m = new THREE.Mesh(this.gem ??= new THREE.OctahedronGeometry(.34), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); m.userData.y = y; this.scene.add(m); this.marks[id] = m; }
-  unmark(id) { for (const k of id ? [id] : Object.keys(this.marks)) if (this.marks[k]) { this.marks[k].removeFromParent(); delete this.marks[k]; } }
+  unmark(id) { for (const k of id ? [id] : Object.keys(this.marks)) if (this.marks[k]) { this.marks[k].removeFromParent(); this.marks[k].material.dispose(); delete this.marks[k]; } }
 
   weather() {
     this.clouds = new THREE.Group(); this.scene.add(this.clouds); for (let i = 0; i < 7; i++) { const g = new THREE.Group(); g.position.set(i * 9 - 14, 14 + rnd(i, 1) * 2, -9 - rnd(i, 2) * 6); this.clouds.add(g); for (let k = 0; k < 5; k++) { const m = this.box((k - 2) * 1.1, rnd(i, k) * .5, rnd(k, i) * .8, 1.6, .9 + rnd(k, i, 3) * .7, 1.5, 0xffffff, { parent: g }); m.material = this.fluff ??= new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x8fa9b8 }); m.castShadow = m.receiveShadow = false; } }
@@ -202,4 +202,4 @@ export class Scene {
   render() { this.renderer.render(this.scene, this.cam); }
 }
 // The look of the blocks and the people is the same as in The Ember Trail.
-for (const k of ['blockTexture', 'blocks', 'person', 'removePerson', 'hero', 'wombat', 'burst', 'tune', 'sharpen']) Scene.prototype[k] = World.prototype[k];
+for (const k of ['blockTexture', 'blocks', 'person', 'removePerson', 'drop', 'hero', 'wombat', 'burst', 'tune', 'sharpen']) Scene.prototype[k] = World.prototype[k];

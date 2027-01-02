@@ -58,7 +58,7 @@ export class Trail {
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
     caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.fence(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'desert') dunes(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow' || caves === 'castle') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
   }
-  remove() { this.shine?.drop(); this.world.scene.remove(this.g); this.g.traverse(o => { if (o.geometry && o.geometry !== this.world.cube) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map !== this.world.mat.map) { o.material.map?.dispose(); o.material.dispose(); } }); this.see.dispose(); this.firm.dispose(); }
+  remove() { this.shine?.drop(); this.world.drop(this.g); this.see.dispose(); this.firm.dispose(); }
 
   // --- pieces ------------------------------------------------------------------
   get X() { return X0 + this.cx; }

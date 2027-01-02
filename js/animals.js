@@ -35,12 +35,12 @@ function shape(boxes) {
     const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position, n = g.attributes.normal; c.set(hex);
     for (let i = 0; i < p.count; i++) { pos.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); nor.push(n.getX(i), n.getY(i), n.getZ(i)); col.push(c.r, c.g, c.b); }
   }
-  const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); return g;
+  const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', pos], ['normal', nor], ['color', col]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); g.userData.shared = true; return g; // Kept for the next trail.
 }
 // A pink heart floats over friendly animals and a red ! over wild ones.
 const MARK = { heart: [[.16, .12, .1, 0xff7a90, -.11, .2, 0], [.16, .12, .1, 0xff7a90, .11, .2, 0], [.42, .12, .1, 0xff7a90, 0, .1, 0], [.26, .1, .1, 0xff7a90, 0, 0, 0], [.1, .1, .1, 0xff7a90, 0, -.1, 0]], danger: [[.2, .44, .2, 0xff3b30, 0, .3, 0], [.2, .17, .2, 0xff3b30, 0, -.1, 0]] };
-const TALL = { cow: 2.2, kangaroo: 2.75, wombat: 1.45, chicken: 1.3, duck: 1.2, penguin: 1.35, hare: 1.35, camel: 3.2, devil: 1.05, goat: 2.1, bat: .9 }, glow = () => made.glow ??= new THREE.MeshBasicMaterial({ vertexColors: true });
-const made = {}, skin = () => made.skin ??= new THREE.MeshLambertMaterial({ vertexColors: true });
+const TALL = { cow: 2.2, kangaroo: 2.75, wombat: 1.45, chicken: 1.3, duck: 1.2, penguin: 1.35, hare: 1.35, camel: 3.2, devil: 1.05, goat: 2.1, bat: .9 }, glow = () => made.glow ??= Object.assign(new THREE.MeshBasicMaterial({ vertexColors: true }), { userData: { shared: true } });
+const made = {}, skin = () => made.skin ??= Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { shared: true } });
 
 export class Animal {
   // home: the middle of the patch it wanders in. room: how far it may go sideways.
