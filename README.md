@@ -65,7 +65,7 @@ Do this in the same place the child plays, because Safari and the Home Screen ic
 
 ## Survival Island
 
-A second game, in the `island` folder, on its own page. Each day has three signs. The player says what the night will bring, picks the two signs that prove it, and spends four suns on jobs. Then the night tests the camp. It has its own save (`ember-island-1`) and shares the play notes with The Ember Trail.
+A second game, in the `island` folder, on its own page. Each day has three signs. The player says what the night will bring, picks the two signs that prove it, and spends four suns on jobs. Then the night tests the camp. Each star of a night gives 2 building blocks for the camp in The Ember Trail. It has its own save (`ember-island-1`) and shares the play notes with The Ember Trail.
 
 | File | What is in it |
 | --- | --- |
@@ -77,7 +77,7 @@ A second game, in the `island` folder, on its own page. Each day has three signs
 
 ## Defend the Camp
 
-A third game, in the `camp` folder, on its own page. Raccoons want the food, and three paths lead to the camp. Two scout reports each rule out one path, and a third says what the raccoons can do. The player closes two paths, counts the blocks for a wall on the third, and picks a trick. Then the raid comes. After it he sees why it went well or badly, and a wrong plan can be put right at once in a second wave. After three raids, 24 raccoons make one giant raccoon. It has its own save (`ember-camp-1`) and shares the play notes with The Ember Trail.
+A third game, in the `camp` folder, on its own page. Raccoons want the food, and three paths lead to the camp. Two scout reports each rule out one path, and a third says what the raccoons can do. The player closes two paths, counts the blocks for a wall on the third, and picks a trick. Then the raid comes. After it he sees why it went well or badly, and a wrong plan can be put right at once in a second wave. After three raids, 24 raccoons make one giant raccoon. When the report only says how high the raccoons can climb, the height of the wall is asked before the number of blocks. A raid that is won gives 5 building blocks for the camp in The Ember Trail, 3 on a second wave, and the giant raccoon gives 15. It has its own save (`ember-camp-1`) and shares the play notes with The Ember Trail.
 
 | File | What it does |
 | --- | --- |

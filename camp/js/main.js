@@ -1,7 +1,7 @@
 // Defend the Camp: what happens in each raid, the panels and the buttons.
 import { Camp, WAY, MID, PILE, SCOUTS, DRUM, THROWER, ground } from './scene.js';
 import { Giant, ROWS } from './giant.js';
-import { PATHS, GANGS, TRICKS, MISSED, WHERE, FIRST, GIFTS, SECRETS, SORRY, SCARVES, wallSum, trickSum, nextRound, another, weakRow } from './raids.js';
+import { PATHS, GANGS, TRICKS, MISSED, WHERE, FIRST, GIFTS, SECRETS, SORRY, SCARVES, highSum, wallSum, trickSum, nextRound, another, weakRow } from './raids.js';
 import { ICONS } from './icons.js';
 import { Player, Controls } from '../../js/player.js';
 import { $, el, open as openPanel, close as closePanel, speak, play, toast, storyText, words, hideWord, hush, useWorld, music, wakeSound, setMusic } from '../../js/ui.js';
@@ -12,10 +12,10 @@ import * as log from '../../js/log.js';
 import '../../js/send.js';
 
 const plain = p => { $('panel').classList.remove('predict', 'work', 'low'); return p; }, open = (...k) => plain(openPanel(...k)), close = () => plain(closePanel());
-// --- what is saved. The Ember Trail's own save is only read, for the scout's clothes. ---
+// --- what is saved. The Ember Trail's own save is read for the scout's clothes, and only the building blocks in it can grow. ---
 const KEY = 'ember-camp-1', BASKETS = 12, CHARGE = 2.5;
 const night0 = () => ({ phase: 'reports', heard: [], put: [null, null], open: null, built: null, trick: null, kit: null, wave: 1, food: BASKETS, rows: null, fresh: [0, 0] });
-const fresh = () => ({ v: 1, met: false, no: 1, i: 0, round: 1, list: FIRST(), gifts: [], secrets: 0, won: 0, sound: true, music: true, ...night0() });
+const fresh = () => ({ v: 1, met: false, no: 1, i: 0, round: 1, list: FIRST(), gifts: [], secrets: 0, won: 0, paid: 0, sound: true, music: true, ...night0() });
 let S = fresh(); try { const s = JSON.parse(localStorage.getItem(KEY)); if (s?.v === 1 && Array.isArray(s.list) && s.list[s.i]) S = { ...S, ...s }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 Ember.load(); Ember.state.sound = S.sound; Ember.state.music = S.music;
@@ -109,7 +109,7 @@ function plan(fix = []) {
 async function sum(q, miss = () => '') {
   game.asked = q; let tip = '', go = 0;
   for (;;) { const seen = log.watch(tip ? 2.5 : 0), n = await count(q.title, q.text, q.ask, tip, q.verb), ok = n === q.need; play(ok ? 'good' : 'no'); log.add('answer', { skill: q.skill, ok, go, clue: q.text, ask: q.ask, right: q.need, said: n, why: 'Defend the Camp', ...seen() }); if (ok) break; go++; tip = `${n} is not right. ${go < 2 ? miss(n) || q.tip : go < 3 ? q.how : q.why + '.'}`; if (go > 1) miss(n); }
-  game.asked = null; if (go > 2 && !q.check) { const [a, b] = shuffle([[3, 4], [5, 6], [4, 7], [3, 8], [5, 4], [3, 9]]).find(([a, b]) => a * b !== q.need); await sum({ skill: 'table', check: true, need: a * b, title: 'Now try this one', text: '', ask: `${a} × ${b} = ?`, verb: ['That is my answer', 'answer'], tip: `Count in ${a}s, ${b} times.`, how: `Work it out in two parts: ${a} × ${b - 2}, then ${a} × 2 more.`, why: `${a} × ${b} = ${a * b}` }); }
+  game.asked = null; if (go > 2 && !q.check && !q.small) { const [a, b] = shuffle([[3, 4], [5, 6], [4, 7], [3, 8], [5, 4], [3, 9]]).find(([a, b]) => a * b !== q.need); await sum({ skill: 'table', check: true, need: a * b, title: 'Now try this one', text: '', ask: `${a} × ${b} = ?`, verb: ['That is my answer', 'answer'], tip: `Count in ${a}s, ${b} times.`, how: `Work it out in two parts: ${a} × ${b - 2}, then ${a} × 2 more.`, why: `${a} × ${b} = ${a * b}` }); }
   return !go;
 }
 const WOOD = [0xa8713f, 0xb77b45, 0x9a6538];
@@ -118,7 +118,9 @@ async function build() {
   const look = world.view = { ...W.look }, rows = Array.from({ length: h - 1 }, (_, i) => (i + 1) * w).join(', '); q.tip = ''; q.how = `There are ${h} rows, with ${w} blocks in each row. Count in ${w}s: ${rows}, and one more ${w}.`; q.why = `${h} × ${w} = ${w * h}`;
   // He sees the wall that his number makes: the holes that are left, or the blocks that are too many.
   const miss = n => { world.made.forEach(g => g.removeFromParent()); world.made = []; const slots = world.slots(world.wallAt(S.open, w, h), WOOD, [1, 1, 1]); slots.slice(0, n).forEach(s => world.fill(s)); const d = q.need - n; if (d < 0) world.burst(W.wall[0], h, W.wall[1], WOOD, Math.min(20, -d)); return d > 0 ? `Look at your wall. ${d === 1 ? '1 space is' : `${d} spaces are`} still empty.` : `Look at your wall. ${-d === 1 ? '1 block is' : `${-d} blocks are`} left over.`; };
-  world.slots(world.wallAt(S.open, w, h), WOOD, [1, 1, 1]); await sum(q, miss); close(); world.made.forEach(g => g.removeFromParent()); world.made = [];
+  // First the height. He sees a wall as high as his number, and whether they get over it.
+  const up = highSum({ ...raid(), path: S.open }); if (up) await sum(up, n => { world.made.forEach(g => g.removeFromParent()); world.made = []; world.slots(world.wallAt(S.open, w, Math.min(n, 9)), WOOD, [1, 1, 1]).forEach(s => world.fill(s)); return n < up.need ? `They can still get over your wall! ${up.tip}` : `That is too high. ${up.tip}`; });
+  world.made.forEach(g => g.removeFromParent()); world.made = []; world.slots(world.wallAt(S.open, w, h), WOOD, [1, 1, 1]); await sum(q, miss); close(); world.made.forEach(g => g.removeFromParent()); world.made = [];
   await raise(world.slots(world.wallAt(S.open, w, h), WOOD, [1, 1, 1]), w, W, look); S.built = { path: S.open, w, h }; world.guard(S.open, w, h); note(`wall done: ${w} wide and ${h} high at ${S.open}`);
   S.phase = boss() ? 'ready' : 'trick'; save(); world.view = null; world.gifts.visible = true; busy = false;
 }
@@ -257,19 +259,22 @@ function choose(rows, clue) {
 }
 async function feast() {
   await fade(() => { giant?.drop(); giant = null; rebuild(); world.cross([]); world.view = { at: [14, .8, 18.6], d: 15, pitch: .5 }; world.setNight(.55, true); player.put(12.6, .05, 17.6); player.turn = .3; world.put('moss', 14.6, 18); world.put('kip', 11, 19); world.put('wren', 11.3, 20.8); for (let i = 0; i < 12; i++) { const a = -.5 + i * .33, x = 13 + Math.cos(a) * (2.6 + i % 2), z = 19.5 + Math.sin(a) * (2.2 + i % 2 * .8); world.pack.add({ x, z, turn: Math.atan2(13 - x, 19.5 - z), hands: i % 2, scarf: Object.values(SCARVES)[i % 6], size: i % 3 ? .9 : .6 }); } world.mossTo = null; }); music.play('camp'); play('badge');
-  const text = S.won === 1 ? 'Everybody eats soup together. The raccoons want to be scouts too!' : 'Everybody eats soup together again. What a game!'; for (const k of ['kip', 'wren', 'hero']) world.people[k].cheer = true;
-  await new Promise(done => { const p = open(el('h2', { textContent: 'You saved the camp!' }), el('p', { className: 'ask', textContent: text }), el('p', { className: 'do', textContent: S.won === 1 ? 'The raccoons want to play again tomorrow. This time it is only a game, with new reports.' : 'There are new reports tomorrow.' }), el('div', { className: 'row' }, listen(text), el('button', { className: 'main', textContent: 'Play more raids', onclick: () => { play('tap'); done(); } }))); p.classList.add('quiz', 'low'); world.inset = [0, 0]; });
+  const text = S.won === 1 ? 'Everybody eats soup together. The raccoons want to be scouts too!' : 'Everybody eats soup together again. What a game!', won = blocks(); for (const k of ['kip', 'wren', 'hero']) world.people[k].cheer = true;
+  await new Promise(done => { const p = open(el('h2', { textContent: 'You saved the camp!' }), el('p', { className: 'ask', textContent: text }), el('p', { className: 'do', textContent: S.won === 1 ? 'The raccoons want to play again tomorrow. This time it is only a game, with new reports.' : 'There are new reports tomorrow.' }), won ? el('p', { className: 'won', textContent: won }) : null, el('div', { className: 'row' }, listen(`${text} ${won}`), el('button', { className: 'main', textContent: 'Play more raids', onclick: () => { play('tap'); done(); } }))); p.classList.add('quiz', 'low'); world.inset = [0, 0]; });
   close(); for (const k of ['kip', 'wren', 'hero']) world.people[k].cheer = false; world.pack.clear(); if (!S.gifts.includes('slide') || S.gifts.length < 4) S.gifts = Object.keys(GIFTS); await tomorrow();
 }
 
+// A raid that is won gives building blocks for the camp in The Ember Trail, once. A first plan that works gives more. Returns the words for it, or nothing when the blocks can't be saved.
+function blocks() { const n = boss() ? 15 : S.wave > 1 ? 3 : 5; if (S.paid !== S.no) { if (!Ember.earn(n)) return ''; S.paid = S.no; save(); note(`won ${n} building blocks`); } return `You won ${n} blocks for your camp in The Ember Trail!`; }
 // --- after the raid: footprints show which way they came, and a mistake can be put right at once ---------------
 async function after(good) {
   const r = raid(), swapped = S.put.map((p, i) => p !== r.closed[i]), ids = ['kip', 'wren'], wrong = [0, 1].filter(i => swapped[i]); aim('See what happened'); await fade(() => { rebuild(); player.put(MID[0], .05, 21); world.view = { ...OVER }; world.cross(S.put.filter(Boolean)); world.steps(r.path, good); world.setNight(.3, true); }); music.play('camp'); play(good ? 'good' : 'no');
   const head = good ? 'Your camp is safe!' : 'They got in!', came = `They came from ${PATHS[r.path].by}.`, food = S.food === BASKETS ? `All ${BASKETS} baskets are safe!` : S.food ? `You still have ${S.food} of ${BASKETS} baskets.` : 'They took every basket!';
   const more = !good && S.food < 6; if (more) { S.food = 6; }
   const why = good ? wrong.length ? 'Your wall was in the right place. But you mixed up the two reports. Look!' : `${TRICKS[S.trick].good}` : !wallOk() ? wrong.length === 2 ? 'You closed the wrong path for both reports. Read them again.' : `You closed ${PATHS[S.put[wrong[0]]].by}. ${WHO[ids[wrong[0]]]}'s report is about a different path.` : `Your wall was in the right place! But the ${TRICKS[S.trick].name.toLowerCase().replace('a big ', '')} did not help. ${MISSED[r.gang]}`;
+  const won = good ? blocks() : '';
   await new Promise(done => { const cards = wrong.length ? el('div', { className: 'signs two' }, ...ids.map((id, i) => { const c = reportCard(id); c.classList.add(swapped[i] ? 'on' : 'dim'); if (good) c.append(el('em', { textContent: `Not ${PATHS[r.closed[i]].by}` })); return c; })) : null;
-    const p = open(el('h2', { textContent: head }), el('p', { className: 'ask', textContent: `${came} ${food}` }), el('p', { className: 'do', textContent: why }), cards, good ? null : el('p', { className: 'result no', textContent: `${more ? 'Moss hid some more food in the tent. ' : ''}They are coming back! Fix your plan.` }), el('div', { className: 'row' }, listen([head, came, food, why].join(' ')), el('button', { className: 'main', textContent: good ? 'Next' : 'Fix my plan', onclick: () => { play('tap'); done(); } }))); p.classList.add('quiz', 'low'); requestAnimationFrame(() => world.inset = [0, p.getBoundingClientRect().height]); });
+    const p = open(el('h2', { textContent: head }), el('p', { className: 'ask', textContent: `${came} ${food}` }), el('p', { className: 'do', textContent: why }), cards, won ? el('p', { className: 'won', textContent: won }) : null, good ? null : el('p', { className: 'result no', textContent: `${more ? 'Moss hid some more food in the tent. ' : ''}They are coming back! Fix your plan.` }), el('div', { className: 'row' }, listen([head, came, food, why, won].join(' ')), el('button', { className: 'main', textContent: good ? 'Next' : 'Fix my plan', onclick: () => { play('tap'); done(); } }))); p.classList.add('quiz', 'low'); requestAnimationFrame(() => world.inset = [0, p.getBoundingClientRect().height]); });
   close(); world.steps(); world.cross([]);
   if (!good) { S.wave++; if (!wallOk()) { S.fix = wrong; for (const i of wrong) S.put[i] = null; world.tidy(); S.built = null; S.phase = 'plan'; } else S.phase = 'trick'; save(); return prepare(); }
   if (S.gifts.length < 3) await gift(); S.phase = 'grown'; save(); await secret();

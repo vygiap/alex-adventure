@@ -1,5 +1,5 @@
 // Odd things that a player or a grown-up can do, and that the robots don't: node tests/odd.cjs
-// Skipping a chapter from the title, starting again, building in a full space, walking away from the clock, two fingers, the keyboard, and memory that must be given back.
+// Skipping a chapter from the title, starting again, building in a full space, walking away from the clock, two fingers, the keyboard, blocks from the other games, and memory that must be given back.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const root = process.env.ROOT || path.join(__dirname, '..'), types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
@@ -48,6 +48,12 @@ const wrong = [], check = (ok, msg) => { if (!ok) wrong.push(msg); };
     prize: async () => { // The blocks for a chapter are on its last page, where they can be read.
       const p = await open({ ...SAVE, ...Object.fromEntries(Object.keys(ALL).map(k => [k, k === 'done'])), trophies: [] }); await p.tap1('Keep playing'); await free(p); const was = await p.evaluate(() => game.state.blocks); await p.evaluate(() => { game.caves(false); }); await p.waitForFunction(() => game.trail && !game.fading); await p.evaluate(() => { game.state.seen.push('cave'); }); for (let i = 0; i < 20 && await p.evaluate(() => game.busy); i++) { await p.evaluate(() => [...document.querySelectorAll('#panel button.main')].find(b => !b.disabled)?.click()); await p.waitForTimeout(100); }
       await p.evaluate(() => { game.trail.onEnd(); }); await p.locator('#panel', { hasText: /home|ember/i }).waitFor(); await p.waitForTimeout(500); await p.click('#panel button.main'); await p.locator('#panel', { hasText: 'You finished Chapter 2' }).waitFor(); check(/You earned 30 building blocks/.test(await p.innerText('#panel')), 'the blocks that were won are not shown'); check(await p.evaluate(() => game.state.blocks) >= was + 30, 'no blocks'); await p.context().close();
+    },
+    blocks: async () => { // Blocks won in the other games reach a camp that is still open in another tab, and nothing else in the save changes.
+      const p = await open(SAVE); await p.tap1('Keep playing'); await free(p); const q = await p.context().newPage(); await q.goto(at + 'island/'); await q.waitForFunction(() => window.game);
+      const r = await q.evaluate(async () => { const S = await import('../js/save.js'), K = 'ember-trail-1', get = () => localStorage.getItem(K), was = JSON.parse(get()); S.state.sound = !was.sound; const ok = S.earn(6), now = JSON.parse(get()), same = JSON.stringify({ ...now, blocks: 0 }) === JSON.stringify({ ...was, blocks: 0 }); return { ok, same, more: now.blocks - was.blocks, now: now.blocks }; });
+      check(r.ok && r.same && r.more === 6, 'blocks won on the island: ' + JSON.stringify(r)); await p.waitForFunction(n => game.state.blocks === n && document.querySelector('#blockcount').textContent === String(n), r.now, { timeout: 5000 }).catch(() => check(false, 'the open camp does not get the blocks'));
+      await p.close(); const e = await q.evaluate(async () => { const S = await import('../js/save.js'), K = 'ember-trail-1'; localStorage.removeItem(K); const ok = S.earn(5), s = JSON.parse(localStorage.getItem(K)); localStorage.setItem(K, '{broken'); return [ok, s.v, s.blocks, s.hero, S.earn(5), localStorage.getItem(K)]; }); check(e.join() === 'true,3,5,,false,{broken', 'blocks without a save: ' + e);
     },
     memory: async () => { // Walking the same trails again, and seeing camp again, uses no more memory.
       const p = await open(SAVE); await p.tap1('Keep playing'); await free(p);
