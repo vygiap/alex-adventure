@@ -95,7 +95,9 @@ export class World {
   }
 
   // h is how tall the thing is, so low things can be jumped on.
-  block(x, z, h = 5) { const k = x + ',' + z; this.blocked.add(k); this.height[k] = h; }
+  block(x, z, h = 5) { const k = x + ',' + z; if (!this.blocked.has(k)) this.laying?.push(k); this.blocked.add(k); this.height[k] = h; }
+  // Takes a group away for good and frees its memory. What other things still use is kept.
+  drop(g) { this.scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); const G = o.geometry, m = o.material; if (G && G !== this.cube && !G.userData.shared) G.dispose(); if (m && m !== this.mat && m !== this.glow && !m.userData.shared) { if (m.map !== this.mat.map) m.map?.dispose(); m.dispose(); } }); }
   free(x, z) { return x >= 0 && z >= 0 && x < W && z < H && !this.blocked.has(x + ',' + z); }
 
   ground() {
@@ -177,8 +179,8 @@ export class World {
   // Turn parts of the camp on or off as the story moves along.
   set(name, on = true) {
     if (!!this.groups[name] === on) return;
-    if (!on) { this.scene.remove(this.groups[name]); delete this.groups[name]; if (name === 'snowman') this.blocked.delete('14,20'); return; }
-    const g = this.groups[name] = new THREE.Group(); this.scene.add(g);
+    if (!on) { const g = this.groups[name]; for (const k of g.userData.cells) this.blocked.delete(k); this.drop(g); delete this.groups[name]; return; }
+    const g = this.groups[name] = new THREE.Group(); this.scene.add(g); g.userData.cells = this.laying = []; // The cells that it makes solid.
     const part = (list, o = {}) => this.blocks(list, { ...o, parent: g });
     if (name === 'tents') {
       const cols = [0xe8663c, 0x3f8fc4, 0xf0b83a, 0x4fa06a, 0xc9527a, 0x7a68b8, 0x42a8a0];
@@ -227,6 +229,7 @@ export class World {
     if (name === 'ember3') part([[16.6, 8.6, 4.4, 0xffa52e], [17.4, 8.6, 4.4, 0xffc247]], { size: 0.7, glow: true });
     if (name === 'ember2') part([[16.3, 9.4, 4, 0xffa52e], [17.7, 9.4, 4, 0xffc247], [17, 9.8, 5.1, 0x5a4a8a], [17, 9, 5.1, 0x5a4a8a]], { size: 0.7, glow: true });
     if (name === 'ember1') part([[17, 9.4, 4, 0xff8d24]], { size: 0.85, glow: true });
+    this.laying = null;
   }
 
   marker() {
@@ -285,7 +288,7 @@ export class World {
     g.scale.setScalar(size); g.position.set(x, 0, z); this.scene.add(g);
     return this.people[id] = { g, L, A, torch, bob: rnd(x, z) * 6 };
   }
-  removePerson(id) { if (this.people[id]) { this.scene.remove(this.people[id].g); delete this.people[id]; } }
+  removePerson(id) { if (this.people[id]) { this.drop(this.people[id].g); delete this.people[id]; } }
 
   hero(look) { const old = this.people.hero?.g.position; this.person('hero', old ? [old.x, old.z] : [15, 19], look); if (old) this.people.hero.g.position.y = old.y; if (!this.people.moss) this.wombat(); }
   wombat() {

@@ -89,7 +89,7 @@ export function sled(t, plan, { drop = 5, wave = false, horse = null } = {}) {
 const spot = new THREE.Matrix4();
 function slide(t, c, dt, p) {
   if (c.wave) c.wave.visible = c.u >= 0;
-  if (c.u < 0) { if (c.done || Math.abs(-p.z - c.f0) > .8 || Math.abs(p.x - c.wx) > 5 || Math.abs(p.y - c.T) > 3) return false; Object.assign(c, { u: 0, x: 0, y: 0, vy: 0, v: 1, f: c.f0, bumps: 0 }); for (const b of [...c.bars, ...c.ramps]) b.past = b.told = false; play('zip'); if (c.wave) { t.world.shake = 1.5; play('rumble'); } }
+  if (c.u < 0) { if (c.done || Math.abs(-p.z - c.f0) > .8 || Math.abs(p.x - c.wx) > 5 || Math.abs(p.y - c.T) > 3) return false; Object.assign(c, { u: 0, x: 0, y: 0, vy: 0, v: 1, f: c.f0, bumps: 0 }); for (const b of [...c.bars, ...c.ramps]) b.past = b.told = false; play('zip'); if (c.wave) { t.world.shake = 1.5; play('rumble'); } t.onRow?.(); }
   pace(c, dt, t.hard ? 10.5 : 9); c.f += c.v * dt; const s = t.stick().x; c.x = clamp(c.x + s * 7 * dt, -2.3, 2.3);
   p.want = Math.max(0, p.want - dt); if (p.want && !c.y) { p.want = 0; c.vy = 8.4; play('jump'); }
   for (const r of c.ramps) if (!r.past && c.f >= r.f) { r.past = true; c.vy = 12; c.y = Math.max(c.y, .3); play('bounce'); t.world.burst(p.x, p.y, p.z, PUFF, 8); }

@@ -38,7 +38,7 @@ export async function send(force = false, closing = false) {
   try {
     let rows = [{ play: 'summary', part: 0, text: head().slice(0, CELL) }], size = rows[0].text.length, upTo = mine.upTo;
     const go = async () => { ok = await post(rows, closing); if (ok) mine.upTo = upTo; rows = []; size = 0; return ok; };
-    for (const p of fresh) { for (const r of parts(p)) { if (rows.length >= 40 || rows.length && size + r.text.length > BATCH && !await go()) break; rows.push(r); size += r.text.length; } if (!ok) break; upTo = p.at(-1).t; }
+    for (const p of fresh) { for (const r of parts(p)) { if (rows.length && (rows.length >= 40 || size + r.text.length > BATCH) && !await go()) break; rows.push(r); size += r.text.length; } if (!ok) break; upTo = p.at(-1).t; }
     if (ok && rows.length) await go();
   } catch { ok = false; }
   busy = false; if (ok) { mine.at = Date.now(); mine.failed = false; } else mine.failed = true;

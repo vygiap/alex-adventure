@@ -62,6 +62,7 @@ function place(s, bag) {
   return new Promise(done => {
     const view = world.canvas, left = el('b'), help = el('button', { textContent: 'Moss, help me!', onclick: () => { stop(); let i = 0; help.disabled = true; timer = setInterval(() => { const q = s.empty()[0]; if (q && bag) put(q); else end(); if (++i > 99) end(); }, 45); } });
     const colours = el('div', { className: 'colours' }), paint = () => colours.replaceChildren(...blocks().filter(b => !b[4]).map(([i, name, c]) => { const b = el('button', { className: i === colour ? 'on' : '', onclick: () => { colour = i; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
+    if (!blocks().some(([i, , , , shape]) => i === colour && !shape)) colour = 0; // After "Start again" a block from a badge is locked again.
     let timer, at = null, over = false;
     const show = () => left.textContent = `${bag} block${bag === 1 ? '' : 's'} to place`;
     const put = q => { s.put(q, PALETTE[colour]); bag--; play('place'); show(); };
@@ -80,7 +81,7 @@ export async function construct(s) {
   const q = s.plan; let misses = 0, tip = ''; site = s; world.desk = s.desk;
   for (;;) {
     const seen = watch(tip ? 2.5 : 0), n = await count(q.title, q.text, q.ask, tip), ok = n === q.need; play(ok ? 'good' : 'no'); note('build', ok ? 'done' : 'wrong', { go: misses, clue: q.text, ask: q.ask, right: q.need, said: n, ...seen() });
-    if (!misses) { learned({ topic: 'build', once: true, ask: q.ask }, ok, 0); s.praise = hooks.answered(ok); }
+    if (!misses) { learned({ topic: 'build', skill: 'build', once: true, ask: q.ask }, ok, 0); s.praise = hooks.answered(ok); }
     if (ok) break; misses++; s.hint(misses); tip = `${n} is not right. ${misses < 2 ? q.clue : misses < 3 ? q.how : `${q.why}.`}`;
   }
   if (misses > 2) await quiz('Now you try one', ['table'], { end: 'Start building!' });

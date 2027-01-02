@@ -72,7 +72,7 @@ export class Music {
   // Softer while reading, silent when switched off.
   fade(level = this.level) { this.level = level; if (this.ac) this.out.gain.setTargetAtTime(this.on === false ? 0 : .8 * level, this.ac.currentTime, .25); }
   fill(until) {
-    const s = SONGS[this.name]; if (!s || this.on === false || (this.live && this.ac.state === 'suspended')) { this.at = 0; return; }
+    const s = SONGS[this.name]; if (!s || this.on === false || (this.live && this.ac.state !== 'running')) { this.at = 0; return; }
     if (!this.bus) this.dip(); if (this.at < this.ac.currentTime) this.at = this.ac.currentTime + .05;
     const half = 30 / s.bpm;
     while (this.at < until) {
