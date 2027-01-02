@@ -36,6 +36,7 @@ const FX = {
   gale: () => { tone(240, 0, 1.4, 'sawtooth', .035, 620); tone(520, .5, 1.6, 'triangle', .04, 260); }, hush: () => { tone(500, 0, .5, 'sine', .07, 160); tone(900, 0, .35, 'triangle', .02, 300); }, quake: () => [0, .16, .32, .48, .64].forEach((t, i) => tone(70 - i * 4, t, .2, 'triangle', .26, 44)), pour: () => { tone(1500, 0, 1.2, 'triangle', .025, 700); tone(260, 0, 1.2, 'sawtooth', .015, 180); },
   bell: () => { for (const t of [0, .55, 1.1]) for (const [f, v] of [[440, .13], [880, .07], [1318, .05], [1760, .03]]) tone(f, t, .9, 'sine', v); }, chime1: () => { tone(659, 0, .9, 'sine', .14); tone(1318, 0, .7, 'sine', .05); }, chime2: () => { tone(587, 0, .9, 'sine', .14); tone(1175, 0, .7, 'sine', .05); }, chime3: () => [523, 440, 392, 330].forEach((f, i) => { tone(f, i * .45, 1.1, 'sine', .14); tone(f * 2, i * .45, .8, 'sine', .04); }),
   stomp: () => { tone(110, 0, .09, 'square', .05, 60); tone(900, .02, .06, 'triangle', .025, 700); }, chimes: () => [523, 659, 784, 523, 392].forEach((f, i) => tone(f, i * .28, .7, 'triangle', .12)), glint: () => [1400, 1800, 2300].forEach((f, i) => tone(f, i * .07, .25, 'sine', .06)), clank: () => [0, .55, 1.1].forEach((t, i) => { tone(190, t, .16, 'square', .05 + i * .015, 90); tone(1240, t, .22, 'triangle', .05, 900); tone(70, t, .22, 'sine', .2, 45); }), slam: () => { tone(95, 0, .7, 'sine', .34, 32); tone(230, 0, .16, 'square', .08, 60); }, unlock: () => { tone(900, 0, .07, 'square', .05); tone(620, .12, .09, 'square', .06); tone(140, .3, .8, 'sawtooth', .04, 90); }, water: () => [0, .14, .28, .42].forEach((t, i) => tone(500 + i * 70, t, .16, 'sine', .1, 320 + i * 60)),
+  steam: () => { for (const t of [0, .7]) for (const f of [440, 554, 659]) tone(f, t, t ? .9 : .45, 'triangle', .07, f * .97); },
   thump: () => { tone(120, 0, .12, 'sine', .2, 60); tone(120, .18, .12, 'sine', .2, 60); }, screech: () => { tone(1500, 0, .1, 'square', .03, 900); tone(1700, .12, .14, 'square', .03, 800); }, grunt: () => { tone(110, 0, .14, 'sawtooth', .06, 80); tone(125, .18, .2, 'sawtooth', .06, 75); }, heart: () => [440, 349, 262].forEach((f, i) => tone(f, .25 + i * .14, .22, 'triangle', .13)),
   dark: () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * .3, .6, 'sine', .16)), whistle: () => [0, .5, 1].forEach(t => tone(1500, t, .32, 'sine', .08)), badge: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .13, .5))
 };
@@ -58,15 +59,17 @@ const plain = w => w.toLowerCase().replace(/[^a-z'-]/g, '');
 function showWord(span) {
   // A number or a price has no letters, so it is read out as it stands.
   const w = plain(span.textContent) || span.textContent.replace(/^["(]+|[".,!?)]+$/g, ''), b = $('word'), r = span.getBoundingClientRect();
-  b.replaceChildren(el('b', { textContent: w }), WORDS[w] || ''); b.hidden = false;
+  b.replaceChildren(el('b', { textContent: w }), means(w)); b.hidden = false;
   b.style.left = Math.max(12, Math.min(innerWidth - b.offsetWidth - 12, r.left)) + 'px';
   b.style.top = (r.top - b.offsetHeight - 10 < 8 ? r.bottom + 8 : r.top - b.offsetHeight - 10) + 'px';
   speak(w, true); add('word', { w }); clearTimeout(wordTimer); wordTimer = setTimeout(() => b.hidden = true, 3800);
 }
 export const hideWord = () => { $('word').hidden = true; };
 
+// The meaning of a word. Brakes and wagons are explained like brake and wagon.
+const means = w => WORDS[w] || (w.endsWith('s') && WORDS[w.slice(0, -1)]) || '';
 // Words that can be tapped, one by one. Dots under a word mean that it is explained too.
-export const words = text => fill(text).split(' ').flatMap(w => { const s = el('span', { className: 'w' + (WORDS[plain(w)] ? ' def' : ''), textContent: w }); s.onclick = () => showWord(s); return [s, ' ']; });
+export const words = text => fill(text).split(' ').flatMap(w => { const s = el('span', { className: 'w' + (means(plain(w)) ? ' def' : ''), textContent: w }); s.onclick = () => showWord(s); return [s, ' ']; });
 
 // --- story text --------------------------------------------------------------
 // Every word can be tapped to hear it. With onSentence, whole sentences are tapped instead.
@@ -89,7 +92,7 @@ export let world; export const useWorld = w => { world = w; };
 export function open(...kids) {
   const p = $('panel'); hideWord(); hush(); p.replaceChildren(...kids.filter(k => k != null)); p.hidden = false; p.scrollTop = 0;
   // A thumb still tapping Jump must not press the panel's buttons by mistake.
-  p.inert = true; clearTimeout(p.wake); p.wake = setTimeout(() => p.inert = false, 450); $('toast').hidden = true; p.classList.remove('talk', 'quiz', 'make'); document.body.classList.add('reading'); music.fade(.55);
+  p.inert = true; clearTimeout(p.wake); p.wake = setTimeout(() => p.inert = false, 450); $('toast').hidden = true; p.classList.remove('talk', 'quiz', 'make', 'points'); document.body.classList.add('reading'); music.fade(.55);
   // Slide the 3D view out from behind the panel.
   requestAnimationFrame(() => { if (p.classList.contains('talk') || p.classList.contains('quiz') || p.hidden) return; const r = p.getBoundingClientRect(); world.inset = innerWidth > innerHeight ? [r.width, 0] : [0, r.height]; });
   return p;
@@ -118,7 +121,7 @@ export function sign(s) {
     el('button', { className: 'main', textContent: 'Got it', onclick: () => { play('tap'); close(); end(); done(); } }))); });
 }
 // Speech bubbles, one short thought at a time.
-const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Dot: '#6b4a34', Tumble: '#6fa8c9', Giant: '#8a939e', Rumble: '#d98a5a', 'Sir Clank': '#9fb0c0' };
+const FACE = { Moss: '#8a6a52', 'Ranger Hazel': '#5c7a45', Wren: '#7a68b8', Dot: '#6b4a34', Tumble: '#6fa8c9', Giant: '#8a939e', Rumble: '#d98a5a', 'Sir Clank': '#9fb0c0', Digby: '#7b6570' };
 export async function talk(lines) {
   const end = reading(`what ${[...new Set(lines.map(l => l[0]))].join(' and ')} said`, lines.map(l => l[1]).join(' '));
   for (const [who, text] of lines) await new Promise(done => {

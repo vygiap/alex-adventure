@@ -58,20 +58,20 @@ export function count(title, text, ask, tip, [verb, unit] = ['Take', 'block']) {
 }
 
 // Put the blocks in place: tap a space, or slide a finger over many. Ends when the blocks run out or nothing is empty.
-function place(s, bag) {
+export function place(s, bag) {
   return new Promise(done => {
     const view = world.canvas, left = el('b'), help = el('button', { textContent: 'Moss, help me!', onclick: () => { stop(); let i = 0; help.disabled = true; timer = setInterval(() => { const q = s.empty()[0]; if (q && bag) put(q); else end(); if (++i > 99) end(); }, 45); } });
     const colours = el('div', { className: 'colours' }), paint = () => colours.replaceChildren(...blocks().filter(b => !b[4]).map(([i, name, c]) => { const b = el('button', { className: i === colour ? 'on' : '', onclick: () => { colour = i; play('tap'); paint(); } }); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.setAttribute('aria-label', name + ' block'); return b; }));
     if (!blocks().some(([i, , , , shape]) => i === colour && !shape)) colour = 0; // After "Start again" a block from a badge is locked again.
     let timer, at = null, over = false;
-    const show = () => left.textContent = `${bag} block${bag === 1 ? '' : 's'} to place`;
+    const bags = s.plan.kind === 'bags', show = () => left.textContent = `${bag} ${bags ? 'sandbag' : 'block'}${bag === 1 ? '' : 's'} to ${bags ? 'load' : 'place'}`;
     const put = q => { s.put(q, PALETTE[colour]); bag--; play('place'); show(); };
     const end = () => { if (over) return; over = true; stop(); for (const [t, f] of on) view.removeEventListener(t, f); setTimeout(() => done(bag), 450); };
     const stop = () => { clearInterval(timer); timer = null; at = null; };
     const step = () => { if (!at || over) return; const q = bag && s.find(...at); if (q) put(q); if (!bag || !s.empty().length) end(); };
     const on = [['pointerdown', e => { if (help.disabled) return; try { view.setPointerCapture(e.pointerId); } catch {} at = [e.clientX, e.clientY]; step(); clearInterval(timer); if (!over) timer = setInterval(step, 80); }], ['pointermove', e => { if (at) { at = [e.clientX, e.clientY]; step(); } }], ['pointerup', () => { if (!help.disabled) stop(); }], ['pointercancel', () => { if (!help.disabled) stop(); }]];
     for (const [t, f] of on) view.addEventListener(t, f);
-    paint(); show(); panel(el('div', { className: 'top' }, left), el('p', { className: 'ask', textContent: s.plan.kind === 'steps' ? 'Tap the steps to stack your blocks.' : s.plan.kind === 'wall' ? 'Slide your finger over the shade to build.' : 'Slide your finger over the gap to build.' }), colours, el('div', { className: 'row' }, help));
+    paint(); show(); panel(el('div', { className: 'top' }, left), el('p', { className: 'ask', textContent: s.plan.kind === 'steps' ? 'Tap the steps to stack your blocks.' : bags ? 'Slide your finger over the tray to load the bags.' : s.plan.kind === 'wall' ? 'Slide your finger over the shade to build.' : 'Slide your finger over the gap to build.' }), bags ? null : colours, el('div', { className: 'row' }, help));
   });
 }
 
