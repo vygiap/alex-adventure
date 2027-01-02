@@ -47,16 +47,20 @@ export const BADGES = [
   { id: 'castle', name: 'Castle Escaper', goal: 'Finish Chapter 9: Escape the Castle.', of: 1, have: () => +(!!state.castle && !state.skipped.includes(9)), look: 0x6b6878, prize: 'Royal cape' },
   { id: 'trick', name: 'Clever Fox', goal: 'Trick Sir Clank without one mistake.', of: 1, have: () => stat('trick'), look: 0xd9722e, prize: 'Knight\'s helmet' },
   { id: 'nohint', name: 'Puzzle Master', goal: 'Escape the castle without asking for a hint.', of: 1, have: () => stat('nohint'), look: 0x4a4f7a, prize: 'Jester hat' },
-  { id: 'chests', name: 'Treasure Hunter', goal: 'Open the hidden chest in all 8 older chapters.', of: 8, have: () => state.chests.length, look: 0xb9822a, prize: 'Treasure cape' }
+  { id: 'chests', name: 'Treasure Hunter', goal: 'Open the hidden chest in all 8 older chapters.', of: 8, have: () => state.chests.length, look: 0xb9822a, prize: 'Treasure cape' },
+  { id: 'train', name: 'Train Stopper', goal: 'Finish Chapter 10: Runaway Train.', of: 1, have: () => +(!!state.train && !state.skipped.includes(10)), look: 0x3f8f5a, prize: 'Green cape' },
+  { id: 'signal', name: 'Signal Reader', goal: 'Get all three junctions right the first time, in one ride.', of: 1, have: () => stat('signal'), look: 0xd64933, prize: 'Driver\'s cap' },
+  { id: 'parcel', name: 'Parcel Hero', goal: 'Stop the train with all 12 parcels still on it.', of: 1, have: () => stat('parcel'), look: 0xb9823f, prize: 'Parcel cape' },
+  { id: 'mole', name: 'Mole\'s Friend', goal: 'Give Digby his glasses without getting hit.', of: 1, have: () => stat('mole'), look: 0x6a5560, prize: 'Mole hat' }
 ];
 export const won = id => state.badges.includes(id);
 // Badges that were just earned.
 export function earned() { const l = BADGES.filter(b => !won(b.id) && b.have() >= b.of); state.badges.push(...l.map(b => b.id)); return l; }
 
 // --- things to wear and build with ------------------------------------------------------
-export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'], boat: [0x4f9a4c, 'stars'], sled: [0xf4f8fa, 'stars'], sky: [0xb9a8f0, 'stars'], shade: [0x3b2d5e, 'wings'], sea: [0x2f8fb8, 'stars'], desert: [0xe8b65a, 'stars'], castle: [0x7a2f8a, 'stars'], chests: [0xe0a21c, 'stars'] };
-export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather', marsh: 'frog', clue: 'detective', snow: 'yeti', splat: 'bobble', giant: 'stone', comet: 'star', octo: 'octopus', whale: 'whale', knot: 'captain', worm: 'nightcap', dune: 'turban', song: 'bell', trick: 'knight', nohint: 'jester' };
+export const CAPES = { path: [0xd64933], clean: [0x3f7fc4], star: [0xffc247], daily: [0x27306b, 'stars'], moth: [0xe8f2ff, 'wings'], friend: [0x5fd0f0, 'stars'], fire: [0xd9722e, 'wings'], boat: [0x4f9a4c, 'stars'], sled: [0xf4f8fa, 'stars'], sky: [0xb9a8f0, 'stars'], shade: [0x3b2d5e, 'wings'], sea: [0x2f8fb8, 'stars'], desert: [0xe8b65a, 'stars'], castle: [0x7a2f8a, 'stars'], chests: [0xe0a21c, 'stars'], train: [0x3f8f5a, 'stars'], parcel: [0xc98f52, 'stars'] };
+export const HATS = { hard: 'crown', quick: 'wizard', animal: 'ears', cave: 'helmet', cart: 'mushroom', zip: 'goggles', toot: 'feather', marsh: 'frog', clue: 'detective', snow: 'yeti', splat: 'bobble', giant: 'stone', comet: 'star', octo: 'octopus', whale: 'whale', knot: 'captain', worm: 'nightcap', dune: 'turban', song: 'bell', trick: 'knight', nohint: 'jester', signal: 'driver', mole: 'mole' };
 const BLOCKS = { gold: 'fast', purple: 'build', night: 'stone', crystal: 'spark' };
 // The castle blocks are in the hidden chests of Chapters 1 to 8.
 export const CHEST = ['castle wall', 'window', 'flag', 'door', 'tower roof', 'iron gate', 'banner', 'torch'];
-export const blocks = () => PALETTE.map((b, i) => [i, ...b]).filter(([, name]) => CHEST.includes(name) ? state.chests.includes(CHEST.indexOf(name) + 1) : !BLOCKS[name] || won(BLOCKS[name]));
+export const blocks = () => PALETTE.map((b, i) => [i, ...b]).filter(([, name]) => name === 'track' ? state.trophies.includes('train') : CHEST.includes(name) ? state.chests.includes(CHEST.indexOf(name) + 1) : !BLOCKS[name] || won(BLOCKS[name]));

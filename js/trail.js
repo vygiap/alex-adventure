@@ -14,6 +14,7 @@ import { trek, snowfall } from './snow.js';
 import { soar, islands, heavens } from './sky.js';
 import { dive, deep } from './sea.js';
 import { sands, dunes } from './desert.js';
+import { rails } from './train.js';
 import { shade, ripple, Shine, clock } from './shine.js';
 import { pick, shuffle, seeded, partners } from './chance.js';
 
@@ -52,10 +53,11 @@ function reef(list, glow, X, top, f, k, d, kelp, q) {
 }
 
 export class Trail {
-  // day: the date of a Daily Trail, or nothing for the story trail. caves: true for chapter 2, 'fire' for chapter 3, 'marsh' for chapter 4, 'snow' for chapter 5, 'sky' for chapter 6, 'sea' for chapter 7, 'desert' for chapter 8, 'castle' for the ride home in chapter 9. stage: how much of the Stone Giant, the octopus or the sand worm is already beaten.
-  constructor(world, hard, day, caves, stage = 0) {
-    Object.assign(this, { world, hard, day, caves, stage, from: 0, carts: [], notes: [], safe: 0, stick: () => ({ x: 0, y: 0 }), rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, time: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
+  // day: the date of a Daily Trail, or nothing for the story trail. caves: true for chapter 2, 'fire' for chapter 3, 'marsh' for chapter 4, 'snow' for chapter 5, 'sky' for chapter 6, 'sea' for chapter 7, 'desert' for chapter 8, 'castle' for the ride home in chapter 9, 'train' for chapter 10. kept: what was already done on the train. stage: how much of the Stone Giant, the octopus or the sand worm is already beaten.
+  constructor(world, hard, day, caves, stage = 0, kept) {
+    Object.assign(this, { world, hard, day, caves, stage, kept, from: 0, carts: [], notes: [], safe: 0, stick: () => ({ x: 0, y: 0 }), rows: new Map(), buckets: new Map(), moving: [], sparks: [], cps: [], zones: [], ways: [], foxes: [], eyes: [], drops: [], animals: [], spots: [], at: -1, lane: null, on: null, splashes: 0, tries: 0, wet: 0, clock: 0, time: 0, f: 0, cx: 0, top: 0, land: 'edge', pitch: .36, over: false });
     this.g = new THREE.Group(); world.scene.add(this.g); this.leafMat();
+    if (caves === 'train') { rails(this); this.cull(0); return; } // The train brings its own land.
     caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.fence(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'desert') dunes(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow' || caves === 'castle') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
   }
   remove() { this.shine?.drop(); this.world.drop(this.g); this.see.dispose(); this.firm.dispose(); }
@@ -410,7 +412,7 @@ export class Trail {
   splash(p, animal) { this.wet = .75; this.splashes++; this.tries++; const hot = this.caves === 'fire'; play(animal ? 'bump' : hot ? 'sizzle' : this.caves === 'sky' ? 'bounce' : this.caves === 'desert' ? 'hush' : 'splash'); this.world.burst(p.x, p.y + (animal ? .8 : 0), p.z, animal || hot ? [0xff5a5f, 0xffc247] : this.caves === 'sky' ? 0xf3f0ff : this.caves === 'desert' ? 0xe8c98a : 0xbfe6f5); this.onSplash?.(animal); }
   update(dt, p) {
     const f = -p.z; for (const m of [...this.moving]) m.move(dt, p);
-    p.crouch = this.zones.some(([a, b, l]) => f > a && f < b && l === this.on);
+    p.crouch = this.zones.some(([a, b, l]) => f > a && f < b && l === this.on) || !!this.train && this.duck && !!p.ground;
     // Rumble's golden bell: sparks close by fly to the player. Sparks on another path stay where they are.
     if (this.bell && !this.wet) for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 3.4 && (!s.lane || s.lane === this.on)) { const dx = p.x - s.x, dy = p.y + .8 - s.y, dz = p.z - s.z, d = Math.hypot(dx, dy, dz); if (d > 3.4 || d < .1) continue; const k = Math.min(1, dt * 9 / d); s.home ??= [s.x, s.y, s.z]; s.x += dx * k; s.y += dy * k; s.z += dz * k; s.m.position.set(s.x, s.y, s.z); }
     for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 1 && Math.hypot(p.x - s.x, p.z - s.z) < .95 && Math.abs(p.y + .8 - s.y) < 1.2) { s.got = true; s.m.visible = false; s.m.userData.off = true; play('spark'); this.world.burst(s.x, s.y, s.z, 0xffc247, 7); this.onSpark?.(); }
@@ -428,8 +430,8 @@ export class Trail {
       const c = this.cps.findLast((c, i) => i > this.at && c.f <= f + .6 && Math.abs(p.x - c.wx) < 7 && (!c.lane || c.lane === this.on)); if (c && c.f > (this.hold?.f ?? 0)) this.hold = { wx: c.wx, f: c.f - .3, top: c.top };
       if (!this.fault && !this.now.clue?.wrong && this.onFall?.()) { this.wet = 1.1; return; } return this.splash(p); }
     // Take any checkpoint further along that belongs to the path the player is on.
-    if (p.ground && this.on) { const i = this.cps.findIndex(c => c.route && c.route !== this.on && Math.abs(c.f - f) < 1.5 && Math.abs(p.x - c.wx) < 4); if (i >= 0) { this.reach(i); return; } }
-    if (p.ground) for (let i = this.at + 1; i < this.cps.length; i++) { const c = this.cps[i]; if (c.f > f + .6) { if (!c.lane) break; continue; } if (f < c.f + 7 && Math.abs(p.x - c.wx) < (c.merge || c.fork ? 12 : 5) && Math.abs(p.y - c.top) < .7 && (!c.lane || c.route || c.lane === this.on)) { play('check'); this.reach(i); break; } }
+    if (p.ground && this.on && !this.train) { const i = this.cps.findIndex(c => c.route && c.route !== this.on && Math.abs(c.f - f) < 1.5 && Math.abs(p.x - c.wx) < 4); if (i >= 0) { this.reach(i); return; } }
+    if (p.ground) for (let i = this.at + 1; i < this.cps.length; i++) { const c = this.cps[i]; if (c.f > f + .6) { if (!c.lane) break; continue; } if (f < c.f + 7 && Math.abs(p.x - c.wx) < (c.merge || c.fork ? 12 : 5) && Math.abs(p.y - c.top) < .7 && (!c.lane || (this.train ? c.lane === this.train.line : c.route || c.lane === this.on))) { play('check'); this.reach(i); break; } }
     if (!this.over && p.ground && f >= this.end) { this.over = true; this.onEnd?.(); }
   }
   // The moths fly slower than a running scout, but they never stop, and they never fall far behind.
@@ -458,7 +460,7 @@ export class Trail {
     this.world.darkTo = this.ink ? .8 : +(this.now.dark || 0);
     let over = false; for (let i = -1; i < 7; i++) if (this.rows.get(Math.floor(f) + i)?.some(r => r.gap && !r.fly && Math.abs(p.x - X0 - r.cx) < 7)) over = true;
     // In the low tunnels the camera looks down from above.
-    this.pitch += ((this.world.desk ? this.world.desk.pitch : p.crouch ? 1.05 : p.riding ? .3 : over ? .56 : this.now.view ?? .34) - this.pitch) * (1 - Math.exp(-dt * (this.world.desk ? 5 : 2.2)));
+    this.pitch += ((this.world.desk ? this.world.desk.pitch : p.crouch && !this.train ? 1.05 : p.riding ? .3 : over ? .56 : this.now.view ?? .34) - this.pitch) * (1 - Math.exp(-dt * (this.world.desk ? 5 : 2.2)));
   }
   get asking() { for (const c of this.carts) if (asking(c)) return asking(c); return null; }
   // Moss carries the player to the next checkpoint, or to the end after the last one. A route finished this way still counts.
