@@ -331,7 +331,7 @@ export class World {
     for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) {
       if (a < 0 || b < 0 || a >= W || b >= H) continue;
       out.push({ x0: a - .5, x1: a + .5, z0: b - .5, z1: b + .5, y0: -3, y1: this.blocked.has(a + ',' + b) ? this.height[a + ',' + b] : 0 });
-      for (const [px, py, pz] of this.placed || []) if (px + PLOT.x === a && pz + PLOT.z === b) out.push({ x0: a - .5, x1: a + .5, z0: b - .5, z1: b + .5, y0: py, y1: py + 1 });
+      for (const [px, py, pz, c] of this.placed || []) if (px + PLOT.x === a && pz + PLOT.z === b) out.push({ x0: a - .5, x1: a + .5, z0: b - .5, z1: b + .5, y0: py, y1: py + (PALETTE[c]?.[3] === 'track' ? .24 : 1) }); // Tracks are flat, so people walk over them.
     }
     return out;
   }

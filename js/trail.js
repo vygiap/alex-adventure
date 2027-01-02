@@ -60,7 +60,7 @@ export class Trail {
     if (caves === 'train') { rails(this); this.cull(0); return; } // The train brings its own land.
     caves ? this.buildCaves() : day ? seeded(day, () => this.buildDay()) : this.build(); this.fence(); this.herd(); if (caves === 'sky') islands(this); this.forest(); if (caves === 'sky') heavens(this); else if (caves === 'sea') deep(this); else if (caves === 'desert') dunes(this); else if (caves === 'fire') volcanoes(this); else if (!caves || caves === 'snow' || caves === 'castle') this.mountains(); else this.fire = {}; if (caves === 'snow') snowfall(this); this.cull(0);
   }
-  remove() { this.shine?.drop(); this.world.drop(this.g); this.see.dispose(); this.firm.dispose(); }
+  remove() { this.shine?.drop(); this.train?.drop(); this.world.drop(this.g); this.see.dispose(); this.firm.dispose(); }
 
   // --- pieces ------------------------------------------------------------------
   get X() { return X0 + this.cx; }
@@ -415,7 +415,7 @@ export class Trail {
     p.crouch = this.zones.some(([a, b, l]) => f > a && f < b && l === this.on) || !!this.train && this.duck && !!p.ground;
     // Rumble's golden bell: sparks close by fly to the player. Sparks on another path stay where they are.
     if (this.bell && !this.wet) for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 3.4 && (!s.lane || s.lane === this.on)) { const dx = p.x - s.x, dy = p.y + .8 - s.y, dz = p.z - s.z, d = Math.hypot(dx, dy, dz); if (d > 3.4 || d < .1) continue; const k = Math.min(1, dt * 9 / d); s.home ??= [s.x, s.y, s.z]; s.x += dx * k; s.y += dy * k; s.z += dz * k; s.m.position.set(s.x, s.y, s.z); }
-    for (const s of this.sparks) if (!s.got && Math.abs(p.z - s.z) < 1 && Math.hypot(p.x - s.x, p.z - s.z) < .95 && Math.abs(p.y + .8 - s.y) < 1.2) { s.got = true; s.m.visible = false; s.m.userData.off = true; play('spark'); this.world.burst(s.x, s.y, s.z, 0xffc247, 7); this.onSpark?.(); }
+    for (const s of this.sparks) if (!s.got && !s.m.userData.off && Math.abs(p.z - s.z) < 1 && Math.hypot(p.x - s.x, p.z - s.z) < .95 && Math.abs(p.y + .8 - s.y) < 1.2) { s.got = true; s.m.visible = false; s.m.userData.off = true; play('spark'); this.world.burst(s.x, s.y, s.z, 0xffc247, 7); this.onSpark?.(); }
     if (this.wet) { this.wet -= dt; if (this.wet <= 0) { this.wet = 0; this.fault = false; const h = this.hold || this.now; p.put(h.wx, h.top + 1, -h.f); this.calm = this.safe = 1.5; this.moths = null; } return; }
     // A touch from a wild animal costs a life. There is a short safe time after coming back.
     this.safe -= dt; for (const c of this.carts) if ((c.ride || ride)(this, c, dt, p)) return;

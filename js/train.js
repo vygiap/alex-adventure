@@ -8,7 +8,7 @@ import { Mole } from './mole.js';
 import { horse } from './ride.js';
 import { play, toast } from './ui.js';
 
-export const DECK = 2.2, PARCELS = 12, PLACE = { lake: 'lake', farm: 'farm', wood: 'wood', hill: 'hill', town: 'town', beach: 'lake', bridge: 'wood', tunnel: 'hill' };
+export const DECK = 2.2, PARCELS = 12, PLACE = { lake: 'lake', farm: 'farm', wood: 'wood', mountain: 'hill', town: 'town', beach: 'lake', bridge: 'wood', tunnel: 'hill' };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), X = 400, HALF = 2, M = new THREE.Matrix4(), V = new THREE.Vector3(), rnd = (i, k = 0) => { const s = Math.sin(i * 91.7 + k * 217.3) * 43758.5453; return s - Math.floor(s); };
 const PLANK = [0xb98250, 0xad7746], IRON = 0x59606b, GREEN = 0x3f8f5a, GOLD = 0xffc247, BAG = [0xd9b98a, 0xcfae7c], PAPER = [0xc98f58, 0xd9a468, 0xb97f4a];
 // How fast the land goes past, in blocks a second, for each part of the ride.
@@ -114,7 +114,7 @@ export class Train {
   lamp(i) { const b = this.trays[i]; b.lamp.visible = false; b.ok.visible = true; }
   // The place outside. It follows from how far the player is.
   place(c, now) { this.land.to(c.lane === 'high' ? 'high' : c.lane ? 'cave' : c.f < 95 ? 'meadow' : c.f < 111 ? this.side || 'farm' : c.f < 167 ? 'wood' : c.f < 184 ? this.side || 'lake' : c.f < 200 ? 'town' : 'hill', now, c.f); }
-  pick(line) { this.line = line || null; for (const k of ['high', 'glow']) { const L = this.laned[k], on = line === k; if (!L.meshes) L.meshes = L.list.map(([w, ...l]) => { const g = new THREE.Group(); boxes(this.t, l, g); w.g.add(g); return g; }); L.meshes.forEach(g => g.visible = on); for (const b of L.boxes) { this.t.drop(b); if (on) this.t.lift(b); } } for (const b of this.barrels) b.g.visible = line === 'high'; }
+  pick(line) { this.line = line || null; for (const k of ['high', 'glow']) { const L = this.laned[k], on = line === k; if (!L.meshes) L.meshes = L.list.map(([w, ...l]) => { const g = new THREE.Group(); boxes(this.t, l, g); w.g.add(g); return g; }); L.meshes.forEach(g => g.visible = on); for (const b of L.boxes) { this.t.drop(b); if (on) this.t.lift(b); } } for (const b of this.barrels) b.g.visible = line === 'high'; for (const s of this.t.sparks) if (s.lane) s.m.visible = !(s.m.userData.off = s.got || s.lane !== line); }
   get speed() { const f = this.at || 0; return this.brakes > 2 ? 3 : f > 199 ? FAST[3] : FAST[Math.min(2, this.brakes)]; }
   get dial() { return Math.round(this.v * 5); }
 
@@ -160,11 +160,14 @@ export class Train {
     else { for (const s of [-1, 1]) l.push([s * 4.6, y + 1, 0, 1.4, y + 1, 1.8, 0xa8563f], [s * 4.6, y + 1.3, 0, 1.7, .3, 2.1, 0xc9b9a0]); for (let i = 0; i < 8; i++) l.push([-3.5 + i, y + .9, 0, 1, .9, 1.3, i % 2 ? 0xffffff : 0xd64933]); l.push([0, y + 1.2, 0, 9, .3, 1.7, 0xa8563f]); }
     boxes(this.t, l, n); if (shine.length) boxes(this.t, shine, n, { glow: true }); return n;
   }
+  // The bridges that wait to be used again are not in the picture, so they have to be given back apart.
+  drop() { for (const g of Object.values(this.pool || {}).flat()) this.t.world.drop(g); }
   send(kind, f) { const g = this.beam(kind), o = this.land.put(f, g); o.end = () => this.pool[kind].push(g); o.low = true; o.before = f; this.low.push(o); this.sent = (this.sent || 0) + 1; return o; }
+  // A small step down with Duck held counts as ducking too.
   bridges(dt, p, f) {
-    const t = this.t, lead = t.hard ? 2.3 : 3.1, z = this.low.length || this.quiet || t.facing || this.stop ? null : this.zones.find(z => f > z.a && f < z.b && (!z.lane || z.lane === t.on));
+    const t = this.t, lead = t.hard ? 2.3 : 3.1, z = this.low.length || this.quiet || t.facing || t.now.boss || this.stop ? null : this.zones.find(z => f > z.a && f < z.b && (!z.lane || z.lane === t.on));
     if (z) { z.wait -= dt; if (z.wait <= 0) { z.wait = z.every * (.8 + Math.random() * .4); const kind = z.rock ? 'rock' : Math.random() < .3 && this.land.kind !== 'high' ? 'branch' : 'bridge', d = Math.max(62, this.v * 4.4); this.send(kind, f + d); if (z.pair) this.send('bridge', f + d + this.v * (t.hard ? 1.1 : 1.5)); this.learn = z.learn; } }
-    let next = 99; for (const o of this.low) { const gap = o.f - f, was = o.before; o.before = gap; if (gap > 0) { next = Math.min(next, gap / Math.max(4, this.v + Math.max(0, -p.vz))); continue; } if (was <= 0 || o.hit) continue; o.past = true; if (p.crouch || t.wet || p.riding) { this.ducked = (this.ducked || 0) + (p.crouch ? 1 : 0); continue; } this.bonk(p); }
+    let next = 99; for (const o of this.low) { const gap = o.f - f, was = o.before; o.before = gap; if (gap > 0) { next = Math.min(next, gap / Math.max(4, this.v + Math.max(0, -p.vz))); continue; } if (was <= 0 || o.hit) continue; o.past = true; const low = p.crouch || t.duck && p.vy <= 0 && p.air < .3; if (low || t.wet || p.riding) { this.ducked = (this.ducked || 0) + (low ? 1 : 0); continue; } this.bonk(p); }
     this.low = this.low.filter(o => !o.past && !o.over); const was = this.bell; this.bell = next < lead ? next : 0; if (this.bell && !was) { play('bell'); if (this.told++ < 3) toast('Ding, ding! Hold Duck now.', 2200); t.onBell?.(true); } if (!this.bell && was) t.onBell?.(false);
   }
   bonk(p) {

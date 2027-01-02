@@ -1,4 +1,5 @@
-// Plays Chapter 10, Runaway Train, in a browser at iPad size: node tests/train.cjs [high|glow] [hard] [wrong] [portrait] [resume] [random [seconds]] [from N] [to N] [shots folder/]
+// Plays Chapter 10, Runaway Train, in a browser at iPad size: node tests/train.cjs [high|glow] [hard] [wrong] [portrait] [resume] [random [seconds]] [rules] [from N] [to N] [shots folder/]
+// rules: quick checks of small things, such as the sparks of the other line, the second claw and the tracks at camp.
 // from and to: only the part between two checkpoints, so the parts can run side by side.
 // Plain: a robot rides, runs, jumps and ducks through the whole train with the real controls, and gets every puzzle right the first time.
 // wrong: a mistake at each puzzle first. resume: the game is closed and opened again at every checkpoint. random: taps and runs at random, and opens the game again and again; it must never get stuck or stop with an error.
@@ -69,7 +70,7 @@ let p;
     await p.evaluate(() => [...document.querySelectorAll('#panel button.main')].find(b => !b.disabled)?.click()); await p.waitForTimeout(100); return true;
   };
   let lineNo = 0, was = '', still = 0, last = '';
-  if (random) { await wild(); } else {
+  if (has('rules')) await rules(); else if (random) { await wild(); } else {
     if (from) { for (let i = 0; i < 300 && await p.evaluate(() => game.busy || game.fading); i++) { await panel(); await p.evaluate(() => game.tick(1 / 60)); await p.waitForTimeout(50); } assert(await p.evaluate(([i, l]) => skip(i, l), [from, line]), 'a checkpoint of this line'); }
     for (let i = 0; i < 4000; i++) {
       if (await panel()) { if (!await p.evaluate(() => game.trail)) break; continue; }
@@ -83,6 +84,15 @@ let p;
     }
     for (let i = 0; i < 60; i++) { if (!await panel()) { if (!await p.evaluate(() => game.busy || game.fading)) break; await p.evaluate(() => game.tick(1 / 60)); await p.waitForTimeout(100); } }
     const end = await p.evaluate(() => ({ train: game.state.train, trail: !!game.trail, won: game.state.trophies, badges: game.state.badges, best: game.state.best, blocks: game.state.blocks })); await shot('camp'); console.log(JSON.stringify(end)); assert(end.train && !end.trail && end.won.includes('train'), 'the chapter ends at camp'); assert(wrong || from || end.badges.includes('signal'), 'the badge for the junctions'); assert(!wrong || !end.badges.includes('signal'), 'no junction badge after a mistake');
+  }
+  async function rules() {
+    const quiet = async () => { for (let i = 0; i < 200 && await p.evaluate(() => game.busy || game.fading || game.frozen); i++) { await panel(); await p.evaluate(() => game.tick(1 / 60)); await p.waitForTimeout(40); } };
+    await quiet(); const r = await p.evaluate(() => { const t = game.trail, Q = t.train, shown = l => t.sparks.filter(s => s.lane === l && !s.m.userData.off).length, out = { none: shown('high') + shown('glow') }; skip(6, 'high'); out.high = [shown('high'), shown('glow')]; const s = t.sparks.find(s => s.lane === 'glow'); game.player.put(s.x, s.y - .8, s.z); t.update(1 / 60, game.player); out.other = s.got; return out; });
+    assert(r.none === 0 && r.high[0] === 6 && r.high[1] === 0 && !r.other, 'only the sparks of the chosen line: ' + JSON.stringify(r)); await quiet();
+    const d = await p.evaluate(() => { const t = game.trail, Q = t.train, q = game.player, hit = (duck, air, vy) => { const o = Q.send('bridge', -q.z - .01); o.before = .1; t.duck = duck; q.crouch = false; q.air = air; q.vy = vy; t.safe = 0; Q.learn = false; const was = t.splashes; Q.bridges(.001, q, -q.z); return t.splashes - was; }; return [hit(true, .1, -2), hit(true, 1, 4), hit(false, .1, -2)]; }); assert(d.join() === '0,1,1', 'Duck counts on a small step down, and not in a jump: ' + d);
+    const c = await p.evaluate(() => { const Q = game.trail.train, m = Q.mole; Q.t.at = Q.t.cps.findIndex(c => c.boss); m.round = 0; m.aims = [210, 250]; m.slam = .5; m.move(.01, game.player); return m.paws.map(k => [k.visible, +k.position.y.toFixed(1), -k.position.z]); }).catch(e => e.message); assert(JSON.stringify(c) === '[[true,2.8,210],[true,2.3,250]]', 'two claws on the floor: ' + JSON.stringify(c));
+    const pool = await p.evaluate(() => { const Q = game.trail.train, w = game.world, gone = []; Q.land.move(500, 300); const all = Object.values(Q.pool).flat(), old = w.drop; w.drop = function (g) { gone.push(g); return old.call(this, g); }; game.trail.remove(); w.drop = old; return [all.length, all.filter(g => gone.includes(g)).length]; }); assert(pool[0] > 0 && pool[0] === pool[1], 'the bridges give their memory back: ' + pool);
+    const flat = await p.evaluate(() => { const w = game.world, was = w.placed; w.placed = [[2, 0, 2, 20], [3, 0, 2, 0]]; const P = w.boxes.toString() && [0, 1].map(i => { for (let x = 0; x < 60; x++) for (let z = 0; z < 60; z++) { const b = w.boxes(x, z).filter(b => b.y0 === 0); if (b.length === 2) return b[i].y1; } }); w.placed = was; return P; }); assert(flat[0] < .5 && flat[1] === 1, 'tracks are flat: ' + flat);
   }
   // Plays without any plan.
   async function wild() {

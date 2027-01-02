@@ -20,13 +20,15 @@ export class Mole {
     // Two big hands.
     this.hands = [-1, 1].map(s => { const h = new THREE.Group(); boxes(t, [[0, .4, 0, 1.3, .8, 1.2, PINK], ...[-.45, 0, .45].map(x => [x, .3, -.9, .28, .36, .8, 0xfff4e0])], h); h.position.set(s * 2.5, 2.3, 1.2); g.add(h); return h; });
     // The claw that comes down, the red floor before it, and the line of earth beside the train.
-    const paw = this.paw = new THREE.Group(); t.g.add(paw); paw.visible = false; boxes(t, [[2.4, 1.1, 0, 4.4, 1.2, 1.7, FUR], [.2, .9, 0, 1.6, .9, 2.4, PINK], ...[-.8, 0, .8].map(f => [-1.1, .6, f, 1.5, .5, .42, 0xfff4e0])], paw);
+    this.paws = [0, 1].map(() => { const paw = new THREE.Group(); t.g.add(paw); paw.visible = false; boxes(t, [[2.4, 1.1, 0, 4.4, 1.2, 1.7, FUR], [.2, .9, 0, 1.6, .9, 2.4, PINK], ...[-.8, 0, .8].map(f => [-1.1, .6, f, 1.5, .5, .42, 0xfff4e0])], paw); return paw; });
     this.marks = [0, 1].map(() => { const m = new THREE.Mesh(t.world.cube, new THREE.MeshBasicMaterial({ color: 0xff3b1f, transparent: true, opacity: .6, depthWrite: false })); m.scale.set(4, .05, 3.4); m.visible = false; t.g.add(m); return m; });
     this.soil = new THREE.InstancedMesh(t.world.cube, t.world.mat, 26); for (let i = 0; i < 26; i++) this.soil.setColorAt(i, C.set(EARTH[i % 3])); this.soil.frustumCulled = false; this.soil.castShadow = true; this.soil.visible = false; t.g.add(this.soil); this.line = train.flat.a;
     this.star = t.mesh(0, 0, .4, .4, .4, 0, 0xffc247, true); this.star.userData.f = undefined; this.star.visible = false;
     this.nose = { x0: X + 2.95, x1: X + 4.5, z0: 0, z1: 0, y0: DECK - .5, y1: DECK + .5, ref: { land: p => this.touched(p) } }; if (this.done) { this.glasses.visible = true; this.squint.visible = false; }
   }
   get busyNow() { return !!this.t.now.boss || this.t.at > this.t.cps.findIndex(c => c.boss); }
+  // The roofs of the water wagons are higher than the other floors.
+  floor(f) { const t = this.train; return DECK + (f > t.tank.a && f < t.tank2.b ? .5 : 0); }
   touched(p) { if (this.mode !== 'up' || this.round !== 2 || this.won) return; this.won = true; this.t.onMole?.('nose'); }
   // The nose is solid only while his head is out.
   pop(up, f) { const t = this.t; if (this.out) { t.drop(this.nose); this.out = false; } this.up = up; if (!up) return; this.f = f ?? this.f; this.nose.z0 = -this.f - .95; this.nose.z1 = -this.f + .95; t.lift(this.nose); this.out = true; play('quake'); t.world.shake = .5; t.world.burst(X + 4, .5, -this.f, EARTH, 16); }
@@ -46,7 +48,7 @@ export class Mole {
 
   move(dt, p) {
     if (this.passing) { const z = this.train.v * dt; this.g.position.z += z; this.post.position.z += z; if (this.post.position.z > p.z + 26) { this.passing = false; this.post.visible = false; } return; }
-    const t = this.t, tr = this.train, pf = -p.z, fight = t.now.boss && !this.done; this.paw.visible = this.slam > 0; this.star.visible = false; for (const m of this.marks) m.visible = false;
+    const t = this.t, tr = this.train, pf = -p.z, fight = t.now.boss && !this.done; for (const m of this.paws) m.visible = false; this.star.visible = false; for (const m of this.marks) m.visible = false;
     if (fight && !t.wet) {
       this.wait -= dt;
       if (this.round === 2 && pf > tr.flat.a + 1 || this.mode === 'up') {
@@ -56,11 +58,11 @@ export class Mole {
       } else if (this.mode === 'rest' && this.wait <= 0) this.strike(pf + (this.round ? -p.vz * .6 : 0));
       else if (this.mode === 'down') { this.mode = 'rest'; this.wait = 3; }
       else if (this.mode === 'aim') {
-        this.aims.forEach((f, i) => { const m = this.marks[i]; m.visible = true; m.position.set(X, DECK + (f < tr.flat.a ? .56 : .05), -f); m.material.opacity = .35 + Math.abs(Math.sin(t.clock * 9)) * .4; });
+        this.aims.forEach((f, i) => { const m = this.marks[i]; m.visible = true; m.position.set(X, this.floor(f) + .06, -f); m.material.opacity = .35 + Math.abs(Math.sin(t.clock * 9)) * .4; });
         if (this.wait <= 0) { this.slam = .7; this.mode = 'rest'; this.wait = this.round ? 5 : t.hard ? 1.2 : 1.9; play('slam'); t.world.shake = .7; this.count++; if (this.aims.some(f => Math.abs(pf - f) < 1.95) && p.y < DECK + 2) { if (t.crash(p, 'Whack! Run off the red floor.')) { p.vz = pf > this.aims[0] ? -6 : 6; p.vy = 4; p.stun = .4; p.ground = null; } } if (!this.round && this.count >= HITS && !t.wet) { this.wait = 99; t.onMole?.('stage'); } }
       }
     }
-    if (this.slam > 0) { this.slam -= dt; const k = this.slam > .55 ? (this.slam - .55) / .15 : this.slam < .3 ? (.3 - this.slam) / .3 : 0; this.paw.position.set(X + k * 3, DECK + .1 + k * 2.5, -this.aims[0]); this.paw.rotation.z = k * .6; }
+    if (this.slam > 0) { this.slam -= dt; const k = this.slam > .55 ? (this.slam - .55) / .15 : this.slam < .3 ? (.3 - this.slam) / .3 : 0; this.aims.forEach((f, i) => { const m = this.paws[i]; m.visible = true; m.position.set(X + k * 3, this.floor(f) + .1 + k * 2.5, -f); m.rotation.z = k * .6; }); }
     if (this.mode === 'ahead') { this.k = Math.min(1, this.k + dt * .5); this.wall.position.z = -(tr.eng.b + 11 + (1 - this.k) ** 2 * 60); this.g.rotation.y = -Math.PI * (.5 - this.k * .5); this.g.position.set(X + 5.6 * (1 - this.k), -.6 - Math.sin(this.k * Math.PI) * 3, -(this.f + (tr.eng.b + 4.5 - this.f) * this.k)); if (this.k === 1) { tr.stop = true; for (const h of this.hands) h.position.set(Math.sign(h.position.x) * 1.1, 2.6, 2.9); } }
     else { const to = this.up || (this.done && this.glasses.visible && t.now.boss) ? 0 : -8; this.y += (to - this.y) * ease(dt, to ? 4 : 6); this.g.rotation.y = -Math.PI / 2; this.g.position.set(X + 5.6, this.y + (this.up ? Math.sin(t.clock * 3) * .06 : 0), -this.f); this.hands.forEach((h, i) => h.rotation.x = this.round === 2 && !this.won ? Math.sin(t.clock * 7 + i * 2) * .5 : 0); }
     if (this.mode === 'up' && !this.won) { this.star.visible = true; this.star.position.set(X + 3.6, DECK + 1.7 + Math.sin(t.time * 4) * .15, -this.f); this.star.rotation.y = t.time * 3; }

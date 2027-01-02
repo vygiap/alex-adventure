@@ -44,6 +44,6 @@ export class Land {
       const i = ((n % TILES) + TILES) % TILES, q = this.slots[i]; if (q.n !== n) { if (q.g) q.g.visible = false; q.n = n; q.kind = this.kind; q.g = (this.sets[q.kind] ??= [])[i] ??= tile(this.t, q.kind, i); q.g.visible = true; }
       q.g.position.set(this.t.X, 0, -(n * LONG - this.gone));
     }
-    for (const o of this.things) { o.g.position.z = -o.f; if (o.f < f - 60 || (back && o.f < f - 110)) o.over = true; } this.things = this.things.filter(o => { if (o.over) { this.t.g.remove(o.g); o.end?.(); } return !o.over; });
+    for (const o of this.things) { o.g.position.z = -o.f; if (o.f < f - 60 || (back && o.f < f - 110)) o.over = true; } this.things = this.things.filter(o => { if (o.over) { this.t.g.remove(o.g); o.end ? o.end() : this.t.world.drop(o.g); } return !o.over; });
   }
 }

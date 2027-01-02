@@ -59,15 +59,17 @@ const plain = w => w.toLowerCase().replace(/[^a-z'-]/g, '');
 function showWord(span) {
   // A number or a price has no letters, so it is read out as it stands.
   const w = plain(span.textContent) || span.textContent.replace(/^["(]+|[".,!?)]+$/g, ''), b = $('word'), r = span.getBoundingClientRect();
-  b.replaceChildren(el('b', { textContent: w }), WORDS[w] || ''); b.hidden = false;
+  b.replaceChildren(el('b', { textContent: w }), means(w)); b.hidden = false;
   b.style.left = Math.max(12, Math.min(innerWidth - b.offsetWidth - 12, r.left)) + 'px';
   b.style.top = (r.top - b.offsetHeight - 10 < 8 ? r.bottom + 8 : r.top - b.offsetHeight - 10) + 'px';
   speak(w, true); add('word', { w }); clearTimeout(wordTimer); wordTimer = setTimeout(() => b.hidden = true, 3800);
 }
 export const hideWord = () => { $('word').hidden = true; };
 
+// The meaning of a word. Brakes and wagons are explained like brake and wagon.
+const means = w => WORDS[w] || (w.endsWith('s') && WORDS[w.slice(0, -1)]) || '';
 // Words that can be tapped, one by one. Dots under a word mean that it is explained too.
-export const words = text => fill(text).split(' ').flatMap(w => { const s = el('span', { className: 'w' + (WORDS[plain(w)] ? ' def' : ''), textContent: w }); s.onclick = () => showWord(s); return [s, ' ']; });
+export const words = text => fill(text).split(' ').flatMap(w => { const s = el('span', { className: 'w' + (means(plain(w)) ? ' def' : ''), textContent: w }); s.onclick = () => showWord(s); return [s, ' ']; });
 
 // --- story text --------------------------------------------------------------
 // Every word can be tapped to hear it. With onSentence, whole sentences are tapped instead.
